@@ -111,6 +111,18 @@ test('C_Table 可以实际调宽，缩到下限仍完整容纳四字列头', asy
 test('详情居中弹窗完整展示列头，窄屏只在表格内部滚动', async ({
   page,
 }, info) => {
+  await page.addInitScript(() => {
+    let copied = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (text: string) => {
+          copied = text
+        },
+        readText: async () => copied,
+      },
+    })
+  })
   await page.goto('/#/production-sales/production-plan', {
     waitUntil: 'domcontentloaded',
   })
@@ -184,6 +196,29 @@ test('详情居中弹窗完整展示列头，窄屏只在表格内部滚动', as
   }
   await verifyViewport({ width: 1440, height: 1000 })
   await verifyViewport({ width: 760, height: 650 })
+  const heatActions = detail.getByRole('button', { name: '炉次操作' }).first()
+  const menu = detail.getByRole('menu')
+  await heatActions.click()
+  await expect(menu.getByRole('menuitem', { name: '复制炉号' })).toBeFocused()
+  await page.keyboard.press('Escape')
+  await expect(menu).toHaveCount(0)
+  await expect(detail).toBeVisible()
+  await expect(heatActions).toBeFocused()
+
+  const heatNo = await detail
+    .locator('.mach-cell[data-col-id="heatNo"]')
+    .first()
+    .innerText()
+  await heatActions.click()
+  await menu.getByRole('menuitem', { name: '复制炉号' }).click()
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe(heatNo.trim())
+  await heatActions.click()
+  await menu.getByRole('menuitem', { name: '复制工艺路线' }).click()
+  await expect
+    .poll(() => page.evaluate(() => navigator.clipboard.readText()))
+    .toBe('BOF → LF → CC')
   await detail.screenshot({
     path: info.outputPath('plan-detail-full-headers.png'),
   })
