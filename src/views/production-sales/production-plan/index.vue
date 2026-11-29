@@ -400,7 +400,7 @@
           ><MachTable
             v-bind="BUSINESS_CONTENT_GRID"
             :row-data="view.inspection.heats"
-            :column-defs="view.heats.columns"
+            :column-defs="view.inspection.columns"
             :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
         <template #footer

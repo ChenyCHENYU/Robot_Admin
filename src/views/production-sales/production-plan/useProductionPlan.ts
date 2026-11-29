@@ -42,6 +42,8 @@ import {
   type ProductionPlan,
 } from './data'
 
+type HeatRow = ReturnType<typeof createHeatSchedule>[number]
+
 /** 调度页组合现有树、查询和网格；发布操作只更新本地演示模型。 */
 export function useProductionPlan() {
   const rows = ref(createProductionPlans())
@@ -57,6 +59,7 @@ export function useProductionPlan() {
   const tab = ref('heats')
   const notice = ref('先选择计划查看炉次；待下达计划可勾选后批量下达。')
   const table = useMachTable<ProductionPlan>()
+  const { copyText } = useCopy()
   const line = computed(() => String(selectedLines.value[0] ?? 'all'))
   const lineLabel = computed(
     () =>
@@ -332,7 +335,7 @@ export function useProductionPlan() {
       ? createHeatSchedule(operations.detailPlan.value)
       : []
   )
-  const heatColumns = defineVueColumns<(typeof heatRows.value)[number]>([
+  const heatColumns = defineVueColumns<HeatRow>([
     indexColumn({ headerName: '序号', width: 46 }),
     { field: 'heatNo', headerName: '炉号', minWidth: 140 },
     { field: 'furnace', headerName: '设备', width: 105 },
@@ -354,6 +357,26 @@ export function useProductionPlan() {
     { field: 'process', headerName: '工艺路线', minWidth: 160 },
     { field: 'status', headerName: '准备状态', width: 100 },
   ])
+  const detailHeatColumns = [
+    ...heatColumns,
+    actionsColumn<HeatRow>({
+      max: 0,
+      moreLabel: '炉次操作',
+      actions: [
+        {
+          icon: 'copy',
+          label: '复制炉号',
+          onClick: ({ data }) => data && copyText(data.heatNo, '炉号已复制'),
+        },
+        {
+          icon: 'copy',
+          label: '复制工艺路线',
+          onClick: ({ data }) =>
+            data && copyText(data.process, '工艺路线已复制'),
+        },
+      ],
+    }),
+  ]
   const loads = computed(() =>
     SHIFT_CAPACITY.map(resource => {
       const plans = rows.value.filter(row => row.line === resource.line)
@@ -460,6 +483,7 @@ export function useProductionPlan() {
       plan: operations.detailPlan,
       visible: operations.detailVisible,
       heats: detailHeatRows,
+      columns: detailHeatColumns,
       open: operations.openDetail,
     }),
   }
