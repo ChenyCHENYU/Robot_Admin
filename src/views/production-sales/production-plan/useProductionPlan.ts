@@ -22,7 +22,6 @@ import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch
 import {
   createLocalDataPickerSource,
   type DataPickerSourceInput,
-  type DataPickerValue,
 } from '@robot-admin/naive-ui-components/C_DataPicker'
 import { recordLink, weightCodec } from '../shared/presentation'
 import { usePlanOperations } from './operations'
@@ -217,17 +216,15 @@ export function useProductionPlan() {
     createLocalDataPickerSource({
       rows: rows.value,
       rowKey: 'id',
+      value: row => row.id,
       label: row => row.planNo,
       searchText: row => `${row.planNo} ${row.customer}`,
       code: row => row.planNo,
     })
   )
-  const batchPlanValue = ref<DataPickerValue | DataPickerValue[] | null>([])
+  const batchPlanValue = ref<string[]>([])
   const batchPlans = computed(() => {
-    if (!Array.isArray(batchPlanValue.value)) return []
-    const numbers = new Map<DataPickerValue, string>(
-      rows.value.map(row => [row.id, row.planNo])
-    )
+    const numbers = new Map(rows.value.map(row => [row.id, row.planNo]))
     return batchPlanValue.value
       .map(id => numbers.get(id))
       .filter(number => number !== undefined)

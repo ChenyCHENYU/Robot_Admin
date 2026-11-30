@@ -304,6 +304,27 @@ for (const width of [1440, 390]) {
   })
 }
 
+test('批量核对计划在确认前保留草稿，确认后回写两个计划号', async ({ page }) => {
+  await openPage(page, '/#/production-sales/production-plan', 'production-plan')
+  const picker = page.getByRole('region', { name: '生产计划选择' })
+  const status = picker.getByRole('status')
+  await picker.getByRole('button', { name: '批量核对计划' }).click()
+  const dialog = page.getByRole('dialog', { name: '批量核对计划编号' })
+  await dialog.getByRole('button', { name: '批量粘贴' }).click()
+  await dialog
+    .getByRole('textbox', { name: '待匹配编码' })
+    .fill('PP-20261029-001\nPP-20261029-002')
+  await dialog.getByRole('button', { name: '匹配编码' }).click()
+  await dialog.getByRole('button', { name: '加入 2 项' }).click()
+  await expect(status).toContainText('可复制计划号')
+
+  await dialog.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(dialog).toBeHidden()
+  await expect(status).toContainText('已核对 2 项')
+  await expect(status).toContainText('PP-20261029-001')
+  await expect(status).toContainText('PP-20261029-002')
+})
+
 test('实绩保留成分偏差、跨炉次保存快照和未保存切换保护', async ({ page }) => {
   await page.setViewportSize({ width: 1720, height: 1200 })
   await openPage(

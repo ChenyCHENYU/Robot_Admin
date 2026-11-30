@@ -13,6 +13,7 @@ import { delayWithSignal } from '@/utils/abort'
 import type { OrderLine } from './data'
 
 type BatchMode = 'keep' | 'set' | 'clear'
+type OrderBatchResult = BatchOperationResult<string>
 interface BatchPlan {
   order: string
   keys: string[]
@@ -24,8 +25,8 @@ interface BatchPlan {
 export function getBatchSubmission(
   plan: BatchPlan,
   lines: readonly OrderLine[],
-  results: readonly BatchOperationResult[],
-  retry?: readonly (string | number)[]
+  results: readonly OrderBatchResult[],
+  retry?: readonly string[]
 ) {
   const requested = retry
     ? plan.keys.filter(key => retry.includes(key))
@@ -76,7 +77,7 @@ export function useOrderBatch({
       after: string | null
     }>
   >([])
-  const results = shallowRef<BatchOperationResult[]>([])
+  const results = shallowRef<OrderBatchResult[]>([])
   let batchPlan: BatchPlan | undefined
   const reset = () => {
     batchPlan = undefined
@@ -139,7 +140,7 @@ export function useOrderBatch({
   }
   const canExecutePlan = (plan: BatchPlan | undefined): plan is BatchPlan =>
     !!plan && plan.order === order.value && !busy.value
-  const acceptBatchResults = (updated: BatchOperationResult[]) => {
+  const acceptBatchResults = (updated: OrderBatchResult[]) => {
     const latest = new Map(results.value.map(result => [result.key, result]))
     updated.forEach(result => latest.set(result.key, result))
     results.value = [...latest.values()]
@@ -152,7 +153,7 @@ export function useOrderBatch({
       notice.value =
         error instanceof Error ? error.message : '批改失败，草稿保留'
   }
-  const execute = async (retry?: (string | number)[]) => {
+  const execute = async (retry?: readonly string[]) => {
     const plan = batchPlan
     if (!canExecutePlan(plan)) return
     const { keys, stale } = getBatchSubmission(
@@ -178,7 +179,7 @@ export function useOrderBatch({
       batchController = task
       await delayWithSignal(80, task.signal)
       if (!alive || plan.order !== order.value) return
-      const results: BatchOperationResult[] = keys.map(key => {
+      const updated = keys.map<OrderBatchResult>(key => {
         const attempt = (attempts.get(key) ?? 0) + 1
         attempts.set(key, attempt)
         if (key.endsWith('L02') && attempt === 1)
@@ -191,7 +192,7 @@ export function useOrderBatch({
         saveLine(key, plan.patch)
         return { key, status: 'success', message: '已保存' }
       })
-      acceptBatchResults(results)
+      acceptBatchResults(updated)
     } catch (error) {
       recordBatchError(error)
     } finally {
