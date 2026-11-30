@@ -166,6 +166,15 @@ const scrollHorizontally = async (
 
 test.beforeEach(async ({ page }) => {
   await installMockAdminSession(page)
+  // 固定第三方图标源不可用时的响应，避免跨域错误混入表格异常断言。
+  await page.route(
+    /^https:\/\/api\.(?:iconify\.design|simplesvg\.com|unisvg\.com)\//,
+    request =>
+      request.fulfill({
+        status: 404,
+        headers: { 'access-control-allow-origin': '*' },
+      })
+  )
   await page.setViewportSize({ width: 1657, height: 1000 })
   await page.goto(route)
   await expect(page.locator('.mach-root')).toBeVisible()

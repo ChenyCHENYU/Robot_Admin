@@ -63,6 +63,7 @@ export function useProductionMatrix() {
   let restoreDialog: ReturnType<typeof dialog.warning> | null = null
   const api = shallowRef<GridApi<MatrixRow> | null>(null)
   const allSlots = createSlots(28)
+  const slotIds = new Set(allSlots.map(slot => slot.id))
   const rows = createMatrixRows(allSlots)
   const days = ref(7)
   const revision = ref(0)
@@ -105,6 +106,23 @@ export function useProductionMatrix() {
     domLayout: 'normal',
     rowHeight: 52,
     headerHeight: 32,
+    showSummary: true,
+    summaryMethod: ({ colId, values }) => {
+      if (colId === 'indicator') return '已取样/总项'
+      if (!slotIds.has(colId)) return ''
+      // 零是有效结果；已取样口径与矩阵、报表一致。
+      const sampled = values.reduce<number>(
+        (count, reading) =>
+          reading &&
+          typeof reading === 'object' &&
+          'value' in reading &&
+          typeof reading.value === 'number'
+            ? count + 1
+            : count,
+        0
+      )
+      return `${sampled} / ${values.length}`
+    },
     defaultColDef: {
       align: 'center',
       headerAlign: 'center',
