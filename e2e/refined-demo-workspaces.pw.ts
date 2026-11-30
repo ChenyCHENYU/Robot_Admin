@@ -205,13 +205,24 @@ test('素材库使用可解码的本地素材，分类、预览、下载和加�
     .poll(() => page.locator('.gallery-content .waterfall__item').count())
     .toBeLessThan(100)
 })
-test('看板任务可创建，并通过明确菜单跨列移动', async ({ page }) => {
+test('看板任务可创建、键盘调整本列顺序，并通过菜单跨列移动', async ({
+  page,
+}) => {
   await page.goto('/#/plugins/dragable')
   await page.getByRole('button', { name: '添加任务', exact: true }).click()
   await page.getByLabel('看板任务标题').fill('浏览器验收任务')
   await page.getByRole('button', { name: '添加到待办', exact: true }).click()
   const card = page.locator('.task-card').filter({ hasText: '浏览器验收任务' })
   await expect(card).toBeVisible()
+  const todo = page.locator('.kanban-column').first()
+  const rows = todo.locator('.c-draggable-item')
+  const task = rows.filter({ hasText: '浏览器验收任务' })
+  await expect(rows.last()).toContainText('浏览器验收任务')
+  await task.focus()
+  await expect(task).toBeFocused()
+  await task.press('Alt+ArrowUp')
+  await expect(rows.nth(-2)).toContainText('浏览器验收任务')
+  await expect(task).toBeFocused()
   await card
     .getByRole('button', { name: '移动任务 浏览器验收任务', exact: true })
     .click()

@@ -117,6 +117,8 @@ bun run dev
 | 表单 / 搜索 | `/#/demo/form-manage/form` · `/#/demo/form-manage/form-search` | 多布局、密度切换、动态规则、条件折叠、历史、多选与布尔原值                       |
 | 日期 / 时间 | `/#/demo/date` · `/#/demo/time`                                | 单值、范围、格式化值、联动约束及单独/组合使用                                    |
 | 树 / 分栏   | `/#/demo/tree` · `/#/demo/split-pane`                          | 受控选择、虚拟树、本地懒加载失败重试、嵌套三表与独立滚动                         |
+| 列表排序    | `/#/preview/draggable`                                         | 指针拖拽、键盘调序、禁用项和排序结果回写                                         |
+| 资源排班    | `/#/preview/production-sales/shipping`                         | 发运月台占用、重叠预约和冲突检查                                                 |
 | 超级表格    | `/#/demo/table-manage/table`                                   | 弹窗/行/单元格/混合编辑，密度、分页、序号与中文枚举显示                          |
 | MachTable   | `/#/demo/table-manage/mach-table`                              | 标准 CRUD、单元格/整行编辑、数据工作台、树形、顺序调整、导入校验、千万行逻辑视口 |
 | 字典联动    | 销售订单协同 →「字典联动体验」                                 | 共享请求、空字典、失败重试、作用域切换、`0/false/"0"/"001"` 与多选               |
@@ -201,11 +203,11 @@ flowchart TB
 
 以下是**本项目锁定的接入版本**，完整 API 与上游能力以各包文档为准。
 
-页面直接绑定公开属性与业务数据；抽出配置时复用组件包的公开类型。搜索重置复用统一查询入口，展开表的父子选择交给组件，编辑器和瀑布流各自维护内部生命周期。具体组合见[接入指南](./docs/core-components.md)，本版演示入口见 [0.41.0 演示清单](./docs/core-components.md#0410-演示入口)，历史接入见 [0.40.5 核对记录](./docs/component-adoption-0.40.5.md)。
+页面直接绑定公开属性与业务数据，抽出配置时复用组件包的公开类型。搜索重置复用统一查询入口，展开表的父子选择、拖拽排序和编辑器生命周期由组件负责。具体组合见[接入指南](./docs/core-components.md)。
 
 | 包                                                                                                   | 接入版本 | 核心能力                                                   | 在项目中的职责                         |
 | ---------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- | -------------------------------------- |
-| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.41.2` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
+| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.42.0` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`  | 静态枚举、远程字典、隔离缓存及详情字段绑定                 | 表单、搜索、详情与两种表格共享翻译     |
 | [`@robot-admin/request-core`](https://www.npmjs.com/package/@robot-admin/request-core)               | `0.7.0`  | 实例化请求编排、认证恢复、取消与 Headless CRUD             | 类型化 API、会话一致性、列表与编辑状态 |
 | [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.4.4`  | 规则核心、组合与批量校验、Naive UI / Element Plus 适配     | 已内置于 `C_Form`，页面直接配置规则    |
