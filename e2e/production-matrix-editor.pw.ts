@@ -114,9 +114,16 @@ for (const mode of ['light', 'dark'] as const) {
     await value.fill('111.25')
     await time.fill('09:30')
     const viewport = root.locator('.matrix-grid .mach-body-viewport--scroll')
-    await viewport.evaluate(element => {
-      element.scrollLeft = element.scrollWidth
-    })
+    const horizontalRange = await viewport.evaluate(
+      element => element.scrollWidth - element.clientWidth
+    )
+    expect(horizontalRange).toBeGreaterThan(0)
+    // 真实水平滚动覆盖用户操作，避免与输入光标的原生回锚争抢 scrollLeft。
+    await viewport.hover()
+    await page.mouse.wheel(horizontalRange * 2, 0)
+    await expect
+      .poll(() => viewport.evaluate(element => element.scrollLeft))
+      .toBeGreaterThan(horizontalRange / 2)
     await expect(controls).toHaveCount(0)
     await viewport.evaluate(element => {
       element.scrollLeft = 0
