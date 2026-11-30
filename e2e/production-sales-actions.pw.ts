@@ -635,9 +635,28 @@ test('发运编制与配载连接，取消不改计划，装车后锁定且出�
   await root.getByRole('button', { name: '看板与排班' }).click()
   await root.getByRole('button', { name: '装车排班' }).click()
   const schedule = root.getByRole('region', { name: '装车位预约' })
-  await expect(
-    schedule.getByRole('button', { name: /DN-261029-001.*预约时间冲突/ })
-  ).toBeVisible()
+  const lane = schedule.getByRole('group', { name: 'A-01 装车位' })
+  const conflictingBooking = lane.getByRole('button', {
+    name: /DN-261029-001.*预约时间冲突/,
+  })
+  const overlappingBooking = lane.getByRole('button', {
+    name: /DN-261029-002.*预约时间冲突/,
+  })
+  const adjacentBooking = lane.getByRole('button', { name: /DN-261029-004/ })
+  await expect(adjacentBooking).not.toHaveAccessibleName(/预约时间冲突/)
+  const top = (booking: Element) => booking.getBoundingClientRect().top
+  const baseTrack = await conflictingBooking.evaluate(top)
+  expect(await overlappingBooking.evaluate(top)).toBeGreaterThan(baseTrack)
+  expect(await adjacentBooking.evaluate(top)).toBe(baseTrack)
+  await conflictingBooking.focus()
+  await conflictingBooking.press('Enter')
+  const bookingDetail = schedule.locator('.c-resource-schedule__detail')
+  await expect(bookingDetail).toContainText('DN-261029-001')
+  await expect(bookingDetail).toContainText('预约时间冲突')
+  await schedule.getByRole('button', { name: '下个时段', exact: true }).click()
+  await expect(conflictingBooking).toHaveCount(0)
+  await schedule.getByRole('button', { name: '上个时段', exact: true }).click()
+  await expect(conflictingBooking).toBeVisible()
   await root.getByRole('button', { name: '发运看板' }).click()
   const board = root.getByRole('region', { name: '发运任务状态' })
   await board.getByRole('button', { name: '移动任务 DN-261029-013' }).click()

@@ -32,6 +32,10 @@
         </NButton>
       </template>
 
+      <p class="kanban-help">
+        按 Tab 聚焦任务，按 Alt + ↑ 或 Alt + ↓
+        调整本列顺序。跨列时可拖放或使用任务的「移动」菜单。
+      </p>
       <div class="kanban-board">
         <div
           v-for="column in kanbanColumnsConfig"
@@ -134,7 +138,7 @@
               size="small"
             >
               <template #header-extra>
-                <NText depth="3">拖拽排序</NText>
+                <NText depth="3">手柄拖拽或 Alt + ↑ / ↓ 排序</NText>
               </template>
               <C_Draggable
                 v-model="techCards"

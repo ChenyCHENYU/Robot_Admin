@@ -6,6 +6,13 @@
     margin-bottom: 24px;
   }
 
+  .kanban-help {
+    margin: 0 0 12px;
+    color: var(--app-text-secondary);
+    font-size: 13px;
+    line-height: 1.6;
+  }
+
   .kanban-board {
     display: grid;
     grid-template-columns: repeat(4, 1fr);

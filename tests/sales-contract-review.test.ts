@@ -13,17 +13,18 @@ import {
 } from '../src/views/production-sales/sales-orders/contractReview'
 import { createBusinessOrders } from '../src/views/production-sales/sales-orders/data'
 
-test('合同预览区分一致、差异与空值，仅返回所选差异字段', () => {
+test('合同预览保留原值，仅返回所选差异字段', () => {
   const draft = createBusinessOrders()[0].header
   const preview = previewContractReview(draft)!
-  expect(preview.rows.map(row => [row.key, row.status])).toEqual([
-    ['grade', 'same'],
-    ['section', 'different'],
-    ['delivery', 'different'],
-    ['targetWeight', 'different'],
-    ['note', 'missing'],
-  ])
+  expect(preview.before).toMatchObject({ grade: 'Q355B', targetWeight: 128 })
+  expect(preview.source.values).toMatchObject({
+    grade: 'Q355B',
+    targetWeight: 136.5,
+  })
   expect(resolveContractReview(draft, preview, ['grade'])).toBeNull()
+  expect(
+    resolveContractReview(draft, preview, ['targetWeight', 'targetWeight'])
+  ).toBeNull()
   expect(resolveContractReview(draft, preview, [])).toBeNull()
   expect(
     resolveContractReview({ ...draft, owner: '新的业务草稿' }, preview, [
@@ -33,6 +34,16 @@ test('合同预览区分一致、差异与空值，仅返回所选差异字段',
   expect(draft.targetWeight).toBe(128)
   expect(formatContractValue(0)).toBe('0.000')
   expect(formatContractValue(null)).toBe('未填写')
+  const secondDraft = {
+    ...createBusinessOrders()[1].header,
+    status: 0,
+    note: '旧备注',
+  }
+  expect(
+    resolveContractReview(secondDraft, previewContractReview(secondDraft)!, [
+      'note',
+    ])
+  ).toEqual({ note: null })
 })
 
 test('选中字段已有新草稿时拒绝整个批次，且不能将旧预览用到另一张单据', () => {

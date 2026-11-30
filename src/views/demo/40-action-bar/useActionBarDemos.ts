@@ -129,9 +129,9 @@ export function useActionFormDemo() {
   const submitting = computed(() => formRef.value?.isSubmitting ?? false)
   const actions = defineActions([
     {
-      key: 'save-draft',
-      label: '草稿',
-      icon: 'mdi:content-save-outline',
+      key: 'save',
+      label: '保存草稿',
+      type: 'default',
       disabled: submitting,
       onClick: () => {
         draft.value = { ...form.value }

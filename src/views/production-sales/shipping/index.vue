@@ -139,7 +139,7 @@
         </template>
         <template v-else>
           <p class="ps-footnote">
-            2026-10-29 · 本地班次预排。选中预约可查看占用与冲突。
+            本地班次按北京时间显示。同一装车位的重叠预约会标记冲突，相邻时段可连续预约。选中预约可查看详情。
             <template
               v-if="view.tasks.allRows.length !== view.schedule.bookings.length"
               >{{
