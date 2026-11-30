@@ -274,7 +274,6 @@
     activities.value.push(`已恢复 · ${removed.value.file.name}`)
     removed.value = null
   }
-  onDeactivated(() => menu.value?.close())
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

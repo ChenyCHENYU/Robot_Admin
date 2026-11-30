@@ -403,6 +403,33 @@ test('操作栏演示复用提交锁，可选邮箱留空并在结束后重置',
   await expect(field(card, '用户名').getByRole('textbox')).toHaveValue('')
 })
 
+test('操作栏保存草稿时忽略 300 毫秒内的重复触发', async ({ page }) => {
+  await page.goto('/#/demo/action-bar')
+  const card = page.locator('.n-card').filter({ has: page.locator('.n-form') })
+  const username = field(card, '用户名').getByRole('textbox')
+  const save = card.getByRole('button', { name: '保存草稿', exact: true })
+  const restore = card.getByRole('button', { name: '恢复草稿', exact: true })
+  await username.fill('first_draft')
+  await expect(page.locator('.app-loading')).toBeHidden()
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 100))
+
+  await save.dispatchEvent('click')
+  await page.clock.runFor(100)
+  await expect(save).toBeEnabled()
+  await username.fill('second_draft')
+  await save.dispatchEvent('click')
+  await restore.dispatchEvent('click')
+  await expect(username).toHaveValue('first_draft')
+
+  await page.clock.runFor(200)
+  await username.fill('second_draft')
+  await save.dispatchEvent('click')
+  await username.fill('unsaved_edit')
+  await restore.dispatchEvent('click')
+  await expect(username).toHaveValue('second_draft')
+})
+
 test('抽屉与浮动表单校验成功后关闭，侧栏清空恢复默认值', async ({ page }) => {
   await page.goto('/#/demo/form-manage/form-modal')
   await page.getByRole('button', { name: '打开抽屉', exact: true }).click()

@@ -104,7 +104,7 @@
           class="h-full"
         >
           <template #header-extra>
-            <NText depth="3">居中对齐</NText>
+            <NText depth="3">保存草稿和提交 · 300 毫秒防连点</NText>
           </template>
           <div class="card-content">
             <C_Form

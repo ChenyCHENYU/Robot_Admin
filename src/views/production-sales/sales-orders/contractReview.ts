@@ -68,17 +68,7 @@ export function previewContractReview(draft: OrderHeader) {
   if (!source) return null
   const { grade, section, delivery, targetWeight, note } = draft
   const before = { grade, section, delivery, targetWeight, note }
-  const rows = contractFieldKeys.map(key => {
-    const current = before[key]
-    const reference = source.values[key]
-    const status = Object.is(current, reference)
-      ? 'same'
-      : current === null || current === ''
-        ? 'missing'
-        : 'different'
-    return { key, label: CONTRACT_FIELDS[key], current, reference, status }
-  })
-  return { source, rows, before }
+  return { source, before }
 }
 
 /** 检查所有已选字段仍与预览一致，再返回可一次写入的草稿变更。 */
@@ -87,22 +77,25 @@ export function resolveContractReview(
   preview: NonNullable<ReturnType<typeof previewContractReview>>,
   keys: readonly ContractField[]
 ): Partial<ContractValues> | null {
+  const { source, before } = preview
   if (
     draft.status !== 0 ||
-    draft.id !== preview.source.orderId ||
-    draft.contractNo !== preview.source.contractNo ||
+    draft.id !== source.orderId ||
+    draft.contractNo !== source.contractNo ||
     !keys.length
   )
     return null
-  const rows = preview.rows.filter(row => keys.includes(row.key))
+  const selected = contractFieldKeys.filter(key => keys.includes(key))
   if (
-    rows.length !== keys.length ||
-    rows.some(
-      row => row.status === 'same' || !Object.is(draft[row.key], row.current)
+    selected.length !== keys.length ||
+    selected.some(
+      key =>
+        Object.is(before[key], source.values[key]) ||
+        !Object.is(draft[key], before[key])
     )
   )
     return null
-  return Object.fromEntries(rows.map(row => [row.key, row.reference]))
+  return Object.fromEntries(selected.map(key => [key, source.values[key]]))
 }
 
 const contractWeight = new Intl.NumberFormat('zh-CN', {
