@@ -16,8 +16,8 @@ import type {
 } from '@robot-admin/naive-ui-components/C_Form'
 import type { DateClickArg } from '@fullcalendar/interaction'
 import {
-  formatRecurrenceRule,
   parseRecurrenceRule,
+  tryFormatRecurrenceRule,
   type RecurrenceRule,
 } from '@robot-admin/naive-ui-components/C_RecurrenceEditor'
 import {
@@ -74,7 +74,9 @@ export function useCalendarWorkspace() {
   const calendarTitle = ref('')
   const showEditor = ref(false)
   const recurrence = ref<RecurrenceRule | null>(null)
-  const recurrenceText = computed(() => formatRecurrenceRule(recurrence.value))
+  const recurrenceText = computed(
+    () => tryFormatRecurrenceRule(recurrence.value) ?? ''
+  )
   const draft = ref<ScheduleDraft>({
     id: '',
     title: '',

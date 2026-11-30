@@ -16,7 +16,6 @@ import type {
   FormConfig,
 } from '@robot-admin/naive-ui-components/C_Form'
 import type { RecordListStatusType } from '@robot-admin/naive-ui-components/C_RecordList'
-import type { SectionNavItem } from '@robot-admin/naive-ui-components/C_SectionNav'
 import { statusTag } from '../shared/presentation'
 import {
   ACTUAL_SECTIONS,
@@ -64,9 +63,10 @@ const entryGroups = ACTUAL_SECTIONS.map(({ fields, ...section }) => ({
   fields: fields.map(measurementInput),
 }))
 
-const sectionNavItems: SectionNavItem[] = ACTUAL_SECTIONS.map(
-  ({ key, title }) => ({ key, label: title })
-)
+const sectionNavItems = ACTUAL_SECTIONS.map(({ key, title }) => ({
+  key,
+  label: title,
+}))
 
 const entryFormConfig: FormConfig<ActualModel> = {
   density: 'compact',
