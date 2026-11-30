@@ -83,15 +83,13 @@ export function useProductionActual() {
     if (instance) forms.set(key, instance as FormInstance<ActualModel>)
     else forms.delete(key)
   }
-  const navigate = (key: string) => {
-    const target = ACTUAL_SECTIONS.find(section => section.key === key)
-    if (!target) return
+  const navigate = (key: ActualSectionKey) => {
     const comingFromTrace = traceVisible.value
     traceVisible.value = false
-    activeSection.value = target.key
+    activeSection.value = key
     void nextTick(() => {
       const section = container.value?.querySelector<HTMLElement>(
-        `[data-section="${target.key}"]`
+        `[data-section="${key}"]`
       )
       if (comingFromTrace) section?.focus({ preventScroll: true })
       section?.scrollIntoView({ block: 'start', behavior: 'smooth' })

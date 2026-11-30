@@ -91,9 +91,13 @@ test('扫码和重复计划预览使用真实组件事件', async ({ page }) => 
   await page.goto('/#/preview/calendar')
   await page.getByRole('button', { name: '新建日程' }).click()
   await page.getByLabel('重复频率').selectOption('weekly')
-  await expect(page.getByTestId('calendar-recurrence-rule')).toContainText(
-    'FREQ=WEEKLY'
-  )
+  const preview = page.getByTestId('calendar-recurrence-rule')
+  await expect(preview).toContainText('FREQ=WEEKLY')
+  await page.getByLabel('结束方式').selectOption('until')
+  await expect(page.getByText('请选择有效的截止日期')).toBeVisible()
+  await expect(preview).toHaveCount(0)
+  await page.getByLabel('截止日期', { exact: true }).fill('2090-01-01')
+  await expect(preview).toContainText('UNTIL=20900101')
 })
 
 test('公开预览可切换附件并提交图片标注', async ({ page }) => {
