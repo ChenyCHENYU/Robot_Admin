@@ -80,6 +80,12 @@ test('复合格键盘/取消/粘贴/撤销与28天矩阵窄屏保持可用', asy
   const first = root.locator(
     '.mach-pane--center .mach-row[data-index="0"] .mach-cell[data-col-id="2026-11-06_0"]'
   )
+  const footer = root.locator('.matrix-grid .mach-footer')
+  const centerTotals = footer.locator(
+    '.mach-footer-row--center .mach-footer-cell'
+  )
+  await expect(footer.getByText('已取样/总项')).toBeVisible()
+  await expect(centerTotals.first()).toHaveText('12 / 12')
   const old = {
     value: await first.locator('strong').innerText(),
     time: await first.locator('small').innerText(),
@@ -136,9 +142,35 @@ test('复合格键盘/取消/粘贴/撤销与28天矩阵窄屏保持可用', asy
     element.scrollLeft = element.scrollWidth
     element.dispatchEvent(new Event('scroll'))
   })
-  await expect(
-    root.locator('.matrix-grid .mach-cell[data-col-id="2026-12-03_2"]').first()
-  ).toBeVisible()
+  const last = root
+    .locator('.matrix-grid .mach-cell[data-col-id="2026-12-03_2"]')
+    .first()
+  await expect(last).toBeVisible()
+  const columnIndex = await last.getAttribute('aria-colindex')
+  expect(columnIndex).not.toBeNull()
+  const lastTotal = centerTotals.and(
+    root.locator(`[aria-colindex="${columnIndex}"]`)
+  )
+  await expect(lastTotal).toHaveText('12 / 12')
+  await expect
+    .poll(async () => {
+      const [cell, total] = await Promise.all([
+        last.boundingBox(),
+        lastTotal.boundingBox(),
+      ])
+      return cell && total
+        ? Math.abs(cell.x - total.x)
+        : Number.POSITIVE_INFINITY
+    })
+    .toBeLessThan(1)
+  await expect(centerTotals).toHaveCount(
+    await root
+      .locator(
+        '.matrix-grid .mach-header-pane.mach-pane--center .mach-header-cell--leaf'
+      )
+      .count()
+  )
+  expect(await centerTotals.count()).toBeLessThan(30)
   expect(
     await root.locator('.matrix-grid .matrix-reading').count()
   ).toBeLessThan(400)
