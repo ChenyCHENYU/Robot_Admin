@@ -76,6 +76,9 @@ const sumAssetBytes = (distDir: string, assets: string[]): number =>
 export const collectBundleMetrics = (distDir: string): BundleMetrics => {
   const html = readFileSync(join(distDir, 'index.html'), 'utf8')
   const assets = parseIndexAssets(html)
+  if (assets.entryScripts.length === 0) {
+    throw new Error('index.html 缺少入口脚本')
+  }
   const entryBytes = sumAssetBytes(distDir, assets.entryScripts)
   const preloadBytes = sumAssetBytes(distDir, assets.modulePreloads)
   const stylesheetBytes = sumAssetBytes(distDir, assets.stylesheets)
@@ -123,24 +126,53 @@ export const evaluateBundleMetrics = (
 
 const formatKib = (bytes: number): string => `${(bytes / KIB).toFixed(2)} KiB`
 
-if (import.meta.main) {
-  const metrics = collectBundleMetrics(join(process.cwd(), 'dist'))
-  const failures = evaluateBundleMetrics(metrics)
+const bundleOutputs = {
+  demo: 'dist',
+  application: 'dist/application',
+}
 
-  console.log(
-    [
-      `入口 ${formatKib(metrics.entryBytes)}`,
-      `预加载 ${formatKib(metrics.preloadBytes)} / ${metrics.preloadCount} 个`,
-      `样式 ${formatKib(metrics.stylesheetBytes)}`,
-      `首屏合计 ${formatKib(metrics.initialBytes)}`,
-      `最大异步块 ${metrics.largestChunkName} ${formatKib(metrics.largestChunkBytes)}`,
-    ].join(' · ')
-  )
+type BundleTarget = keyof typeof bundleOutputs
 
-  if (failures.length > 0) {
-    for (const failure of failures) console.error(`❌ ${failure}`)
+/** 检查命令是否指定了支持的构建产物。 */
+function isBundleTarget(value: string): value is BundleTarget {
+  return Object.hasOwn(bundleOutputs, value)
+}
+
+/** 分别输出各产物的指标，任意产物校验失败即返回非零退出码。 */
+function checkBundles(args: string[]): void {
+  const targets = args.length ? args : ['demo']
+  if (!targets.every(isBundleTarget)) {
+    console.error('用法：bun run check:bundle [demo] [application]')
     process.exitCode = 1
-  } else {
-    console.log('✅ 构建体积预算检查通过')
+    return
+  }
+
+  for (const target of new Set(targets)) {
+    const prefix = `[${target}]`
+    const directory = bundleOutputs[target]
+    try {
+      const metrics = collectBundleMetrics(join(process.cwd(), directory))
+      const failures = evaluateBundleMetrics(metrics)
+      console.log(
+        [
+          `${prefix} 入口 ${formatKib(metrics.entryBytes)}`,
+          `预加载 ${formatKib(metrics.preloadBytes)} / ${metrics.preloadCount} 个`,
+          `样式 ${formatKib(metrics.stylesheetBytes)}`,
+          `首屏合计 ${formatKib(metrics.initialBytes)}`,
+          `最大异步块 ${metrics.largestChunkName} ${formatKib(metrics.largestChunkBytes)}`,
+        ].join(' · ')
+      )
+      if (failures.length === 0) console.log(`${prefix} 构建体积预算检查通过`)
+      else process.exitCode = 1
+      for (const failure of failures) {
+        console.error(`${prefix} ${failure}`)
+      }
+    } catch (error) {
+      const message = error instanceof Error ? error.message : String(error)
+      console.error(`${prefix} 无法检查 ${directory} · ${message}`)
+      process.exitCode = 1
+    }
   }
 }
+
+if (import.meta.main) checkBundles(process.argv.slice(2))

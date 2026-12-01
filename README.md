@@ -7,6 +7,7 @@
   <p>Vue 3 · TypeScript · Vite · Naive UI · UnoCSS · Bun</p>
   <p>
     <a href="https://robotadmin.cn">在线体验</a> ·
+    <a href="https://robotadmin.cn/#/preview/production-sales/production-plan">免登录体验生产调度</a> ·
     <a href="https://www.tzagileteam.com">组件文档</a> ·
     <a href="#快速开始">快速开始</a> ·
     <a href="#场景体验">场景体验</a> ·
@@ -93,14 +94,16 @@ bun run dev
 
 「产销业务」菜单对应独立目录 [src/views/production-sales](./src/views/production-sales/)。以下六页均可在本地演示，无需业务后端。
 
-| 页面 / 路由                                                                                                        | 可以实际操作的内容                                                                                                      |
-| ------------------------------------------------------------------------------------------------------------------ | ----------------------------------------------------------------------------------------------------------------------- |
-| [生产计划调度](./src/views/production-sales/production-plan/index.vue) · `/#/production-sales/production-plan`     | 产线树与计划/炉次主从表、进阶查询、产能负荷；新增、编辑、确认复制、删除、下达/撤销及同产线同浇次排序                    |
-| [炉次实绩记录](./src/views/production-sales/production-actual/index.vue) · `/#/production-sales/production-actual` | 密集数值录入、成分上下限核对、工序追踪；切炉草稿保护、保存/复核/退回、上一炉只读参考及并排小表                          |
-| [销售订单协同](./src/views/production-sales/sales-orders/index.vue) · `/#/production-sales/sales-orders`           | 可调上下区域、订单主档与商品/收款双明细、合同差异采纳、弹窗客户选择；精确合计、整单校验、批改和失败项重试               |
-| [发运协同指挥台](./src/views/production-sales/shipping/index.vue) · `/#/production-sales/shipping`                 | C_Table 任务池、MachTable 库存匹配、车辆表单及分组汇总；重量守恒、超载拦截、装车锁定与确认出厂                          |
-| [远程订单协同](./src/views/production-sales/remote-workbench/index.vue) · `/#/production-sales/remote-workbench`   | 订单台账可跳页，点明细保留勾选，交付与质量方案同步切换列和数据                                                          |
-| [生产检测矩阵](./src/views/production-sales/production-matrix/index.vue) · `/#/production-sales/production-matrix` | 日期/班次分组、固定指标、逐班取样合计、数值与时间复合编辑、整批粘贴与撤销；隐藏日期保留修改，完整快照预览/CSV/XLSX/打印 |
+| 页面 / 路由                                                                                                                                           | 可以实际操作的内容                                                                                                      |
+| ----------------------------------------------------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------------------------------------------------------- |
+| [生产计划调度](https://robotadmin.cn/#/preview/production-sales/production-plan) · [源码](./src/views/production-sales/production-plan/index.vue)     | 产线树与计划/炉次主从表、进阶查询、产能负荷；新增、编辑、确认复制、删除、下达/撤销及同产线同浇次排序                    |
+| [炉次实绩记录](https://robotadmin.cn/#/preview/production-sales/production-actual) · [源码](./src/views/production-sales/production-actual/index.vue) | 密集数值录入、成分上下限核对、工序追踪；切炉草稿保护、保存/复核/退回、上一炉只读参考及并排小表                          |
+| [销售订单协同](https://robotadmin.cn/#/preview/production-sales/sales-orders) · [源码](./src/views/production-sales/sales-orders/index.vue)           | 可调上下区域、订单主档与商品/收款双明细、合同差异采纳、弹窗客户选择；精确合计、整单校验、批改和失败项重试               |
+| [发运协同指挥台](https://robotadmin.cn/#/preview/production-sales/shipping) · [源码](./src/views/production-sales/shipping/index.vue)                 | C_Table 任务池、MachTable 库存匹配、车辆表单及分组汇总；重量守恒、超载拦截、装车锁定与确认出厂                          |
+| [远程订单协同](https://robotadmin.cn/#/preview/production-sales/remote-workbench) · [源码](./src/views/production-sales/remote-workbench/index.vue)   | 订单台账可跳页，点明细保留勾选，交付与质量方案同步切换列和数据                                                          |
+| [生产检测矩阵](https://robotadmin.cn/#/preview/production-sales/production-matrix) · [源码](./src/views/production-sales/production-matrix/index.vue) | 日期/班次分组、固定指标、逐班取样合计、数值与时间复合编辑、整批粘贴与撤销；隐藏日期保留修改，完整快照预览/CSV/XLSX/打印 |
+
+打开 **生产计划调度**，选中计划 `PP-20261029-002`，点击 **查看同炉实绩** 后打开 **工序追踪**。
 
 生产计划详情的炉次操作可以复制炉号和工艺路线。
 
@@ -110,7 +113,7 @@ bun run dev
 
 工作区支持桌面分栏、窄屏堆叠与矮屏滚动；表格内独立滚动，分页和底部横轨保持可达。订单、炉次与库存明细短内容随内容收起，长内容在上限内滚动。
 
-这些页面使用明确标注的本地数据源；“远程订单协同”演示的是异步接口契约，不是已接通的生产订单服务。接入真实服务时由 API 层提供列描述、稳定行键、准确 `total` 与取消信号。原 `/#/demo/business-workbench` 跳转到销售页，免登录预览为 `/#/preview/production-sales/<页面路径>`。
+公开预览使用本地样例。“远程订单协同”也提供授权后的业务只读入口，接口字段、分页与动态列要求见[订单工作台接入](./docs/production-readiness.md#订单工作台只读接入)。原 `/#/demo/business-workbench` 跳转到销售页。
 
 ### 组件与网格体验入口
 
@@ -323,16 +326,16 @@ Robot_Admin/
 
 ### 常用命令
 
-| 目标                      | 命令                                                       |
-| ------------------------- | ---------------------------------------------------------- |
-| 标准开发 / 局域网访问     | `bun run dev` / `bun run dev:ip`                           |
-| 安静启动 / Vue DevTools   | `bun run dev:quiet` / `bun run dev:devtools`               |
-| 线上包类型检查            | `bun run type-build`                                       |
-| 只读代码检查              | `bun run lint:check` + `bun run lint:eslint`               |
-| 生产演示 / 业务预发构建   | `bun run build` / `bun run build:application`              |
-| 产物预览 / 构建分析       | `bun run preview` / `bun run analyze`                      |
-| 规范化提交                | `bun run commit`                                           |
-| 功能分支同步至 dev / main | `bun run deploy`，先验证，再合并与推送；不升版本、不打标签 |
+| 目标                    | 命令                                                         |
+| ----------------------- | ------------------------------------------------------------ |
+| 标准开发 / 局域网访问   | `bun run dev` / `bun run dev:ip`                             |
+| 安静启动 / Vue DevTools | `bun run dev:quiet` / `bun run dev:devtools`                 |
+| 线上包类型检查          | `bun run type-build`                                         |
+| 只读代码检查            | `bun run lint:check` + `bun run lint:eslint`                 |
+| 生产演示 / 业务预发构建 | `bun run build` / `bun run build:application`                |
+| 产物预览 / 构建分析     | `bun run preview` / `bun run analyze`                        |
+| 规范化提交              | `bun run commit`                                             |
+| dev / main 发布预检     | `bun run release:preflight <个人分支>`，核对工作区和远端引用 |
 
 生态包源码联调、独立缓存、端口排查与更多命令见 [开发环境](./docs/development.md)。应用版本与正式日志由 Release Please 管理，历史变更集中在 [CHANGELOG.md](./CHANGELOG.md)。
 

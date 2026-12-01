@@ -178,6 +178,9 @@
   p {
     margin: 0;
   }
+  p + p {
+    margin-top: 6px;
+  }
   .shipping-load-check__warning {
     color: var(--n-warning-color, var(--app-text-primary));
     font-weight: 600;

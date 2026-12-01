@@ -56,11 +56,25 @@ bun run verify
 # 首次运行浏览器测试时安装 Chromium。
 bunx playwright install chromium
 bun run test:e2e
+bun run test:performance
 ```
 
-`lint:check` 只执行 Oxlint；ESLint 单独使用 `lint:eslint`。需要自动修复时显式运行 `bun run lint`，格式化使用 `bun run format`。`verify` 已串联双 Lint、样式边界、应用及组件类型、逻辑与组件测试、生产构建、体积预算和业务预发构建；浏览器测试单独运行。
+`lint:check` 执行 Oxlint，ESLint 使用 `lint:eslint`。需要自动修复时显式运行 `bun run lint`，格式化使用 `bun run format`。`verify` 已串联双 Lint、样式边界、应用及组件类型、逻辑与组件测试，以及演示和业务预发构建的各自体积预算。浏览器测试单独运行。
 
-提交使用 `bun run commit` 或符合 `<type>(<scope>): 中文描述` 的 Git 提交。应用版本与正式日志由 Release Please 管理；`bun run changelog:preview` 仅输出日志预览。`bun run deploy` 是功能分支 → dev → main 的验证、合并与多远端推送命令，不负责部署主机、版本号或标签。
+`test:performance` 在独立产物中扩大排产和检测矩阵样本，并用固定 Chromium 视口验证虚拟化行数与页面卸载。耗时和资源数据写入 `node_modules/.cache/production-performance.json`，CI 保留报告，便于在相同环境下对比。
+
+提交使用 `bun run commit` 或符合 `<type>(<scope>): 中文描述` 的 Git 提交。应用版本与正式日志由 Release Please 管理，`bun run changelog:preview` 可查看日志预览。
+
+## 发布预检与分支同步
+
+在明确授权的个人分支上运行 `bun run verify`。提交后执行 `bun run release:preflight <个人分支>`，检查工作区、其他 worktree、个人分支上游，以及 `origin` 上个人分支、`dev` 和 `main` 的最新提交。原 `bun run deploy <个人分支>` 与 `bun run sync-deploy-branch <个人分支>` 都是同一只读预检的兼容入口。
+
+确认本次同步范围后，按个人分支 → `dev` → `main` 手动同步。
+
+1. 检查仓库根、`git status --short --branch`、`git branch --show-current`、`git worktree list --porcelain` 与本次相关引用。推送已验证的个人分支，核对远端 SHA，再运行预检确认个人分支已同步。
+2. 合入 `dev` 前执行 `git fetch origin --prune`。以最新 `origin/dev` 为基线，用 `git merge --no-ff` 合并已推送的个人分支，标题为 `Merge branch '<个人分支>' into 'dev'`。遇到冲突逐项核对。推送前再次拉取并确认目标分支未前进，用 `git log -1 --format=%P` 确认两个父提交依次为本次最新目标和已推送的源分支头。
+3. 合入 `main` 前重新拉取，以最新 `origin/main` 为基线，用同样的方式合并已推送的 `dev`，标题为 `Merge branch 'dev' into 'main'`。只有远端基线已核实且两个父提交核对通过才推送目标分支。
+4. 推送完成后核对远端 SHA，用 `git merge-base --is-ancestor` 确认个人分支进入 `dev`，`dev` 进入 `main`，最后返回个人分支并检查工作区。
 
 ## 常见排查
 

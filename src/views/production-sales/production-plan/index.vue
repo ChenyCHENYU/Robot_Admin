@@ -272,13 +272,32 @@
                   >已定位 · 台账未显示</span
                 >
               </div>
-              <NButton
-                size="small"
-                text
-                :render-icon="actionIcons.eyeOutline"
-                @click="view.inspection.open(view.heats.plan)"
-                >查看计划详情</NButton
-              >
+              <NSpace :size="12">
+                <NButton
+                  size="small"
+                  text
+                  :render-icon="actionIcons.eyeOutline"
+                  @click="view.inspection.open(view.heats.plan)"
+                  >查看计划详情</NButton
+                >
+                <RouterLink
+                  v-if="view.heats.actualTarget"
+                  v-slot="{ href, navigate }"
+                  :to="view.heats.actualTarget"
+                  custom
+                >
+                  <NButton
+                    tag="a"
+                    :href="href"
+                    type="primary"
+                    size="small"
+                    text
+                    :render-icon="actionIcons.arrowRight"
+                    @click="navigate"
+                    >查看同炉实绩</NButton
+                  >
+                </RouterLink>
+              </NSpace>
             </div>
             <div
               v-if="view.heats.tab === 'heats' && view.heats.plan"

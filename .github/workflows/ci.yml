@@ -65,6 +65,17 @@ jobs:
       - name: Browser smoke
         run: bun run test:e2e
 
+      - name: Production workspace performance
+        run: bun run test:performance
+
+      - uses: actions/upload-artifact@v4
+        if: always()
+        with:
+          name: production-performance
+          path: node_modules/.cache/production-performance.json
+          if-no-files-found: ignore
+          retention-days: 7
+
       - name: High DPI rendering
         env:
           RENDER_BASE_URL: http://127.0.0.1:4173

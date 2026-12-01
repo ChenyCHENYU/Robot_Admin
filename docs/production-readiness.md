@@ -94,6 +94,19 @@ Vite 启动阶段会校验枚举、布尔值、端口、部署用途、远端 AP
 刷新令牌的长期生产方案仍应由后端放入 `HttpOnly`、`Secure`、`SameSite` Cookie；前端只持有短时 access token。
 当前远端接口仍要求返回 `refreshToken`，并由浏览器存储以兼容现有后端契约。只改前端存储会使刷新和重新登录失效，因此这项风险**尚未闭环**：后端提供 Cookie 刷新接口后，应同步调整 `src/api/auth.contract.ts`、`src/plugins/request-core.ts` 与会话持久化逻辑，再做跨站请求、续期、退出和多标签回归。
 
+### 订单工作台只读接入
+
+业务部署授权 `/production-sales/remote-workbench` 菜单后，页面通过现有同源 API 网关查询订单。公开预览继续提供独立演示。服务需实现下面两条 GET 接口，并在服务端从当前会话校验公司和订单权限。
+
+| 接口（网关路径）                              | 查询参数                                                  | `data` 内容                                                                                      |
+| --------------------------------------------- | --------------------------------------------------------- | ------------------------------------------------------------------------------------------------ |
+| `/api/production-sales/orders`                | `page`, `pageSize`, `keyword`, `status`, `urgent`, `sort` | `{ records, total }`，订单字段见 `RemoteOrder`                                                   |
+| `/api/production-sales/orders/:orderId/lines` | `page`, `pageSize`, `variant`, `sort`                     | `{ records, total, variant, fields }`，明细行带 `orderId`，`fields` 为 `{ key, title, kind? }[]` |
+
+响应沿用 `{ code: 0, data }`。分页从 1 开始，`total` 为筛选后总数，`id` 为跨页稳定的字符串。`sort` 是 JSON 数组，例如 `[{"colId":"delivery","direction":"asc"}]`，服务端按允许的列处理并用业务键稳定排序。状态使用 `0` 待下达、`1` 执行中、`2` 已完成，`urgent` 为布尔值。`variant` 为 `delivery` 或 `quality`，同一次响应返回对应列和明细，即使该页为空。字段定义见 [订单 API 类型](../src/views/production-sales/remote-workbench/api.ts)。
+
+订单合同浏览器用例覆盖网关路径、分页、切换订单及过时响应。部署后用有权限的预发账号复验该场景，再验证换公司后的权限隔离。仓库内 Robot Cloud 暂未提供这两条订单接口。
+
 ## 安全策略
 
 Vercel 配置启用 CSP、HSTS、`nosniff`、严格来源策略、权限策略和静态资源缓存。首页主题及加载动画逻辑已经迁移到同源外部脚本，`script-src` 不再允许 `unsafe-inline` 或 `unsafe-eval`，仅为可选高德地图放行 `https://webapi.amap.com`；定位权限只授予同源页面。`style-src 'unsafe-inline'` 暂时保留，因为 Naive UI 会在运行时注入组件样式。
@@ -106,18 +119,18 @@ Spline 的传递依赖 Lottie 源码包含 `eval` 警告，但生产压缩产物
 
 2026-09-10 同一生产构建口径的历史对比：
 
-| 指标                | 优化前     | 优化后     | 变化     | 当前预算   |
-| ------------------- | ---------- | ---------- | -------- | ---------- |
-| 入口 JS             | 423.76 KiB | 297.21 KiB | -29.9%   | ≤ 450 KiB  |
-| module preload      | 582.06 KiB | 484.38 KiB | -16.8%   | ≤ 650 KiB  |
-| 首屏 CSS            | 276.17 KiB | 285.40 KiB | +3.3%    | ≤ 300 KiB  |
-| 首屏资源合计        | 1.25 MiB   | 1.04 MiB   | -16.8%   | ≤ 1.42 MiB |
-| module preload 数量 | 83         | 64         | -19      | ≤ 90       |
-| 最大异步 chunk      | —          | 2.13 MiB   | 路由隔离 | ≤ 4.88 MiB |
+| 指标                | 优化前     | 优化后     | 变化     | 当前预算               |
+| ------------------- | ---------- | ---------- | -------- | ---------------------- |
+| 入口 JS             | 423.76 KiB | 297.21 KiB | -29.9%   | ≤ 450 KiB              |
+| module preload      | 582.06 KiB | 484.38 KiB | -16.8%   | 650 KiB + 入口剩余额度 |
+| 首屏 CSS            | 276.17 KiB | 285.40 KiB | +3.3%    | ≤ 300 KiB              |
+| 首屏资源合计        | 1.25 MiB   | 1.04 MiB   | -16.8%   | ≤ 1.42 MiB             |
+| module preload 数量 | 83         | 64         | -19      | ≤ 91                   |
+| 最大异步 chunk      | —          | 2.13 MiB   | 路由隔离 | ≤ 4.88 MiB             |
 
 2026-10-01 演示生产构建实测：入口 306.60 KiB、预加载 488.85 KiB / 64 个、首屏 CSS 290.60 KiB、首屏合计 1086.04 KiB、最大异步块 2122.31 KiB；均在上述预算内。数值会随锁文件和构建器变化，以 `bun run check:bundle` 的最新输出为准。
 
-`bun run verify` 顺序执行 Oxlint、ESLint、TypeScript、单元测试、演示生产构建、`check:bundle` 和独立目录的真实业务预发构建。预算直接解析 `dist/index.html` 与实际文件大小，任一指标回归即返回失败。CI 另外执行 `bun run security:audit` 与 `bun run test:e2e`：Playwright 在两套正式产物上验证演示登录、真实业务无预填凭据、认证壳层、地图和退出登录。浏览器测试需要 Chromium（首次本地运行先执行 `bunx playwright install chromium`）；`dist/application` 和测试产物均不入库。Spline、Office 和 VTable 等大模块仍存在于完整产物，但不属于首屏关键链路。
+`bun run verify` 执行 Oxlint、ESLint、样式边界、TypeScript、单元与组件测试，随后构建演示和业务预发产物并运行 `bun run check:bundle demo application`。预算分别解析 `dist/index.html` 和 `dist/application/index.html` 引用的资源，任一产物超限即失败。单独运行 `bun run check:bundle` 检查演示产物。CI 另外执行 `bun run security:audit` 与 `bun run test:e2e`，Playwright 使用两套产物验证演示登录、真实业务无预填凭据、认证壳层、地图和退出登录。首次本地运行浏览器回归时执行 `bunx playwright install chromium`。`dist/application` 和测试产物均不入库。Spline、Office 和 VTable 等大模块由对应路由加载。
 
 本轮锁文件依赖审计报告 0 个漏洞（检查 1182 个包）；对 `@xmldom/xmldom`、`fast-uri`、`ip-address` 和 `brace-expansion` 的补丁升级只改变依赖解析，不修改插件架构。若本机审计进程偶发未退出，应以实际退出码为准，不要只看已打印的结果。
 

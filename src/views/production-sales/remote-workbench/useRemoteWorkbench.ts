@@ -34,11 +34,14 @@ import type {
 import {
   DEFAULT_FAULTS,
   createRemoteOrderDemoApi,
+  orderDictionaryOptions,
   toOrderPage,
   type OrderDraft,
   type OrderSearch,
   type RemoteOrder,
 } from './api'
+import { isMockDataMode } from '@/config/dataMode'
+import { getRemoteOrderLinesApi, getRemoteOrdersApi } from './remoteApi'
 import {
   BUSINESS_FORM,
   weightCodec,
@@ -55,6 +58,7 @@ import { useRemoteOrderLines } from './useRemoteOrderLines'
 export function useRemoteWorkbench() {
   const route = inject(routeLocationKey, undefined)
   const isPreview = computed(() => route?.path.startsWith('/preview/') ?? false)
+  const remote = Boolean(route && !isPreview.value && !isMockDataMode())
   const container = ref<HTMLElement | null>(null)
   const stacked = ref(false)
   useResizeObserver(container, entries => {
@@ -77,7 +81,10 @@ export function useRemoteWorkbench() {
   const store = createDictionaryStore(
     {},
     {
-      load: (name, { signal }) => api.getDictionaryOptionsApi(name, signal),
+      load: (name, { signal }) =>
+        remote
+          ? Promise.resolve(orderDictionaryOptions(name))
+          : api.getDictionaryOptionsApi(name, signal),
     }
   )
   const statusSource = store.getDictionary('remote-status')!
@@ -95,7 +102,7 @@ export function useRemoteWorkbench() {
   const editing = useRemoteOrderDraft({
     // Lookup at execution time so the simulated service remains the only data owner.
     saveOrder: (...args) => api.saveOrderDraftApi(...args),
-    canSave: () => !busy.value && !confirming.value,
+    canSave: () => !remote && !busy.value && !confirming.value,
     onSaved: row => {
       orders.rows.value = orders.rows.value.map(item =>
         item.id === row.id ? row : item
@@ -107,7 +114,8 @@ export function useRemoteWorkbench() {
   const activeOrderId = computed(() => activeOrder.value?.id ?? '')
   const details = useRemoteOrderLines({
     orderId: activeOrderId,
-    request: params => api.getOrderLinesApi(params),
+    request: params =>
+      remote ? getRemoteOrderLinesApi(params) : api.getOrderLinesApi(params),
     statusLabel: status.label,
     urgentLabel: urgent.label,
     statusCell,
@@ -119,7 +127,10 @@ export function useRemoteWorkbench() {
     pageSizeOptions: [6, 12],
     showPageJump: true,
     keepPreviousData: true,
-    request: async params => toOrderPage(await api.getOrdersApi(params)),
+    request: async params =>
+      toOrderPage(
+        await (remote ? getRemoteOrdersApi(params) : api.getOrdersApi(params))
+      ),
     errorOverlay: () => '订单查询暂不可用，请点击上方“重试订单”。',
     onSuccess: result => {
       if (!activeOrder.value && result.rows[0]) activateOrder(result.rows[0])
@@ -220,7 +231,7 @@ export function useRemoteWorkbench() {
 
   /** 取消不变更数据；只提供待下达订单的本地删除。 */
   function removeOrder(row: RemoteOrder) {
-    if (row.status !== 0 || busy.value || confirming.value) return
+    if (remote || row.status !== 0 || busy.value || confirming.value) return
     if (row.id === activeOrder.value?.id && dirty.value) return
     confirm(
       {
@@ -278,22 +289,26 @@ export function useRemoteWorkbench() {
       valueFormatter: ({ value }) => weightCodec.format(value),
     },
     { field: 'delivery', headerName: '交付日期' },
-    actionsColumn<RemoteOrder>({
-      width: 64,
-      actions: [
-        {
-          icon: 'delete',
-          label: '删除订单',
-          variant: 'danger',
-          disabled: ({ data }) =>
-            !data ||
-            data.status !== 0 ||
-            busy.value ||
-            (data.id === activeOrder.value?.id && dirty.value),
-          onClick: ({ data }) => data && removeOrder(data),
-        },
-      ],
-    }),
+    ...(!remote
+      ? [
+          actionsColumn<RemoteOrder>({
+            width: 64,
+            actions: [
+              {
+                icon: 'delete',
+                label: '删除订单',
+                variant: 'danger',
+                disabled: ({ data }) =>
+                  !data ||
+                  data.status !== 0 ||
+                  busy.value ||
+                  (data.id === activeOrder.value?.id && dirty.value),
+                onClick: ({ data }) => data && removeOrder(data),
+              },
+            ],
+          }),
+        ]
+      : []),
   ])
   const rowStyles = computed<readonly RowStyleRule<RemoteOrder>[]>(() => [
     {
@@ -364,13 +379,14 @@ export function useRemoteWorkbench() {
   const formConfig = computed<FormConfig<OrderDraft>>(() => ({
     ...BUSINESS_FORM,
     showActions: false,
-    disabled: busy.value,
+    disabled: remote || busy.value,
   }))
 
   /** 异常演练局部触发，仅影响下一次指定资源请求。 */
   function exercise(
     kind: 'orders' | 'details' | 'empty' | 'dictionary' | 'slow'
   ) {
+    if (remote) return
     if (kind === 'orders') {
       faults.failNextOrders = true
       void orders.reload()
@@ -401,6 +417,7 @@ export function useRemoteWorkbench() {
   }
   return {
     isPreview,
+    remote,
     container,
     form,
     layout: proxyRefs({ stacked }),

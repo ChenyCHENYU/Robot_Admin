@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-08
  * @FilePath: \Robot_Admin\src\views\sys-manage\permission-manage\d_permissionImport.ts
- * @Description: 导入前完整验证权限模型，不接受字符串状态或重复权限编码
+ * @Description: 权限 JSON 的导出字段和导入校验
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
@@ -11,6 +11,21 @@ import type {
 } from '@/api/permission-manage.contract'
 
 const types: readonly PermissionType[] = ['module', 'function', 'button', 'api']
+
+/** 导出可迁移的权限字段，资源 ID 和时间戳由目标数据源分配。 */
+export function toPermissionDraft(row: PermissionDraft): PermissionDraft {
+  return {
+    name: row.name,
+    code: row.code,
+    type: row.type,
+    module: row.module,
+    description: row.description,
+    resources: [...row.resources],
+    status: row.status,
+    sort: row.sort,
+    remark: row.remark,
+  }
+}
 
 /** 将任意输入收窄为一条权限记录。 */
 function readRecord(value: unknown, index: number): Record<string, unknown> {

@@ -7,6 +7,7 @@
   <p>Vue 3 · TypeScript · Vite · Naive UI · UnoCSS · Bun</p>
   <p>
     <a href="https://robotadmin.cn">Live demo</a> ·
+    <a href="https://robotadmin.cn/#/preview/production-sales/production-plan">Try production planning</a> ·
     <a href="https://www.tzagileteam.com">Component docs</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#scene-experiences">Scenarios</a> ·
@@ -93,14 +94,16 @@ Company switching clears old permissions, routes, tabs and cached pages. Identit
 
 The production/sales menu corresponds to [src/views/production-sales](./src/views/production-sales/). These six pages work locally without a business backend.
 
-| Page / route                                                                                                               | Interactive behavior                                                                                                                                                                                                                  |
-| -------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Production planning](./src/views/production-sales/production-plan/index.vue) · `/#/production-sales/production-plan`      | Production-line tree, plan/heat master-detail grids, advanced queries and capacity. Copy furnace IDs and process routes from plan details. Create, edit, duplicate, delete, release, revoke and order plans within one line and cast. |
-| [Production actuals](./src/views/production-sales/production-actual/index.vue) · `/#/production-sales/production-actual`   | Dense numeric entry, composition limits and process trace; draft protection on heat changes, save/review/return, read-only previous-heat reference and adjacent small tables                                                          |
-| [Sales coordination](./src/views/production-sales/sales-orders/index.vue) · `/#/production-sales/sales-orders`             | Resizable vertical workspace, order header and product/payment details, contract comparison and inline customer selection; precise totals, whole-order validation, batch changes and failed-item retries                              |
-| [Shipping coordination](./src/views/production-sales/shipping/index.vue) · `/#/production-sales/shipping`                  | C_Table task queue, MachTable stock matching, vehicle form and grouped reports; weight conservation, overload checks, loading locks and confirmed departure                                                                           |
-| [Remote order workbench](./src/views/production-sales/remote-workbench/index.vue) · `/#/production-sales/remote-workbench` | Jump to an order page, browse details without clearing checked rows, and switch delivery or quality columns together with their data                                                                                                  |
-| [Measurement matrix](./src/views/production-sales/production-matrix/index.vue) · `/#/production-sales/production-matrix`   | Date/shift groups, fixed metrics, shift sampling totals, compound value/time editors, batch paste and undo; hidden-date edits retained, full snapshot preview/CSV/XLSX/print                                                          |
+| Page / route                                                                                                                                                    | Interactive behavior                                                                                                                                                                                                                  |
+| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| [Production planning](https://robotadmin.cn/#/preview/production-sales/production-plan) · [Source](./src/views/production-sales/production-plan/index.vue)      | Production-line tree, plan/heat master-detail grids, advanced queries and capacity. Copy furnace IDs and process routes from plan details. Create, edit, duplicate, delete, release, revoke and order plans within one line and cast. |
+| [Production actuals](https://robotadmin.cn/#/preview/production-sales/production-actual) · [Source](./src/views/production-sales/production-actual/index.vue)   | Dense numeric entry, composition limits and process trace; draft protection on heat changes, save/review/return, read-only previous-heat reference and adjacent small tables                                                          |
+| [Sales coordination](https://robotadmin.cn/#/preview/production-sales/sales-orders) · [Source](./src/views/production-sales/sales-orders/index.vue)             | Resizable vertical workspace, order header and product/payment details, contract comparison and inline customer selection; precise totals, whole-order validation, batch changes and failed-item retries                              |
+| [Shipping coordination](https://robotadmin.cn/#/preview/production-sales/shipping) · [Source](./src/views/production-sales/shipping/index.vue)                  | C_Table task queue, MachTable stock matching, vehicle form and grouped reports; weight conservation, overload checks, loading locks and confirmed departure                                                                           |
+| [Remote order workbench](https://robotadmin.cn/#/preview/production-sales/remote-workbench) · [Source](./src/views/production-sales/remote-workbench/index.vue) | Jump to an order page, browse details without clearing checked rows, and switch delivery or quality columns together with their data                                                                                                  |
+| [Measurement matrix](https://robotadmin.cn/#/preview/production-sales/production-matrix) · [Source](./src/views/production-sales/production-matrix/index.vue)   | Date/shift groups, fixed metrics, shift sampling totals, compound value/time editors, batch paste and undo; hidden-date edits retained, full snapshot preview/CSV/XLSX/print                                                          |
+
+Open **Production planning**, select plan `PP-20261029-002`, choose **查看同炉实绩** (View actuals for this heat), then open **工序追踪** (Process trace).
 
 Business lists show row numbers, pinned edit/delete actions and blue identifiers opening read-only detail dialogs. Row clicks update the workspace. Copy creates independent records only after confirmation; cancellation consumes no ID. Switching records and cross-row edits retain save/discard/cancel protection. Business actions use semantic icons.
 
@@ -108,7 +111,7 @@ In the MachTable demo's default CRUD view, hover over or focus the order amount 
 
 Desktop panes resize, narrow layouts stack, and short viewports scroll. Grids retain internal scrolling, reachable paging and horizontal rails. Short order, heat and stock details shrink to content; larger bodies scroll within their limit.
 
-These pages use explicitly labeled local sources. “Remote order workbench” demonstrates an asynchronous API contract, not a connected production order service. Real integration supplies column descriptions, stable row keys, accurate `total` and cancellation signals at the API boundary. The old `/#/demo/business-workbench` redirects to sales; public previews use `/#/preview/production-sales/<page-path>`.
+Public previews use local samples. The remote order workbench also supports authorized, read-only application queries. See the [order gateway contract](./docs/production-readiness.md#订单工作台只读接入) for fields, pagination and dynamic columns. The old `/#/demo/business-workbench` redirects to sales.
 
 ### Component and grid entries
 
@@ -319,16 +322,16 @@ Robot_Admin/
 
 ### Common commands
 
-| Goal                                  | Command                                                           |
-| ------------------------------------- | ----------------------------------------------------------------- |
-| Standard development / LAN access     | `bun run dev` / `bun run dev:ip`                                  |
-| Quiet startup / Vue DevTools          | `bun run dev:quiet` / `bun run dev:devtools`                      |
-| Published-package type checks         | `bun run type-build`                                              |
-| Read-only code checks                 | `bun run lint:check` + `bun run lint:eslint`                      |
-| Production demo / application staging | `bun run build` / `bun run build:application`                     |
-| Artifact preview / bundle analysis    | `bun run preview` / `bun run analyze`                             |
-| Conventional commit                   | `bun run commit`                                                  |
-| Feature branch to dev / main          | `bun run deploy`; verify, merge and push; no version bump or tags |
+| Goal                                  | Command                                                                           |
+| ------------------------------------- | --------------------------------------------------------------------------------- |
+| Standard development / LAN access     | `bun run dev` / `bun run dev:ip`                                                  |
+| Quiet startup / Vue DevTools          | `bun run dev:quiet` / `bun run dev:devtools`                                      |
+| Published-package type checks         | `bun run type-build`                                                              |
+| Read-only code checks                 | `bun run lint:check` + `bun run lint:eslint`                                      |
+| Production demo / application staging | `bun run build` / `bun run build:application`                                     |
+| Artifact preview / bundle analysis    | `bun run preview` / `bun run analyze`                                             |
+| Conventional commit                   | `bun run commit`                                                                  |
+| dev / main release preflight          | `bun run release:preflight <personal-branch>` checks the worktree and remote refs |
 
 Source-package development, isolated caches, port troubleshooting and further commands are covered in the [development guide](./docs/development.md). Release Please manages application versions and formal changelogs; history lives in [CHANGELOG.md](./CHANGELOG.md).
 

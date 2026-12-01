@@ -33,6 +33,100 @@ async function installContractSession(page: Page) {
   })
 }
 
+test('远端订单只读查询传递分页，切单后迟到明细不会覆盖当前订单', async ({
+  page,
+}) => {
+  await installContractSession(page)
+  const endpoint = '/api/production-sales/orders'
+  let releaseOld: () => void = () => undefined
+  const waitForSwitch = new Promise<void>(resolve => {
+    releaseOld = resolve
+  })
+  const order = (number: number) => ({
+    id: `ORDER-${number}`,
+    orderNo: `PRE-${number}`,
+    customer: '预发示例客户',
+    status: 0,
+    owner: '验收人',
+    urgent: false,
+    note: '',
+    delivery: '2026-12-01',
+    weight: 12,
+  })
+  await page.route('**/api/**', async route => {
+    const { pathname, searchParams } = new URL(route.request().url())
+    const reply = (data: unknown) => route.fulfill({ json: { code: 0, data } })
+    if (pathname.endsWith('/auth/menu-list'))
+      return reply([
+        {
+          path: '/production-sales/remote-workbench',
+          name: 'robot-menu:order-contract',
+          component: '/production-sales/remote-workbench/index',
+          meta: { title: '订单合同' },
+        },
+      ])
+    if (pathname === endpoint) {
+      const records =
+        searchParams.get('page') === '2'
+          ? [order(7)]
+          : Array.from({ length: 6 }, (_, index) => order(index + 1))
+      return reply({ records, total: 7 })
+    }
+    if (pathname.startsWith(`${endpoint}/`)) {
+      const orderId = pathname.split('/').at(-2)
+      if (orderId === 'ORDER-1') await waitForSwitch
+      return reply({
+        records: [{ id: `${orderId}-L1`, orderId, product: `物料 ${orderId}` }],
+        total: 1,
+        fields: [{ key: 'product', title: '产品名称' }],
+        variant: searchParams.get('variant'),
+      }).catch(error => {
+        if (orderId !== 'ORDER-1') throw error
+      })
+    }
+    return reply(pathname.endsWith('/auth/button-list') ? {} : [])
+  })
+  const firstRequest = page.waitForRequest(request => {
+    const url = new URL(request.url())
+    return url.pathname === endpoint && url.searchParams.get('page') === '1'
+  })
+  const firstDetail = page.waitForRequest(request =>
+    new URL(request.url()).pathname.endsWith('/ORDER-1/lines')
+  )
+  try {
+    await page.goto('http://127.0.0.1:4174/#/production-sales/remote-workbench')
+    const first = await firstRequest
+    expect(new URL(first.url()).searchParams.get('pageSize')).toBe('6')
+    const root = page.getByTestId('remote-workbench')
+    await expect(root.getByText('业务查询 · 只读')).toBeVisible()
+    await expect(root.getByRole('button', { name: '异常演练' })).toHaveCount(0)
+    await expect(
+      root.getByRole('button', { name: '保存当前订单' })
+    ).toHaveCount(0)
+    await firstDetail
+    await root
+      .locator(
+        '.remote-order-grid .mach-row[data-id="ORDER-2"] .mach-cell[data-col-id="customer"]'
+      )
+      .click()
+    await expect(root.getByText('物料 ORDER-2')).toBeVisible()
+    releaseOld()
+    await expect(root.getByText('物料 ORDER-1')).toHaveCount(0)
+    const secondPage = page.waitForRequest(request => {
+      const url = new URL(request.url())
+      return url.pathname === endpoint && url.searchParams.get('page') === '2'
+    })
+    await root
+      .locator('.remote-order-grid .mach-pagination')
+      .getByRole('button', { name: /next page|下一页/i })
+      .click()
+    await secondPage
+    await expect(root.getByRole('button', { name: 'PRE-7' })).toBeVisible()
+  } finally {
+    releaseOld()
+  }
+})
+
 test('远端业务构建接受无首页的合法菜单并按稳定菜单身份注册', async ({
   page,
 }) => {

@@ -43,12 +43,18 @@ export function useShippingWorkbench() {
   const allocation = useShippingAllocation({
     current,
     notice,
-    assignVehicle: (id, vehicle) => {
+    assignLoad: (id, vehicle, cargoLots) => {
       const target = rows.value.find(row => row.id === id)
       if (target?.status !== 'waiting') return false
       rows.value = rows.value.map(row =>
         row.id === id
-          ? { ...row, plate: vehicle.plate, vehicle, status: 'loading' }
+          ? {
+              ...row,
+              plate: vehicle.plate,
+              vehicle,
+              cargoLots,
+              status: 'loading',
+            }
           : row
       )
       return true
@@ -71,6 +77,21 @@ export function useShippingWorkbench() {
     })
   )
   const bookings = computed(() => rows.value.flatMap(getShippingBooking))
+  const conflictingOrders = computed(() => {
+    const task = current.value
+    if (!task || task.status !== 'waiting' || !vehicle.data.gate) return []
+    const [candidate] = getShippingBooking({ ...task, vehicle: vehicle.data })
+    if (!candidate) return []
+    return bookings.value
+      .filter(
+        booking =>
+          booking.key !== candidate.key &&
+          booking.resourceKey === candidate.resourceKey &&
+          booking.start < candidate.end &&
+          candidate.start < booking.end
+      )
+      .map(booking => booking.label)
+  })
   const scheduleResources = computed(() =>
     Array.from(
       new Set(bookings.value.map(booking => booking.resourceKey)),
@@ -300,6 +321,7 @@ export function useShippingWorkbench() {
     schedule: proxyRefs({
       bookings,
       resources: scheduleResources,
+      conflictingOrders,
     }),
     inspection: proxyRefs({
       shipment: operations.detailShipment,
