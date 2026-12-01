@@ -5,7 +5,7 @@
     "": {
       "name": "robot-admin",
       "dependencies": {
-        "@agile-team/mach-table-vue": "0.42.6",
+        "@agile-team/mach-table-vue": "0.42.7",
         "@antv/x6": "^2.19.2",
         "@iconify/vue": "^5.0.0",
         "@robot-admin/dictionary": "0.6.1",
@@ -129,9 +129,9 @@
     "zod": "4.6.6",
   },
   "packages": {
-    "@agile-team/mach-table": ["@agile-team/mach-table@0.42.6", "", {}, "sha512-lRAbXpVEuJShwkn9SjPPZDxGYF5AKiDQUCd4OFJm6DQuPHA6oMkUajnJ4xdMpDg7hVKIjGB7MsAli3ne16rFAQ=="],
+    "@agile-team/mach-table": ["@agile-team/mach-table@0.42.7", "", {}, "sha512-ij0cUjBu+S70q0Ot1GIqJVQZIhzykM9Olj+3FwT2MnHYafjPvynIwzfrk1F4lRRuxDnnblv0bnTpktWF+MGkrQ=="],
 
-    "@agile-team/mach-table-vue": ["@agile-team/mach-table-vue@0.42.6", "", { "dependencies": { "@agile-team/mach-table": "0.42.6" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-YOpxOPhTp0LvNTF0KM7SIjxn/OT8sexWyudS0qnKoRzRTcNxzy/88uYgfx0O/osjaXoI1f9SIm9O6ZF/temHlw=="],
+    "@agile-team/mach-table-vue": ["@agile-team/mach-table-vue@0.42.7", "", { "dependencies": { "@agile-team/mach-table": "0.42.7" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-uDNM85hTI0U212MBxT7YRa7rjvTOoyYR9TAlXXvPO/HPu/bOnBx+/yxPYXgcNtzGmJU5Gcin/AEncvj7D9E7hg=="],
 
     "@antfu/install-pkg": ["@antfu/install-pkg@1.1.0", "", { "dependencies": { "package-manager-detector": "^1.3.0", "tinyexec": "^1.0.1" } }, "sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ=="],
 

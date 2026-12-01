@@ -72,6 +72,32 @@ async function expectVisibleTankAnchors(root: Locator) {
   }
 }
 
+test('检测矩阵的字段及列 ID 可通过鼠标和键盘查看字典表头说明', async ({
+  page,
+}) => {
+  const root = await openMatrix(page)
+  const tip = page.getByRole('tooltip')
+  const headers = root.getByRole('columnheader')
+  const tank = headers.and(root.locator('[data-col-id="tank"]'))
+  const indicator = headers.and(root.locator('[data-col-id="indicator"]'))
+  const standard = headers.and(root.locator('[data-col-id="standard"]'))
+
+  await tank.getByText('槽位', { exact: true }).hover()
+  await expect(tip).toHaveText('按槽位归组，同一槽位包含多个检测项目。')
+  await indicator.getByText('检测项目', { exact: true }).hover()
+  await expect(tip).toBeHidden()
+
+  await indicator.focus()
+  await page.keyboard.press('ArrowRight')
+  await expect(standard).toBeFocused()
+  await expect(tip).toHaveText(
+    '按每个项目的内控上下限判定，低于下限或高于上限时标记为超出内控。'
+  )
+  await page.keyboard.press('Escape')
+  await expect(tip).toBeHidden()
+  await expect(standard).toBeFocused()
+})
+
 test('复合格键盘/取消/粘贴/撤销与28天矩阵窄屏保持可用', async ({
   page,
 }, testInfo) => {

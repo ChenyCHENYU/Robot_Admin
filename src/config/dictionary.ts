@@ -10,5 +10,15 @@ import { ORDER_STATUS_OPTIONS } from './enums'
 
 export default {
   load: getDictionaryOptionsApi,
-  dictionaries: { 'order-status': ORDER_STATUS_OPTIONS },
+  dictionaries: {
+    'order-status': ORDER_STATUS_OPTIONS,
+    'demo-acid-pickling-header-help': [
+      { value: 'tank', label: '按槽位归组，同一槽位包含多个检测项目。' },
+      {
+        value: 'standard',
+        label:
+          '按每个项目的内控上下限判定，低于下限或高于上限时标记为超出内控。',
+      },
+    ],
+  },
 }

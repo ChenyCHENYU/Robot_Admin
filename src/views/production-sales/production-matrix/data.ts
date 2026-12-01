@@ -11,6 +11,7 @@ import {
   type GridReadyEvent,
   type GridErrorEvent,
 } from '@agile-team/mach-table-vue'
+import { useDictionary } from '@robot-admin/dictionary/vue'
 import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import { createMatrixColumns, setMatrixRange } from './cell'
 import {
@@ -60,6 +61,14 @@ export const REPORT_COLUMNS = Object.keys(
 export function useProductionMatrix() {
   const message = useMessage()
   const dialog = useDialog()
+  const tips = useDictionary('demo-acid-pickling-header-help')
+  const headerTooltips = computed(() =>
+    Object.fromEntries(
+      tips.options.value
+        .filter(option => !option.disabled)
+        .map(({ value, label }) => [String(value), label])
+    )
+  )
   let restoreDialog: ReturnType<typeof dialog.warning> | null = null
   const api = shallowRef<GridApi<MatrixRow> | null>(null)
   const allSlots = createSlots(28)
@@ -235,6 +244,7 @@ export function useProductionMatrix() {
     days,
     slots,
     columns,
+    headerTooltips,
     grid,
     dirty,
     canUndo,
