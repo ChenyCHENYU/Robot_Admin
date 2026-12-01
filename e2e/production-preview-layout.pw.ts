@@ -8,6 +8,24 @@
 import { expect, test, type Locator } from '@playwright/test'
 import { expectFirstPagerUsable } from './d_paginationGeometry'
 
+test('免登录排产可追溯同炉实绩与工序', async ({ page }) => {
+  await page.goto(
+    'http://127.0.0.1:4174/#/preview/production-sales/production-plan'
+  )
+  const plan = page.getByTestId('production-plan')
+  await plan
+    .getByRole('region', { name: '排产计划台账' })
+    .locator('.mach-row[data-id="PLAN-2"] .mach-cell[data-col-id="line"]')
+    .click()
+  const heatLink = plan.getByRole('link', { name: '查看同炉实绩' })
+  await expect(heatLink).toHaveAttribute('href', /heat=L2610290040$/)
+  await heatLink.click()
+  const actual = page.getByTestId('production-actual')
+  await expect(actual.locator('.actual-context h2')).toHaveText('L2610290040')
+  await actual.getByRole('button', { name: '工序追踪', exact: true }).click()
+  await expect(actual.getByRole('group', { name: '工序时间轴' })).toBeVisible()
+})
+
 const scenes = [
   {
     route: 'sales-orders',

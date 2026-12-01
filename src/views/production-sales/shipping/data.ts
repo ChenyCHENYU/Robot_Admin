@@ -17,6 +17,16 @@ import type {
   ResourceScheduleRange,
 } from '@robot-admin/naive-ui-components/C_ResourceSchedule'
 
+export interface CargoLot {
+  id: string
+  batch: string
+  location: string
+  grade: string
+  specification: string
+  weightKg: number
+  quality: string
+}
+
 export interface Shipment {
   id: string
   no: string
@@ -28,6 +38,7 @@ export interface Shipment {
   plate: string
   status: 'waiting' | 'loading' | 'departed'
   vehicle?: VehicleForm
+  cargoLots?: CargoLot[]
 }
 export type ShippingBoardTask = {
   key: string
@@ -45,18 +56,28 @@ export const SHIPPING_SHIFT: ResourceScheduleRange = [
   atShiftTime(16),
 ]
 
-/** 未完成配载的预约使用演示班次预排的装车位。 */
-export function getShippingBooking(row: Shipment) {
-  const time = row.window.match(
-    /^(\d{1,2}):(\d{2})\s*[—–-]\s*(\d{1,2}):(\d{2})$/
-  )
-  if (!time) return []
+/** 发运表单与排班共用同一班次时段口径。 */
+export function parseShippingWindow(
+  window: unknown
+): ResourceScheduleRange | null {
+  if (typeof window !== 'string') return null
+  const time = window
+    .trim()
+    .match(/^(\d{1,2}):(\d{2})\s*[—–-]\s*(\d{1,2}):(\d{2})$/)
+  if (!time) return null
   const [startHour, startMinute, endHour, endMinute] = time.slice(1).map(Number)
   if (startHour > 23 || endHour > 23 || startMinute > 59 || endMinute > 59)
-    return []
+    return null
   const start = atShiftTime(startHour, startMinute)
   const end = atShiftTime(endHour, endMinute)
-  if (end <= start) return []
+  return start < end ? [start, end] : null
+}
+
+/** 未完成配载的预约使用演示班次预排的装车位。 */
+export function getShippingBooking(row: Shipment) {
+  const range = parseShippingWindow(row.window)
+  if (!range) return []
+  const [start, end] = range
   return [
     {
       key: row.id,
@@ -189,20 +210,27 @@ export const SHIPMENT_TABLE_CONFIG = defineTableConfig<Shipment>({
 })
 /** 任务池以公斤保存业务重量，汇总和配载守恒不依赖小数累加。 */
 export function createShipments(): Shipment[] {
-  return Array.from({ length: 12 }, (_, index) => ({
-    id: `SHIP-${index + 1}`,
-    no: `DN-261029-${String(index + 1).padStart(3, '0')}`,
-    customer: ['星海科技', '华东建设', '云帆智造', '远川能源'][index % 4],
-    grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],
-    destination: ['南京港', '无锡库', '南通港'][index % 3],
-    weightKg: 22800 + index * 850,
-    window: `${9 + Math.floor(index / 2)}:00 — ${10 + Math.floor(index / 2)}:00`,
-    plate: index < 6 ? '' : `苏A·K${3510 + index}`,
-    status: index < 6 ? 'waiting' : index < 9 ? 'loading' : 'departed',
-  }))
+  return Array.from({ length: 12 }, (_, index) => {
+    const row: Shipment = {
+      id: `SHIP-${index + 1}`,
+      no: `DN-261029-${String(index + 1).padStart(3, '0')}`,
+      customer: ['星海科技', '华东建设', '云帆智造', '远川能源'][index % 4],
+      grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],
+      destination: ['南京港', '无锡库', '南通港'][index % 3],
+      weightKg: 22800 + index * 850,
+      window: `${9 + Math.floor(index / 2)}:00 — ${10 + Math.floor(index / 2)}:00`,
+      plate: index < 6 ? '' : `苏A·K${3510 + index}`,
+      status: index < 6 ? 'waiting' : index < 9 ? 'loading' : 'departed',
+    }
+    if (row.status !== 'waiting') row.cargoLots = createCargoLots(row)
+    return row
+  })
 }
 /** 将质量放行的可配重量分成可追溯批次，整数余数只分配一次。 */
-export function createCargoLots(row: Shipment, availableKg = row.weightKg) {
+export function createCargoLots(
+  row: Shipment,
+  availableKg = row.weightKg
+): CargoLot[] {
   if (availableKg <= 0) return []
   const count = Math.min(3, availableKg)
   const base = Math.floor(availableKg / count)
@@ -240,4 +268,8 @@ export const STAGE_NOTES: Record<string, string> = {
 export const STOCK_LOCALE = {
   emptyRows: '当前钢种暂无放行库存',
   emptyRowsHint: '请在库存质检放行后再安排配载。',
+}
+export const LOAD_RECORD_LOCALE = {
+  emptyRows: '未留存配载批次',
+  emptyRowsHint: '此任务没有可供追溯的批次记录。',
 }

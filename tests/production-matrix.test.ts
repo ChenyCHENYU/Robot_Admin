@@ -15,6 +15,7 @@ import {
   serializeReading,
   validateReading,
   reportCsv,
+  summarizeReadings,
 } from '../src/views/production-sales/production-matrix/model'
 
 describe('复合检测矩阵的数据契约', () => {
@@ -50,6 +51,19 @@ describe('复合检测矩阵的数据契约', () => {
     expect(validateReading({ value: 10, time: '24:00' }, 2)).not.toBe(true)
     expect(validateReading({ value: 0, time: '00:00' }, 2)).toBe(true)
     expect(validateReading(EMPTY_READING, 1)).toBe(true)
+  })
+  test('窗口统计与同范围报表口径一致，切范围和清空后重新统计', () => {
+    const slots = createSlots(28)
+    const rows = createMatrixRows(slots)
+    rows[0].samples[slots[0].id] = null
+    for (const range of [slots.slice(0, 7 * 3), slots]) {
+      const report = createReport(rows, range)
+      expect(summarizeReadings(rows, range)).toEqual({
+        total: report.length,
+        sampled: report.filter(row => row.检测值 !== null).length,
+        warning: report.filter(row => row.判定 === '超出内控').length,
+      })
+    }
   })
   test('同值保留引用，报表快照不会随后续编辑变化，CSV与复制保留零和时间', () => {
     const old = Object.freeze({ value: 0, time: '08:00' })

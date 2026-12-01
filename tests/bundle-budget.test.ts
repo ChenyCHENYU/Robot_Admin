@@ -7,6 +7,10 @@
  */
 
 import { describe, expect, test } from 'bun:test'
+import { mkdirSync, mkdtempSync, rmSync, writeFileSync } from 'node:fs'
+import { tmpdir } from 'node:os'
+import { join } from 'node:path'
+import { fileURLToPath } from 'node:url'
 import {
   evaluateBundleMetrics,
   parseIndexAssets,
@@ -73,5 +77,51 @@ describe('bundle budget', () => {
 
     expect(failures).toHaveLength(1)
     expect(failures[0]).toContain('入口 JS')
+  })
+
+  test('分别检查两套产物，业务构建缺失或超限都会失败', () => {
+    const root = mkdtempSync(join(tmpdir(), 'robot-bundle-budget-'))
+    const script = fileURLToPath(
+      new URL('../scripts/check-bundle-budget.ts', import.meta.url)
+    )
+    const check = (...targets: string[]) =>
+      Bun.spawnSync([process.execPath, script, ...targets], { cwd: root })
+    const writeEntry = (target: string, bytes: number) => {
+      mkdirSync(join(root, target, 'js'), { recursive: true })
+      writeFileSync(
+        join(root, target, 'index.html'),
+        '<script type="module" src="/js/index.js"></script>'
+      )
+      writeFileSync(join(root, target, 'js/index.js'), Buffer.alloc(bytes))
+    }
+
+    try {
+      writeEntry('dist', 100)
+      expect(check().exitCode).toBe(0)
+
+      const missing = check('demo', 'application')
+      expect(missing.exitCode).toBe(1)
+      expect(missing.stdout.toString()).toContain('[demo] 构建体积预算检查通过')
+      expect(missing.stderr.toString()).toContain('[application] 无法检查')
+
+      writeEntry('dist/application', 451 * 1024)
+      const oversized = check('demo', 'application')
+      expect(oversized.exitCode).toBe(1)
+      expect(oversized.stdout.toString()).toContain(
+        '[demo] 构建体积预算检查通过'
+      )
+      expect(oversized.stderr.toString()).toContain(
+        '[application] 入口 JS 超出预算'
+      )
+
+      writeEntry('dist/application', 200)
+      const passing = check('demo', 'application')
+      expect(passing.exitCode).toBe(0)
+      expect(passing.stdout.toString()).toContain(
+        '[application] 构建体积预算检查通过'
+      )
+    } finally {
+      rmSync(root, { recursive: true, force: true })
+    }
   })
 })

@@ -24,6 +24,7 @@ import {
   type DataPickerSourceInput,
 } from '@robot-admin/naive-ui-components/C_DataPicker'
 import { recordLink, weightCodec } from '../shared/presentation'
+import { DEMO_HANDOFF_HEAT } from '../shared/d_heatHandoff'
 import { usePlanOperations } from './operations'
 import { usePlanRelease } from './usePlanRelease'
 
@@ -45,6 +46,7 @@ type HeatRow = ReturnType<typeof createHeatSchedule>[number]
 
 /** 调度页组合现有树、查询和网格；发布操作只更新本地演示模型。 */
 export function useProductionPlan() {
+  const route = useRoute()
   const rows = ref(createProductionPlans())
   const query = ref<PlanQuery>(emptyPlanQuery())
   const applied = ref<PlanQuery>({ ...query.value })
@@ -327,6 +329,18 @@ export function useProductionPlan() {
   const heatRows = computed(() =>
     current.value ? createHeatSchedule(current.value) : []
   )
+  const actualTarget = computed(() => {
+    if (
+      current.value?.status === 'draft' ||
+      !heatRows.value.some(heat => heat.heatNo === DEMO_HANDOFF_HEAT.no)
+    )
+      return undefined
+    const prefix = route?.path.startsWith('/preview/') ? '/preview' : ''
+    return {
+      path: `${prefix}/production-sales/production-actual`,
+      query: { heat: DEMO_HANDOFF_HEAT.no },
+    }
+  })
   const detailHeatRows = computed(() =>
     operations.detailPlan.value
       ? createHeatSchedule(operations.detailPlan.value)
@@ -469,6 +483,7 @@ export function useProductionPlan() {
       tab,
       rows: heatRows,
       columns: heatColumns,
+      actualTarget,
     }),
     editing: proxyRefs({
       editor: operations.editor,

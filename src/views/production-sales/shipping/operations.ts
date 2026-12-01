@@ -11,7 +11,10 @@ import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
 import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
 import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
 
-import type { Shipment } from './data'
+import { parseShippingWindow, type Shipment } from './data'
+
+const SHIPPING_WINDOW_ERROR =
+  '请填写有效的装车窗口，结束时间须晚于开始时间（如 09:00 — 10:00）'
 
 export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
   { prop: 'no', label: '发运单号', type: 'input', readonly: true },
@@ -60,7 +63,14 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
     label: '装车窗口',
     type: 'input',
     placeholder: '09:00 — 10:00',
-    rules: [{ required: true, message: '请填写装车窗口' }],
+    rules: [
+      {
+        required: true,
+        validator: (_: unknown, value: unknown) =>
+          parseShippingWindow(value) !== null,
+        message: SHIPPING_WINDOW_ERROR,
+      },
+    ],
   },
 ]
 
@@ -108,6 +118,8 @@ export function useShipmentOperations(context: {
     },
     mutations: {
       create: async row => {
+        if (!parseShippingWindow(row.window))
+          throw new Error(SHIPPING_WINDOW_ERROR)
         rows.value = [...rows.value, { ...row, status: 'waiting', plate: '' }]
         activate(row.id)
         notice.value = `${row.no} 已建立，接下来核对库存与车辆。`
@@ -115,6 +127,8 @@ export function useShipmentOperations(context: {
       update: async row => {
         if (rows.value.find(item => item.id === row.id)?.status !== 'waiting')
           throw new Error('任务已开始装车，不能变更计划')
+        if (!parseShippingWindow(row.window))
+          throw new Error(SHIPPING_WINDOW_ERROR)
         rows.value = rows.value.map(item =>
           item.id === row.id ? { ...row, status: 'waiting' } : item
         )

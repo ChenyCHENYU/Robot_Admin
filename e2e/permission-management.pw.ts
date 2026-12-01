@@ -5,6 +5,7 @@
  * @Description: 权限导入整批确认与治理配置刷新持久性回归
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { readFile } from 'node:fs/promises'
 import { expect, test, type Page } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 
@@ -67,6 +68,77 @@ test('权限导入取消不写入，确认后保留停用状态，刷新不丢�
     'false'
   )
   await expect(row.locator('.permission-status')).toHaveText('禁用')
+})
+
+test('权限资源 JSON 下载后可回导，保留排序、资源与备注', async ({ page }) => {
+  const record = {
+    name: '往返回归权限',
+    code: 'system:round_trip',
+    type: 'button',
+    module: 'system',
+    status: 0,
+    sort: 12,
+    resources: ['POST /sys/round-trip'],
+    description: '用于验证权限导出',
+    remark: '保留排序和资源',
+  }
+  const row = page.locator('tbody tr').filter({ hasText: record.code })
+  const confirmation = page
+    .getByRole('dialog')
+    .filter({ hasText: '确认导入权限' })
+  const header = page.locator('.header-card')
+
+  await importRecords(page, [record])
+  await confirmation
+    .getByRole('button', { name: '确认导入', exact: true })
+    .click()
+  await expect(row).toContainText(record.name)
+  await header.getByPlaceholder('搜索权限名称、编码、描述').fill(record.code)
+  const download = page.waitForEvent('download')
+  await header.getByRole('button', { name: /导出$/ }).click()
+  const file = await (await download).path()
+  const exported = JSON.parse(await readFile(file, 'utf8'))
+  expect(exported).toEqual([record])
+
+  await page.reload()
+  await expect(page.locator('.c-table-wrapper').first()).toHaveAttribute(
+    'aria-busy',
+    'false'
+  )
+  await expect(row).toHaveCount(0)
+  await importRecords(page, exported)
+  await confirmation
+    .getByRole('button', { name: '确认导入', exact: true })
+    .click()
+  await expect(row.locator('.permission-status')).toHaveText('禁用')
+})
+
+test('审计在首次进入时加载，切回时复用结果，手动刷新再次加载', async ({
+  page,
+}) => {
+  const tabs = page.locator('.n-tabs-tab')
+  const audit = tabs.filter({ hasText: /^审计日志$/ })
+  const resources = tabs.filter({ hasText: /^权限资源库$/ })
+  const loading = page.getByText('正在加载审计日志', { exact: true })
+  const entries = page.locator('.n-timeline-item')
+
+  await page.clock.install()
+  await audit.click()
+  await expect(loading).toBeVisible()
+  await page.clock.runFor(500)
+  await expect(entries.first()).toBeVisible()
+  await resources.click()
+  await audit.click()
+  await expect(loading).toHaveCount(0)
+  await expect(entries.first()).toBeVisible()
+
+  await page
+    .locator('.header-card')
+    .getByRole('button', { name: /刷新$/ })
+    .click()
+  await expect(loading).toBeVisible()
+  await page.clock.runFor(500)
+  await expect(entries.first()).toBeVisible()
 })
 
 test('第二条权限不合法时整批拒绝，第一条也不能写入', async ({ page }) => {

@@ -19,9 +19,10 @@
       title="远程订单协同"
       eyebrow="产销业务 / 销售中心"
       description="点击订单行查看明细，点击单号打开详情。"
-      badge="本地示例"
+      :badge="view.remote ? '业务查询 · 只读' : '本地示例'"
     >
       <NPopover
+        v-if="!view.remote"
         trigger="click"
         placement="bottom-end"
         :width="320"
@@ -199,7 +200,9 @@
                         :config="view.editor.config"
                     /></div>
                   </div>
-                  <div class="remote-document-actions"
+                  <div
+                    v-if="!view.remote"
+                    class="remote-document-actions"
                     ><NButton
                       size="small"
                       :render-icon="actionIcons.restore"

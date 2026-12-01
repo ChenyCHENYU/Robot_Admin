@@ -27,14 +27,25 @@ import { REVIEW_FIELDS, useActualReview } from './operations'
 
 /** 多分区表单共用业务模型，跨炉次切换保护未保存内容。 */
 export function useProductionActual() {
+  const route = useRoute()
   const dialog = useDialog()
   const container = useTemplateRef<HTMLElement>('container')
   const savedRecords = shallowReactive(
     HEATS.map((_, index) => createActualRecord(index))
   )
-  const activeHeatIndex = ref(0)
+  const requestedHeat = computed(() =>
+    route?.path.endsWith('/production-sales/production-actual')
+      ? route.query.heat
+      : undefined
+  )
+  const activeHeatIndex = ref(
+    Math.max(
+      0,
+      HEATS.findIndex(heat => heat.no === requestedHeat.value)
+    )
+  )
   const current = computed(() => HEATS[activeHeatIndex.value])
-  const model = ref<ActualModel>({ ...savedRecords[0] })
+  const model = ref<ActualModel>({ ...savedRecords[activeHeatIndex.value] })
   const saved = computed(() => savedRecords[activeHeatIndex.value])
   const traceVisible = ref(false)
   const traceRecord = ref('shipment')
@@ -163,6 +174,10 @@ export function useProductionActual() {
     () => review.locked.value,
     field => void focusChemistryMeasurement(field)
   )
+  watch(requestedHeat, no => {
+    const heat = HEATS.find(item => item.no === no)
+    if (heat) chooseHeat(heat.id)
+  })
   return {
     heats: proxyRefs({
       current,

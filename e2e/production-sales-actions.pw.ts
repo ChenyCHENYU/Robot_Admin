@@ -585,6 +585,13 @@ test('发运编制与配载连接，取消不改计划，装车后锁定且出�
   await page.getByRole('button', { name: '新增发运任务', exact: true }).click()
   await field(modal(page), '客户').locator('input').fill('华东港务')
   await field(modal(page), '计划量').locator('input').fill('25001')
+  const shippingWindow = field(modal(page), '装车窗口').locator('input')
+  await shippingWindow.fill('下午提货')
+  await modal(page)
+    .getByRole('button', { name: '建立任务', exact: true })
+    .click()
+  await expect(modal(page)).toContainText('请填写有效的装车窗口')
+  await shippingWindow.fill('15:00 — 16:00')
   await modal(page).screenshot({
     path: info.outputPath('shipping-create-modal.png'),
     animations: 'disabled',
@@ -604,6 +611,10 @@ test('发运编制与配载连接，取消不改计划，装车后锁定且出�
     .getByRole('button', { name: '编辑', exact: true })
     .click()
   await field(modal(page), '计划量').locator('input').fill('25002')
+  await shippingWindow.fill('16:00 — 15:00')
+  await modal(page).getByRole('button', { name: '保存', exact: true }).click()
+  await expect(modal(page)).toContainText('结束时间须晚于开始时间')
+  await shippingWindow.fill('15:00 — 16:00')
   await modal(page).getByRole('button', { name: '保存', exact: true }).click()
   await page.getByRole('button', { name: '推荐配载', exact: true }).click()
   await expect(page.locator('.shipping-stock .ps-toolbar')).toContainText(
@@ -613,6 +624,9 @@ test('发运编制与配载连接，取消不改计划，装车后锁定且出�
     .locator('input')
     .fill('刘强')
   await page.getByRole('button', { name: '生成装车单', exact: true }).click()
+  await expect(page.locator('.shipping-stock .ps-toolbar')).toContainText(
+    /已配 3 批 ·\s*25\.002\s+t/
+  )
   await expect(
     shipmentRow(page, 'SHIP-13').getByRole('button', {
       name: '编辑',

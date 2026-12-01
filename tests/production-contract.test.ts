@@ -91,9 +91,9 @@ describe('production contracts', () => {
       devDependencies: Record<string, string>
     }>('../package.json')
     expect(packageJson.scripts.verify).toContain('bun test --max-concurrency=1')
-    expect(packageJson.scripts.verify).toContain('bun run build')
-    expect(packageJson.scripts.verify).toContain('bun run check:bundle')
-    expect(packageJson.scripts.verify).toContain('bun run build:application')
+    expect(packageJson.scripts.verify).toContain(
+      'bun run build && bun run build:application && bun run check:bundle demo application'
+    )
     expect(packageJson.scripts['test:e2e']).toBe('playwright test')
     expect(packageJson.scripts['security:audit']).toBe(
       'bun run scripts/check-dependency-security.js'

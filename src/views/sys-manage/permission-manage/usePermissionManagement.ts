@@ -22,6 +22,7 @@ import {
 } from '../shared/d_permissionPolicy'
 
 import { usePermissionImport } from './usePermissionImport'
+import { toPermissionDraft } from './d_permissionImport'
 import { createGovernanceColumns } from './d_columns'
 import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
 import {
@@ -79,6 +80,7 @@ export function usePermissionManagement() {
 
   // ============ 通用状态 ============
   const activeTab = ref('resources')
+  const loadedTabs = new Set<string>()
   const exportLoading = ref(false)
   const showModal = ref(false)
   const showPermissionDetail = ref(false)
@@ -505,14 +507,7 @@ export function usePermissionManagement() {
   const handleExport = async () => {
     exportLoading.value = true
     try {
-      const exportData = filteredData.value.map(p => ({
-        name: p.name,
-        code: p.code,
-        type: p.type,
-        module: p.module,
-        description: p.description,
-        status: p.status === 1 ? '启用' : '禁用',
-      }))
+      const exportData = filteredData.value.map(toPermissionDraft)
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {
         type: 'application/json',
       })
@@ -776,7 +771,7 @@ export function usePermissionManagement() {
       reason: model.reason,
     })
     tempAuthPage.value = 1
-    await Promise.all([loadTemporaryGrants(), loadAuditLogs()])
+    await refreshGrantChanges()
     if (!mockMode) await refreshCurrentAuthorization()
     message.success('临时角色授予已创建')
     tempAuthForm.targetRole = null
@@ -796,7 +791,7 @@ export function usePermissionManagement() {
       onPositiveClick: async () => {
         try {
           await revokeTempAuthorizationApi(auth.id, auth.revision)
-          await Promise.all([loadTemporaryGrants(), loadAuditLogs()])
+          await refreshGrantChanges()
           if (!mockMode) await refreshCurrentAuthorization()
           message.success('临时授权已撤销')
         } catch {
@@ -828,9 +823,11 @@ export function usePermissionManagement() {
   const grantListRequest = useLatestRequest()
   const auditRequest = useLatestRequest()
   const constraintRequest = useLatestRequest()
-  const governanceContextRequest = useLatestRequest()
+  const capabilitiesRequest = useLatestRequest()
+  const rolesRequest = useLatestRequest()
 
-  const { run: runLatestGrantUsers } = useLatestRequest()
+  const { run: runLatestGrantUsers, loading: grantUsersLoading } =
+    useLatestRequest()
   /** 可搜索当前公司成员，每次有界读取，避免只允许选择前200名。 */
   const searchGrantUsers = async (keyword: string) => {
     const contextId = s_userStore().activeContext?.id
@@ -854,7 +851,9 @@ export function usePermissionManagement() {
   const loadDataPolicy = async () => {
     try {
       const result = await dataPolicyRequest.run(getDataPermissionRulesApi)
-      if (result) dataPermissionList.value = result.data
+      if (!result) return
+      dataPermissionList.value = result.data
+      loadedTabs.add('data-permission')
     } catch {
       message.error('数据权限加载失败，请稍后重试')
     }
@@ -871,6 +870,7 @@ export function usePermissionManagement() {
       if (!result) return
       tempAuthList.value = result.data.list
       tempAuthTotal.value = result.data.total
+      loadedTabs.add('temp-auth')
     } catch {
       message.error('临时授权加载失败，请稍后重试')
     }
@@ -892,6 +892,7 @@ export function usePermissionManagement() {
       if (!result) return
       auditLogs.value = result.data.list
       auditTotal.value = result.data.total
+      loadedTabs.add('audit-log')
     } catch {
       message.error('审计记录加载失败，请稍后重试')
     }
@@ -900,31 +901,66 @@ export function usePermissionManagement() {
   const loadConstraints = async () => {
     try {
       const result = await constraintRequest.run(getPermissionConstraintsApi)
-      if (result) constraintList.value = result.data
+      if (!result) return
+      constraintList.value = result.data
+      loadedTabs.add('constraints')
     } catch {
       message.error('权限约束加载失败，请稍后重试')
     }
   }
 
-  const loadGovernanceContext = async () => {
-    const result = await governanceContextRequest.run(signal =>
-      Promise.allSettled([
-        getRoleListApi({ page: 1, pageSize: 200 }, signal),
-        getGovernanceCapabilitiesApi(signal),
-      ])
-    )
-    if (!result) return
-    const [roles, capabilities] = result
-    if (roles.status === 'fulfilled') roleList.value = roles.value.data.list
-    else message.error('治理角色加载失败，请稍后重试')
-    if (capabilities.status === 'fulfilled') {
-      governanceCapabilities.value = capabilities.value.data
-      if (!capabilities.value.data.fieldPermission.read)
-        selectedDataPermission.value = null
-      if (capabilities.value.data.temporaryRoleGrant.write)
-        await searchGrantUsers('')
-    } else {
+  const loadCapabilities = async () => {
+    try {
+      const result = await capabilitiesRequest.run(getGovernanceCapabilitiesApi)
+      if (!result) return
+      governanceCapabilities.value = result.data
+      if (!result.data.fieldPermission.read) selectedDataPermission.value = null
+    } catch {
       message.error('治理能力加载失败，请稍后重试')
+    }
+  }
+
+  /** 两处选择器共享角色目录，按服务端分页取完整数据。 */
+  const loadRoles = async () => {
+    try {
+      const roles = await rolesRequest.run(async signal => {
+        const pageSize = 200
+        const { data } = await getRoleListApi({ page: 1, pageSize }, signal)
+        const allRoles = [...data.list]
+        for (let page = 2; allRoles.length < data.total; page++) {
+          // eslint-disable-next-line no-await-in-loop -- 按页读取，避免打开选择器时并发请求整批角色。
+          const { data: next } = await getRoleListApi(
+            { page, pageSize },
+            signal
+          )
+          if (!next.list.length) break
+          allRoles.push(...next.list)
+        }
+        return allRoles
+      })
+      if (!roles) return
+      roleList.value = roles
+      loadedTabs.add('comparison')
+    } catch {
+      message.error('治理角色加载失败，请稍后重试')
+    }
+  }
+
+  const openTemporaryGrant = () => {
+    if (!governanceCapabilities.value.temporaryRoleGrant.write) return
+    showTempAuthModal.value = true
+    if (!loadedTabs.has('comparison') && !rolesRequest.loading.value)
+      void loadRoles()
+    void searchGrantUsers('')
+  }
+
+  const refreshGrantChanges = async () => {
+    if (activeTab.value === 'audit-log') {
+      await Promise.all([loadTemporaryGrants(), loadAuditLogs()])
+    } else {
+      auditRequest.cancel()
+      loadedTabs.delete('audit-log')
+      await loadTemporaryGrants()
     }
   }
 
@@ -934,38 +970,46 @@ export function usePermissionManagement() {
     void loadAuditLogs()
   }
 
-  /** 只刷新当前标签涉及的数据。 */
-  const handleRefresh = async () => {
-    switch (activeTab.value) {
-      case 'resources':
-        await refresh()
-        break
-      case 'data-permission':
-        await Promise.all([loadDataPolicy(), loadGovernanceContext()])
-        break
-      case 'temp-auth':
-        await Promise.all([loadTemporaryGrants(), loadGovernanceContext()])
-        break
-      case 'constraints':
-        await loadConstraints()
-        break
-      case 'audit-log':
-        await loadAuditLogs()
-        break
-      case 'comparison':
-        await loadGovernanceContext()
-        break
-    }
+  const tabRequests: Partial<
+    Record<
+      string,
+      {
+        loading: Readonly<Ref<boolean>>
+        load: () => Promise<void>
+        refresh?: () => Promise<unknown>
+      }
+    >
+  > = {
+    'data-permission': {
+      loading: dataPolicyRequest.loading,
+      load: loadDataPolicy,
+      refresh: () => Promise.all([loadDataPolicy(), loadCapabilities()]),
+    },
+    'temp-auth': {
+      loading: grantListRequest.loading,
+      load: loadTemporaryGrants,
+      refresh: () => {
+        loadedTabs.delete('comparison')
+        return Promise.all([loadTemporaryGrants(), loadCapabilities()])
+      },
+    },
+    constraints: { loading: constraintRequest.loading, load: loadConstraints },
+    'audit-log': { loading: auditRequest.loading, load: loadAuditLogs },
+    comparison: { loading: rolesRequest.loading, load: loadRoles },
   }
 
-  onMounted(() => {
-    void Promise.all([
-      loadDataPolicy(),
-      loadTemporaryGrants(),
-      loadAuditLogs(),
-      loadConstraints(),
-      loadGovernanceContext(),
-    ])
+  /** 仅重新读取当前标签涉及的数据。 */
+  const handleRefresh = () => {
+    if (activeTab.value === 'resources') return refresh()
+    const currentTab = tabRequests[activeTab.value]
+    return currentTab?.refresh?.() ?? currentTab?.load()
+  }
+
+  onMounted(loadCapabilities)
+  watch(activeTab, tab => {
+    const request = tabRequests[tab]
+    if (request && !loadedTabs.has(tab) && !request.loading.value)
+      void request.load()
   })
   const formOptions = computed<FormOption<PermissionFormData>[]>(() => {
     const options: FormOption<PermissionFormData>[] = [
@@ -1086,6 +1130,7 @@ export function usePermissionManagement() {
       type: 'select',
       children: compareRoleOptions.value,
       placeholder: '选择授权目标角色',
+      attrs: { filterable: true, loading: rolesRequest.loading.value },
       rules: [PRESET_RULES.required('授予角色', 'change')],
     },
     {
@@ -1095,7 +1140,12 @@ export function usePermissionManagement() {
       type: 'select',
       children: grantUserOptions.value,
       placeholder: '按昵称或账号搜索当前公司成员',
-      attrs: { filterable: true, remote: true, onSearch: searchGrantUsers },
+      attrs: {
+        filterable: true,
+        remote: true,
+        onSearch: searchGrantUsers,
+        loading: grantUsersLoading.value,
+      },
       rules: [PRESET_RULES.required('目标成员', 'change')],
     },
     {
@@ -1196,6 +1246,7 @@ export function usePermissionManagement() {
       loading: grantListRequest.loading,
       load: loadTemporaryGrants,
       visible: showTempAuthModal,
+      open: openTemporaryGrant,
       rows: tempAuthList,
       page: tempAuthPage,
       total: tempAuthTotal,
@@ -1207,11 +1258,13 @@ export function usePermissionManagement() {
       rowKey: getTempAuthorizationRowKey,
     }),
     constraints: proxyRefs({
+      loading: constraintRequest.loading,
       readOnly: readOnlyConstraints,
       mutualExclusion: mutualExclusionConstraints,
       inheritance: inheritanceConstraints,
     }),
     audit: proxyRefs({
+      loading: auditRequest.loading,
       load: loadAuditLogs,
       filter: auditFilter,
       page: auditPage,
@@ -1223,6 +1276,7 @@ export function usePermissionManagement() {
       targetOptions: auditTargetOptions,
     }),
     comparison: proxyRefs({
+      loading: rolesRequest.loading,
       roleA: compareRoleA,
       roleB: compareRoleB,
       result: comparisonResult,

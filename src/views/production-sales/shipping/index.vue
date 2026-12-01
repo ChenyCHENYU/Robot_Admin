@@ -299,12 +299,24 @@
             <p v-else-if="view.inventory.unallocatedKg"
               >勾选库存后核对车辆载重</p
             >
-            <p v-else>重量已匹配，核对车辆信息后可生成装车单</p> </div
+            <p v-else>重量已匹配，核对车辆信息后可生成装车单</p>
+            <p
+              v-if="view.schedule.conflictingOrders.length"
+              class="shipping-load-check__warning"
+            >
+              {{ view.vehicle.data.gate }} 货位与
+              {{ view.schedule.conflictingOrders.join('、') }}
+              的装车窗口重叠，请核对后再生成装车单。
+            </p></div
           ><p
             v-else
             class="shipping-vehicle-note"
           >
-            装车单已建立，车辆资料用于交付追溯。
+            {{
+              view.tasks.current.vehicle
+                ? '装车单已建立，车辆资料用于交付追溯。'
+                : '历史任务保留车牌，其他车辆资料未留存。'
+            }}
           </p></section
         >
         <section
@@ -334,13 +346,11 @@
               :render-icon="actionIcons.playlistCheck"
               >推荐配载</NButton
             ><span v-if="view.tasks.current.status !== 'waiting'"
-              >已配
-              {{ weightCodec.format(view.tasks.current.weightKg / 1000) }}
-              t</span
+              >已配 {{ view.inventory.matchedCount }} 批 ·
+              {{ weightCodec.format(view.inventory.matchedKg / 1000) }} t</span
             ><span v-else-if="view.inventory.rows.length"
-              >已选 {{ view.inventory.selected.length }} 批 ·
-              {{ weightCodec.format(view.inventory.selectedKg / 1000) }} t /
-              计划
+              >已选 {{ view.inventory.matchedCount }} 批 ·
+              {{ weightCodec.format(view.inventory.matchedKg / 1000) }} t / 计划
               {{ weightCodec.format(view.tasks.current.weightKg / 1000) }}
               t</span
             ><span
@@ -354,15 +364,21 @@
               :ref="view.inventory.grid.ref"
               :row-data="view.inventory.rows"
               :column-defs="view.inventory.columns"
-              :locale="STOCK_LOCALE"
+              :locale="
+                view.tasks.current.status === 'waiting'
+                  ? STOCK_LOCALE
+                  : LOAD_RECORD_LOCALE
+              "
               :row-selection="
                 view.tasks.current.status === 'waiting' ? 'multiple' : 'none'
               "
               :theme="themeStore.isDark ? 'dark' : 'light'"
               @selection-changed="view.inventory.sync" /></div
-          ><p class="ps-footnote"
-            >仅匹配当前单据的钢种与质量放行库存；配载数量一致后可生成装车单。</p
-          ></section
+          ><p class="ps-footnote">{{
+            view.tasks.current.status === 'waiting'
+              ? '仅匹配当前单据的钢种与质量放行库存；配载数量一致后可生成装车单。'
+              : '按生成装车单时记录的批次和重量显示。'
+          }}</p></section
         >
       </div>
       <p
@@ -493,6 +509,7 @@
     VEHICLE_FIELDS,
     STAGE_NOTES,
     STOCK_LOCALE,
+    LOAD_RECORD_LOCALE,
     SHIPPING_SHIFT,
   } from './data'
   import { useShippingWorkbench } from './useShippingWorkbench'
