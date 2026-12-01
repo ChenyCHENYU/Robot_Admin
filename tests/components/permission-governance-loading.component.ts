@@ -66,6 +66,14 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
     })
   )
   await flushPromises()
+  expect(api.getTempAuthorizationsPageApi).not.toHaveBeenCalled()
+  expect(api.getPermissionAuditLogsPageApi).not.toHaveBeenCalled()
+  expect(getRoles).not.toHaveBeenCalled()
+  for (const tab of ['constraints', 'temp-auth', 'audit-log']) {
+    view.activeTab.value = tab
+    // eslint-disable-next-line no-await-in-loop -- 模拟用户逐个打开治理标签。
+    await flushPromises()
+  }
   expect(view.temporaryGrants.total).toBe(25)
   expect(view.audit.total).toBe(31)
 
@@ -83,10 +91,13 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
     expect(api.getTempAuthorizationsPageApi).toHaveBeenCalledTimes(2)
     expect(api.getPermissionConstraintsApi).toHaveBeenCalledTimes(1)
     expect(api.getGovernanceCapabilitiesApi).toHaveBeenCalledTimes(1)
-    expect(getRoles).toHaveBeenCalledTimes(1)
+    expect(getRoles).not.toHaveBeenCalled()
   } finally {
     grant.resolve({ data: { list: [], total: 24 } })
     await pending
   }
   expect(view.temporaryGrants.total).toBe(24)
+  view.activeTab.value = 'comparison'
+  await flushPromises()
+  expect(getRoles).toHaveBeenCalledTimes(1)
 })

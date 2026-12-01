@@ -20,6 +20,7 @@ import {
   createReport,
   type MatrixRow,
   type MatrixReport,
+  summarizeReadings,
 } from './model'
 import { downloadReportCsv, downloadReportXlsx, printReport } from './report'
 
@@ -87,12 +88,7 @@ export function useProductionMatrix() {
   const columns = createMatrixColumns(allSlots, 7)
   const statistics = computed(() => {
     void revision.value
-    const records = createReport(rows, slots.value)
-    return {
-      total: records.length,
-      sampled: records.filter(item => item.检测值 !== null).length,
-      warning: records.filter(item => item.判定 === '超出内控').length,
-    }
+    return summarizeReadings(rows, slots.value)
   })
   let syncQueued = false
   /** 合并同一粘贴批次的事件，并在 Core 完成历史入栈后读取撤销状态。 */

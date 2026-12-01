@@ -6,6 +6,8 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
+import { DEMO_HANDOFF_HEAT } from '../shared/d_heatHandoff'
+
 const DEFAULT_ACTUAL = {
   received: 122.8,
   scrap: 18.5,
@@ -104,15 +106,24 @@ export const ACTUAL_SECTIONS = [
 ] as const satisfies readonly ActualSection[]
 export type ActualSectionKey = (typeof ACTUAL_SECTIONS)[number]['key']
 
-export const HEATS = Array.from({ length: 7 }, (_, index) => ({
-  id: `HEAT-${index + 1}`,
-  no: `L261029${101 + index}`,
-  furnace: `${(index % 2) + 1}# 转炉`,
-  grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],
-  time: `${8 + index}:35`,
-  state: index < 2 ? '待复核' : '已归档',
-  blowDelayMinutes: index === 0 ? 3 : 0,
-}))
+export const HEATS = [
+  ...Array.from({ length: 7 }, (_, index) => ({
+    id: `HEAT-${index + 1}`,
+    no: `L261029${101 + index}`,
+    furnace: `${(index % 2) + 1}# 转炉`,
+    grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],
+    time: `${8 + index}:35`,
+    state: index < 2 ? '待复核' : '已归档',
+    blowDelayMinutes: index === 0 ? 3 : 0,
+  })),
+  {
+    ...DEMO_HANDOFF_HEAT,
+    id: 'HEAT-SCHEDULE',
+    time: '9:05',
+    state: '待复核',
+    blowDelayMinutes: 0,
+  },
+]
 export type ActualHeat = (typeof HEATS)[number]
 
 /** 炉次初始化独立快照，零值和空值保留原有语义。 */

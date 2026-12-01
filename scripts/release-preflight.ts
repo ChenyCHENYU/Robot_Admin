@@ -1,0 +1,118 @@
+/*
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-01
+ * @FilePath: \Robot_Admin\scripts\release-preflight.ts
+ * @Description: 核对个人发布分支、工作区与 origin 引用
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+
+import { spawnSync } from 'node:child_process'
+
+/** 执行只读 Git 查询，并为连接失败保留简短提示。 */
+function readGit(args: string[], failure: string): string {
+  const result = spawnSync('git', ['--no-optional-locks', ...args], {
+    encoding: 'utf8',
+    env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
+    timeout: 20_000,
+  })
+  if (result.status !== 0) throw new Error(failure)
+  return result.stdout.trimEnd()
+}
+
+/** 核对远端共享分支与个人分支之间的关系。 */
+function readOriginHeads(source: string, local: string) {
+  const sourceRef = `refs/heads/${source}`
+  const devRef = 'refs/heads/dev'
+  const mainRef = 'refs/heads/main'
+  // 直接查询远端声明的分支头，保持本地引用和 Git index 无写入。
+  const advertised = readGit(
+    [
+      'ls-remote',
+      '--exit-code',
+      '--refs',
+      'origin',
+      sourceRef,
+      devRef,
+      mainRef,
+    ],
+    '无法核实 origin 的发布分支，请检查远端连接和访问权限'
+  )
+  const heads = new Map(
+    advertised.split('\n').map(line => {
+      const [sha, ref] = line.split('\t')
+      return [ref, sha]
+    })
+  )
+  const dev = heads.get(devRef)
+  const main = heads.get(mainRef)
+  if (!dev || !main) throw new Error('origin 缺少 dev 或 main 分支')
+
+  const remoteSource = heads.get(sourceRef)
+  if (remoteSource && remoteSource !== local) {
+    readGit(
+      ['merge-base', '--is-ancestor', remoteSource, local],
+      `本地分支与 origin/${source} 的关系需核实，请拉取最新远端后重新预检`
+    )
+  }
+  return { dev, main, remoteSource }
+}
+
+/** 验证当前发布源分支并打印各 worktree 和相关引用的快照。 */
+function preflight(args: string[]): void {
+  const [source] = args
+  if (args.length !== 1 || !source || ['dev', 'main', 'sit'].includes(source)) {
+    throw new Error('用法：bun run release:preflight <明确授权的个人分支>')
+  }
+
+  const sourceRef = `refs/heads/${source}`
+  readGit(['check-ref-format', sourceRef], '个人分支名称无效')
+  const root = readGit(['rev-parse', '--show-toplevel'], '找不到 Git 工作区')
+  const branch = readGit(['branch', '--show-current'], '无法确定当前分支')
+  if (branch !== source) {
+    throw new Error(`请在个人分支 ${source} 所在的工作区执行预检`)
+  }
+
+  const status = readGit(
+    ['status', '--short', '--branch', '--untracked-files=normal'],
+    '无法检查工作区'
+  )
+  if (status.includes('\n')) {
+    throw new Error(`工作区有未提交的文件\n${status}`)
+  }
+
+  const worktrees = readGit(
+    ['worktree', 'list', '--porcelain'],
+    '无法检查工作区列表'
+  )
+  const local = readGit(
+    ['rev-parse', '--verify', 'HEAD^{commit}'],
+    '个人分支没有提交'
+  )
+  const upstream = readGit(
+    ['for-each-ref', '--format=%(upstream:short)', sourceRef],
+    '无法检查个人分支上游'
+  )
+  const { dev, main, remoteSource } = readOriginHeads(source, local)
+  console.log(
+    [
+      `工作区 ${root}`,
+      status,
+      worktrees.replaceAll('\n\n', '\n'),
+      `本地 ${source} ${local}（上游 ${upstream || '未设置'}）`,
+      `origin/${source} ${remoteSource ?? '未推送'}`,
+      `origin/dev ${dev}`,
+      `origin/main ${main}`,
+      remoteSource === local
+        ? '个人分支已与 origin 同步'
+        : '同步前先手动推送已验证的个人分支，并重新预检',
+      `只读预检完成 · ${source} → dev → main · 流程见 docs/development.md`,
+    ].join('\n')
+  )
+}
+
+try {
+  preflight(process.argv.slice(2))
+} catch (error) {
+  console.error(error instanceof Error ? error.message : error)
+  process.exitCode = 1
+}

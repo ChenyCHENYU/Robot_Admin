@@ -76,6 +76,9 @@
           <NButton
             @click="view.resources.handleExport"
             :loading="view.resources.exportLoading"
+            :disabled="
+              view.resources.loading || !view.resources.filteredData.length
+            "
           >
             <template #icon>
               <C_Icon
@@ -452,7 +455,7 @@
                 :disabled="
                   !view.governanceCapabilities.temporaryRoleGrant.write
                 "
-                @click="view.temporaryGrants.visible = true"
+                @click="view.temporaryGrants.open"
               >
                 <template #icon>
                   <C_Icon
@@ -507,7 +510,12 @@
           <NText strong>{{ constraint.ruleName }}</NText>
           <NP>{{ constraint.ruleType }} · {{ constraint.configJson }}</NP>
         </NCard>
+        <C_Loading
+          v-if="view.constraints.loading"
+          label="正在加载权限约束"
+        />
         <NGrid
+          v-else
           :cols="2"
           :x-gap="16"
         >
@@ -701,7 +709,11 @@
             </NSpace>
           </template>
 
-          <NTimeline>
+          <C_Loading
+            v-if="view.audit.loading"
+            label="正在加载审计日志"
+          />
+          <NTimeline v-else-if="view.audit.rows.length">
             <NTimelineItem
               v-for="log in view.audit.rows"
               :key="log.id"
@@ -712,7 +724,7 @@
             />
           </NTimeline>
           <NEmpty
-            v-if="view.audit.rows.length === 0"
+            v-else
             description="暂无审计日志"
           />
           <NPagination
@@ -743,6 +755,8 @@
               placeholder="选择角色 A"
               style="width: 200px"
               :options="view.comparison.roleOptions"
+              :loading="view.comparison.loading"
+              filterable
             />
             <C_Icon
               name="mdi:swap-horizontal"
@@ -753,6 +767,8 @@
               placeholder="选择角色 B"
               style="width: 200px"
               :options="view.comparison.roleOptions"
+              :loading="view.comparison.loading"
+              filterable
             />
             <NButton
               type="primary"

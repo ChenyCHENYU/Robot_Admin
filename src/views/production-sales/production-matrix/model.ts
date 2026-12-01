@@ -150,6 +150,27 @@ export function serializeReading(
     : `${reading.value.toFixed(precision)} @ ${reading.time}`
 }
 
+const outsideLimits = (value: number, row: MatrixRow) =>
+  value < row.lower || value > row.upper
+
+/** 概览只统计已提交的检测格，避免每次编辑都生成整份报表。 */
+export function summarizeReadings(
+  rows: readonly MatrixRow[],
+  slots: readonly MatrixSlot[]
+) {
+  let sampled = 0
+  let warning = 0
+  for (const row of rows) {
+    for (const { id } of slots) {
+      const value = row.samples[id]?.value
+      if (value == null) continue
+      sampled++
+      if (outsideLimits(value, row)) warning++
+    }
+  }
+  return { total: rows.length * slots.length, sampled, warning }
+}
+
 /** 保存、打印与导出均读取同一份已提交的单元格状态，不读取编辑器草稿。 */
 export function createReport(
   rows: readonly MatrixRow[],
@@ -171,7 +192,7 @@ export function createReport(
         判定:
           reading.value === null
             ? '未取样'
-            : reading.value < row.lower || reading.value > row.upper
+            : outsideLimits(reading.value, row)
               ? '超出内控'
               : '正常',
       }

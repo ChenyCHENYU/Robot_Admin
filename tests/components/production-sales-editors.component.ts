@@ -7,8 +7,9 @@
  */
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h } from 'vue'
-import { createGrid } from '@agile-team/mach-table-vue'
+import { defineComponent, h, type VNode } from 'vue'
+import { createGrid, MachTable } from '@agile-team/mach-table-vue'
+import { C_Form } from '@robot-admin/naive-ui-components/C_Form'
 import {
   NMessageProvider,
   NDialogProvider,
@@ -19,12 +20,19 @@ import { useProductionActual } from '@/views/production-sales/production-actual/
 import { useBusinessWorkbench } from '@/views/production-sales/sales-orders/useBusinessWorkbench'
 import type { OrderHeader } from '@/views/production-sales/sales-orders/data'
 import { useShippingWorkbench } from '@/views/production-sales/shipping/useShippingWorkbench'
+import {
+  VEHICLE_FIELDS,
+  type VehicleForm,
+} from '@/views/production-sales/shipping/data'
 import { createDictionaryPlugin } from '@robot-admin/dictionary/vue'
 import type { DescriptionField } from '@robot-admin/naive-ui-components/C_Descriptions'
 import dictionaryConfig from '@/config/dictionary'
 
 /** 保留真实包运行时校验，不 mock 掉编辑器必需的数据源契约。 */
-function mountController<T>(create: () => T) {
+function mountController<T>(
+  create: () => T,
+  render?: (controller: T) => VNode
+) {
   let controller!: T
   let dialogs!: ReturnType<typeof useDialogReactiveList>
   const Child = defineComponent({
@@ -33,7 +41,7 @@ function mountController<T>(create: () => T) {
     setup() {
       dialogs = useDialogReactiveList()
       controller = create()
-      return () => h('div')
+      return () => render?.(controller) ?? h('div')
     },
   })
   const wrapper = mount(
@@ -95,12 +103,108 @@ test('四类页面使用真实已发布编辑器可启动，无需配置远端�
     instance.wrapper.unmount()
 })
 
+test('非法装车窗口在新增、编辑提交中均不进入任务池或排班', async () => {
+  const { controller: shipping, wrapper } =
+    mountController(useShippingWorkbench)
+  const { editor } = shipping.tasks
+  const original = shipping.tasks.allRows[0]
+  const taskCount = shipping.tasks.allRows.length
+
+  try {
+    editor.openCreate()
+    const draft = editor.model.value!
+    const newTask = { ...draft, customer: '华东港务', window: '下午提货' }
+    expect(await editor.submit(newTask)).toBe(false)
+    expect(shipping.tasks.allRows).toHaveLength(taskCount)
+    expect(editor.visible.value).toBe(true)
+    expect(await editor.submit({ ...newTask, window: '15:00 — 16:00' })).toBe(
+      true
+    )
+    expect(shipping.tasks.allRows).toHaveLength(taskCount + 1)
+    expect(
+      shipping.schedule.bookings.some(booking => booking.key === draft.id)
+    ).toBe(true)
+
+    editor.openEdit(original)
+    expect(await editor.submit({ ...original, window: '10:00 — 09:00' })).toBe(
+      false
+    )
+    expect(shipping.tasks.allRows[0].window).toBe(original.window)
+    expect(
+      shipping.schedule.bookings.some(booking => booking.key === original.id)
+    ).toBe(true)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('保存实际配载批次与车辆后，切任务和确认出厂均保留原装车快照', async () => {
+  const { controller: shipping, wrapper } = mountController(
+    useShippingWorkbench,
+    view =>
+      h('div', [
+        h(C_Form<VehicleForm>, {
+          ref: view.form,
+          modelValue: view.vehicle.data,
+          options: VEHICLE_FIELDS,
+          config: view.vehicle.config,
+        }),
+        h(MachTable, {
+          ref: view.inventory.grid.ref,
+          rowData: view.inventory.rows,
+          columnDefs: view.inventory.columns,
+          rowKey: 'id',
+          rowSelection:
+            view.tasks.current?.status === 'waiting' ? 'multiple' : 'none',
+          onSelectionChanged: view.inventory.sync,
+        }),
+      ])
+  )
+  try {
+    await flushPromises()
+    await shipping.inventory.grid.api.value?.whenReady()
+    expect(shipping.schedule.conflictingOrders).toEqual(['DN-261029-002'])
+    shipping.vehicle.data.gate = 'B-01'
+    expect(shipping.schedule.conflictingOrders).toEqual([])
+    const available = shipping.inventory.rows
+    available[0].batch = '实际放行批次'
+    available[0].weightKg -= 1
+    available[1].weightKg += 1
+    const snapshot = available.map(lot => ({ ...lot }))
+    shipping.inventory.recommend()
+    expect(shipping.inventory.matchedCount).toBe(3)
+    expect(shipping.inventory.matchedKg).toBe(22800)
+    await shipping.vehicle.assign()
+    expect(shipping.tasks.current).toMatchObject({
+      status: 'loading',
+      vehicle: { gate: 'B-01' },
+      cargoLots: snapshot,
+    })
+    expect(shipping.inventory.rows[0]).not.toBe(available[0])
+
+    shipping.tasks.choose('SHIP-2')
+    await flushPromises()
+    expect(shipping.inventory.matchedCount).toBe(0)
+    shipping.tasks.choose('SHIP-1')
+    await flushPromises()
+    expect(shipping.inventory.rows).toEqual(snapshot)
+
+    shipping.depart()
+    await clickDialog('确认车辆出厂', '确认出厂')
+    expect(shipping.tasks.current?.status).toBe('departed')
+    expect(shipping.inventory.rows).toEqual(snapshot)
+    expect(shipping.inventory.matchedKg).toBe(22800)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('详情字段绑定随查看记录切换自动翻译，保留原始订单编码', async () => {
   const { controller: sales, wrapper } = mountController(useBusinessWorkbench)
   const statusField: DescriptionField<OrderHeader> =
     sales.inspection.descriptions.find(field => field.key === 'status')!
   const formattedStatus = () => {
-    const order = sales.inspection.order
+    const { order } = sales.inspection
     return order ? statusField.format?.(order.header) : undefined
   }
   expect(sales.inspection.order).toBeNull()

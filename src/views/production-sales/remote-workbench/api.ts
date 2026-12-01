@@ -51,18 +51,18 @@ export interface RemoteField {
   title: string
   kind?: 'number' | 'status' | 'boolean'
 }
-interface PageRequest<T> {
+export interface PageRequest<T> {
   query: T
   page: number
   pageSize: number
   signal: AbortSignal
   sortModel?: SortModel
 }
-interface PageEnvelope<T> {
+export interface PageEnvelope<T> {
   code: number
   data: { records: T[]; total: number }
 }
-interface DetailEnvelope extends PageEnvelope<RemoteLine> {
+export interface DetailEnvelope extends PageEnvelope<RemoteLine> {
   data: PageEnvelope<RemoteLine>['data'] & {
     fields: RemoteField[]
     variant: DetailVariant
@@ -109,6 +109,23 @@ const QUALITY_FIELDS: RemoteField[] = [
   { key: 'urgent', title: '交付要求', kind: 'boolean' },
 ]
 const FIELD_KINDS = new Set<unknown>([undefined, 'number', 'status', 'boolean'])
+const DETAIL_FIELD_KEYS = new Set<string>(
+  [...DELIVERY_FIELDS, ...QUALITY_FIELDS].map(({ key }) => key)
+)
+
+/** 订单传输合同约定的状态与交付标签，公开示例也使用同一口径。 */
+export function orderDictionaryOptions(name: string): DictionaryOption[] {
+  return name === 'remote-status'
+    ? [
+        { value: 0, label: '待下达' },
+        { value: 1, label: '执行中' },
+        { value: 2, label: '已完成' },
+      ]
+    : [
+        { value: false, label: '普通交付' },
+        { value: true, label: '优先交付' },
+      ]
+}
 
 /** 项目请求边界只拆一次业务包络，表格使用标准 rows/total。 */
 export function toOrderPage(response: PageEnvelope<RemoteOrder>) {
@@ -133,10 +150,13 @@ export function toDetailPage(response: DetailEnvelope): DetailPage {
 function isRemoteField(value: unknown): value is RemoteField {
   if (value === null || typeof value !== 'object') return false
   if (!('key' in value) || !('title' in value)) return false
-  const validText = [value.key, value.title].every(
-    text => typeof text === 'string' && text.trim().length > 0
+  return (
+    typeof value.key === 'string' &&
+    DETAIL_FIELD_KEYS.has(value.key) &&
+    typeof value.title === 'string' &&
+    value.title.trim().length > 0 &&
+    (!('kind' in value) || FIELD_KINDS.has(value.kind))
   )
-  return validText && (!('kind' in value) || FIELD_KINDS.has(value.kind))
 }
 
 /** 使用实际 SortModel 的 direction 协议，逐列比较以保留稳定的多列排序。 */
@@ -280,16 +300,7 @@ export function createRemoteOrderDemoApi(faults: DemoFaults) {
     if (name === 'remote-status') faults.failNextDictionary = false
     await delayWithSignal(1100, signal)
     if (fail) throw new Error('状态字典暂不可用，已保留原始值，可重新加载。')
-    if (name === 'remote-status')
-      return [
-        { value: 0, label: '待下达' },
-        { value: 1, label: '执行中' },
-        { value: 2, label: '已完成' },
-      ]
-    return [
-      { value: false, label: '普通交付' },
-      { value: true, label: '优先交付' },
-    ]
+    return orderDictionaryOptions(name)
   }
 
   /** 仅保存当前页面实例的草稿，不向外部系统发送任何写请求。 */

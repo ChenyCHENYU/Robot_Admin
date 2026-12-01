@@ -20,6 +20,8 @@ import {
 import {
   createShipments,
   createCargoLots,
+  getShippingBooking,
+  parseShippingWindow,
   validateLoad,
 } from '../src/views/production-sales/shipping/data'
 import { EMPTY_STATE_COLORS } from '../src/config/theme/tokens'
@@ -107,6 +109,9 @@ test('配载按公斤原值守恒，所有任务和批次身份唯一', () => {
         row => row.grade === task.grade && Number.isInteger(row.weightKg)
       )
     ).toBe(true)
+    expect(task.cargoLots).toEqual(
+      task.status === 'waiting' ? undefined : current
+    )
     return current
   })
   expect(new Set(lots.map(row => row.id)).size).toBe(lots.length)
@@ -115,6 +120,29 @@ test('配载按公斤原值守恒，所有任务和批次身份唯一', () => {
   expect(validateLoad(22800, 22800, 20)).toContain('额定载重')
   expect(validateLoad(22800, 22800, null)).toContain('额定载重')
   expect(validateLoad(22800, 22800, Number.NaN)).toContain('额定载重')
+})
+
+test('装车窗口与排班共用北京时间规则，拒绝逆序或非法时间', () => {
+  const [pending] = createShipments()
+  const open = Date.UTC(2026, 9, 29, 1)
+  const close = Date.UTC(2026, 9, 29, 2)
+  for (const window of ['9:00-10:00', '09:00 – 10:00', ' 09:00 — 10:00 ']) {
+    expect(parseShippingWindow(window)).toEqual([open, close])
+    expect(getShippingBooking({ ...pending, window })).toMatchObject([
+      { start: open, end: close },
+    ])
+  }
+  for (const window of [
+    '',
+    '下午提货',
+    '10:00 — 09:00',
+    '10:00 — 10:00',
+    '09:60 — 10:00',
+    '22:00 — 24:00',
+  ]) {
+    expect(parseShippingWindow(window)).toBeNull()
+    expect(getShippingBooking({ ...pending, window })).toEqual([])
+  }
 })
 
 test('Naive 空态使用主题声明的淡蓝图标，明暗配置独立', () => {
