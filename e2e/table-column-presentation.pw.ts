@@ -50,6 +50,36 @@ test('生产计划和销售订单复用包内状态列，完整展示业务字�
   )
 })
 
+test('排产计划台账和计划详情提供对应的表头说明', async ({ page }) => {
+  await page.goto('/#/production-sales/production-plan', {
+    waitUntil: 'domcontentloaded',
+  })
+  const workbench = page.getByTestId('production-plan')
+  await expect(workbench).toBeVisible({ timeout: 15000 })
+  await expect(page.locator('.app-loading,.c-page-loading')).toHaveCount(0)
+  const ledger = workbench.getByRole('region', { name: '排产计划台账' })
+  const tip = page
+    .getByRole('tooltip')
+    .and(page.locator('.mach-tooltip--header'))
+  await expect(ledger.getByText(/悬停或聚焦计划量、炉数、状态/)).toBeVisible()
+  const weight = ledger.locator('[data-col-id="weight"] .mach-header-label')
+  await weight.hover()
+  await expect(tip).toHaveText(
+    '整张生产计划的目标产量，单位为吨。下方各炉的目标重量合计等于计划量。'
+  )
+
+  await ledger.getByRole('button', { name: 'PP-20261029-006' }).click()
+  const detail = page.locator('.ps-detail-modal')
+  await expect(detail).toBeVisible()
+  await detail.locator('[data-col-id="target"] .mach-header-label').hover()
+  await expect(tip).toHaveText(
+    '计划量按炉数分摊至千分吨，各炉目标重量合计等于计划量。'
+  )
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  await expect(detail).toBeVisible()
+})
+
 test('C_Table 可以实际调宽，缩到下限仍完整容纳四字列头', async ({
   page,
 }, info) => {

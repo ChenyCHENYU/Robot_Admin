@@ -104,7 +104,7 @@ The production/sales menu corresponds to [src/views/production-sales](./src/view
 
 Business lists show row numbers, pinned edit/delete actions and blue identifiers opening read-only detail dialogs. Row clicks update the workspace. Copy creates independent records only after confirmation; cancellation consumes no ID. Switching records and cross-row edits retain save/discard/cancel protection. Business actions use semantic icons.
 
-In the measurement matrix, hover over the tank or control-range header, or focus it with the keyboard, to read its dictionary description.
+In the MachTable demo's default CRUD view, hover over or focus the order amount and fulfillment progress headers to see their descriptions. Production planning describes plan weight, heat count and status in the ledger, with a target-weight description in plan details. The measurement matrix uses dictionary descriptions for the tank and control-range headers.
 
 Desktop panes resize, narrow layouts stack, and short viewports scroll. Grids retain internal scrolling, reachable paging and horizontal rails. Short order, heat and stock details shrink to content; larger bodies scroll within their limit.
 
