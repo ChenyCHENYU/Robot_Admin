@@ -215,6 +215,10 @@ export const ORDER_TABLE_CONFIG = defineVueTableConfig<OrderRow>({
     align: 'center',
     headerAlign: 'center',
   },
+  headerTooltips: {
+    amount: '以人民币（CNY）显示，按元四舍五入。',
+    progress: '显示已完成的履约比例，范围为 0%–100%。',
+  },
   ...toMachFeatureOptions(DEFAULT_MACH_FEATURE_SETTINGS),
   persistence: {
     // v3 固化“多选 → 序号 → 业务列”的结构，自动隔离旧版本错误列序。

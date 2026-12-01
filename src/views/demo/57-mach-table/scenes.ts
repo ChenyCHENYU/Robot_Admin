@@ -13,7 +13,7 @@ export const TABLE_SCENARIOS = {
     kind: 'orders',
     label: '标准 CRUD',
     editMode: 'none',
-    tip: '默认采用企业后台常见的弹窗编辑；查看、编辑、删除直接展示，低频操作收纳在更多菜单中，行内编辑默认关闭。',
+    tip: '悬停或键盘聚焦「订单金额」「履约进度」，即可查看表头提示。',
   },
   cell: {
     kind: 'orders',

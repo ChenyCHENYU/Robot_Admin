@@ -41,6 +41,16 @@ export const PLAN_STATES = {
   running: { label: '执行中', type: 'info' },
   completed: { label: '已完成', type: 'success' },
 } as const
+export const PLAN_HEADER_TOOLTIPS = {
+  weight:
+    '整张生产计划的目标产量，单位为吨。下方各炉的目标重量合计等于计划量。',
+  heats: '计划编排的炉次数量，每炉对应炉次编排中的一条记录。',
+  status: '待下达计划可以编辑或批量下达。已下达计划可以撤销下达。',
+} satisfies Partial<Record<keyof ProductionPlan, string>>
+export const HEAT_HEADER_TOOLTIPS = {
+  target: '计划量按炉数分摊至千分吨，各炉目标重量合计等于计划量。',
+  start: '炉次在班次中的计划开炉时刻，跨零点后显示「次日」。',
+}
 export const LINE_TREE = [
   {
     id: 'all',

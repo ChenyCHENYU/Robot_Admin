@@ -196,6 +196,7 @@
                 "
                 :row-data="view.ledger.rows"
                 :column-defs="view.ledger.columns"
+                :header-tooltips="PLAN_HEADER_TOOLTIPS"
                 :locale="view.ledger.locale"
                 @row-clicked="view.ledger.selectRow"
                 @model-updated="view.ledger.modelUpdated"
@@ -222,7 +223,7 @@
             <p
               v-if="!view.ledger.empty"
               class="ps-footnote"
-              >点击行联动炉次，蓝色计划号查看详情。淡黄色表示已下达；未筛选时可拖动待下达计划的顺序。</p
+              >悬停或聚焦计划量、炉数、状态表头可查看口径。点击行联动炉次，蓝色计划号查看详情。淡黄色表示已下达。未筛选时可拖动待下达计划的顺序。</p
             >
           </section>
           <section
@@ -286,6 +287,7 @@
                 v-bind="BUSINESS_CONTENT_GRID"
                 :row-data="view.heats.rows"
                 :column-defs="view.heats.columns"
+                :header-tooltips="HEAT_HEADER_TOOLTIPS"
                 :theme="themeStore.isDark ? 'dark' : 'light'"
             /></div>
             <NEmpty
@@ -401,6 +403,7 @@
             v-bind="BUSINESS_CONTENT_GRID"
             :row-data="view.inspection.heats"
             :column-defs="view.inspection.columns"
+            :header-tooltips="HEAT_HEADER_TOOLTIPS"
             :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
         <template #footer
@@ -433,6 +436,8 @@
   import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
   import {
     PLAN_FIELDS,
+    PLAN_HEADER_TOOLTIPS,
+    HEAT_HEADER_TOOLTIPS,
     PLAN_PICKER_COLUMNS,
     PLAN_PICKER_FIELDS,
     PLAN_PICKER_SEARCH,
