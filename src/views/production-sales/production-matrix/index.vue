@@ -126,6 +126,7 @@
             v-bind="view.grid"
             :row-data="view.rows"
             :column-defs="view.columns"
+            :header-tooltips="view.headerTooltips"
             :theme="themeStore.isDark ? 'dark' : 'light'"
             grid-aria-label="酸洗槽检测结果与取样时间矩阵"
         /></div>
