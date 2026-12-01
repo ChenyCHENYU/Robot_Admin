@@ -6,50 +6,42 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  -->
 <template>
-  <ParentSize
-    :parent-size-styles="parentSizeStyles"
-    :debounce-time="50"
+  <div
+    class="w-full h-full"
+    :style="parentSizeStyles"
     v-bind="$attrs"
   >
-    <template #default>
-      <canvas
-        ref="canvasRef"
-        :style="canvasStyle"
-      />
-      <slot v-if="isLoading" />
-    </template>
-  </ParentSize>
+    <canvas
+      ref="canvasRef"
+      :style="canvasStyle"
+    />
+    <slot v-if="isLoading" />
+  </div>
   <div class="login-logo"></div>
 </template>
 
 <script setup lang="ts">
-  defineOptions({ name: 'LoginSplineScene' })
-  import { ref, onMounted, onUnmounted, computed, shallowRef } from 'vue'
+  import type { CSSProperties } from 'vue'
   import type { Application as ApplicationType } from '@splinetool/runtime'
-  import ParentSize from './ParentSize.vue'
 
-  const props = defineProps({
-    scene: {
-      type: String,
-      required: true,
-    },
-    onLoad: Function,
-    renderOnDemand: {
-      type: Boolean,
-      default: true,
-    },
-    paused: {
-      type: Boolean,
-      default: false,
-    },
-    style: Object,
-  })
+  defineOptions({ name: 'LoginSplineScene', inheritAttrs: false })
 
-  const emit = defineEmits(['error'])
+  const props = withDefaults(
+    defineProps<{
+      scene: string
+      onLoad?: (app: ApplicationType) => void
+      renderOnDemand?: boolean
+      paused?: boolean
+      style?: CSSProperties
+    }>(),
+    { renderOnDemand: true, paused: false }
+  )
+  const emit = defineEmits<{ error: [error: unknown] }>()
 
   const canvasRef = ref<HTMLCanvasElement | null>(null)
-  const isLoading = ref(false)
-  const splineApp = shallowRef<ApplicationType | null>(null)
+  const isLoading = ref(true)
+  let splineApp: ApplicationType | undefined
+  let disposed = false
 
   const parentSizeStyles = computed(() => ({
     overflow: 'hidden',
@@ -63,7 +55,6 @@
   }
 
   const CACHE_READ_ERROR = /ERR_CACHE_READ_FAILURE/
-  let initGeneration = 0
 
   /** 拦截 Spline 运行时引发的已知缓存读取拒绝。 */
   function ignoreCacheRejection(event: PromiseRejectionEvent) {
@@ -77,66 +68,57 @@
     if (CACHE_READ_ERROR.test(message)) event.preventDefault()
   }
 
-  /** 重新初始化或卸载时释放当前场景实例。 */
+  /** 离开登录页或初始化失败时释放场景资源。 */
   function disposeSpline() {
-    if (!splineApp.value) return
-    splineApp.value.dispose()
-    splineApp.value = null
+    splineApp?.dispose()
+    splineApp = undefined
   }
 
-  /** 本次初始化仍有效时，为首次加载失败补一次绕过缓存的重试。 */
-  async function loadScene(app: ApplicationType, generation: number) {
+  /** 首次场景请求失败时保留已有的缓存绕过重试。 */
+  async function loadScene(app: ApplicationType, scene: string) {
     try {
-      await app.load(props.scene)
+      await app.load(scene)
     } catch {
-      if (generation !== initGeneration) return
-      const separator = props.scene.includes('?') ? '&' : '?'
-      await app.load(`${props.scene}${separator}t=${Date.now()}`)
+      if (disposed) return
+      const separator = scene.includes('?') ? '&' : '?'
+      await app.load(`${scene}${separator}t=${Date.now()}`)
     }
   }
 
-  /** 按需初始化场景，过期任务不能覆盖或恢复已卸载的画布。 */
+  /** 首次挂载就加载场景，卸载后忽略尚未完成的任务。 */
   async function initSpline() {
-    if (!canvasRef.value) return
-
-    const generation = ++initGeneration
     const canvas = canvasRef.value
-    isLoading.value = true
+    if (!canvas) return
 
     try {
-      disposeSpline()
-
-      // ⚡ 动态导入 Spline Runtime（4.4MB），避免阻塞首屏 JS 解析
       const { Application } = await import('@splinetool/runtime')
-      if (generation !== initGeneration || !canvasRef.value) return
+      if (disposed) return
 
       const app = new Application(canvas, {
-        renderOnDemand: props.renderOnDemand,
+        renderMode: props.renderOnDemand ? 'auto' : 'continuous',
       })
-      splineApp.value = app
+      splineApp = app
 
-      await loadScene(app, generation)
-      if (generation !== initGeneration) return
+      await loadScene(app, props.scene)
+      if (disposed) return
       isLoading.value = false
-      if (props.paused) app.stop()
+      syncPlayback()
       props.onLoad?.(app)
     } catch (err) {
-      if (generation !== initGeneration) return
+      if (disposed) return
       console.error('Spline initialization error:', err)
-      emit('error', err)
+      disposeSpline()
       isLoading.value = false
+      emit('error', err)
     }
   }
 
-  // ===== 页面可见性——Tab 切走时暂停 Spline，切回时恢复 =====
-  /** 后台标签页或显式暂停时停止场景渲染。 */
+  /** 浏览器管理后台帧调度，登录提交和验证码才显式暂停场景。 */
   function syncPlayback() {
-    if (!splineApp.value) return
-    if (document.hidden || props.paused) {
-      splineApp.value.stop()
-    } else {
-      splineApp.value.play()
-    }
+    if (isLoading.value || !splineApp || splineApp.isStopped === props.paused)
+      return
+    if (props.paused) splineApp.stop()
+    else splineApp.play()
   }
 
   watch(() => props.paused, syncPlayback, { flush: 'post' })
@@ -144,15 +126,13 @@
   onMounted(() => {
     window.addEventListener('unhandledrejection', ignoreCacheRejection)
     window.addEventListener('error', ignoreCacheError)
-    document.addEventListener('visibilitychange', syncPlayback)
-    initSpline()
+    void initSpline()
   })
 
   onUnmounted(() => {
-    initGeneration++
+    disposed = true
     window.removeEventListener('unhandledrejection', ignoreCacheRejection)
     window.removeEventListener('error', ignoreCacheError)
-    document.removeEventListener('visibilitychange', syncPlayback)
     disposeSpline()
   })
 </script>
