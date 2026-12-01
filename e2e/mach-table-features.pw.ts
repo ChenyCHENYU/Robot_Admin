@@ -180,6 +180,39 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.mach-root')).toBeVisible()
 })
 
+test('标准 CRUD 可悬停或键盘查看表头说明并继续使用列筛选', async ({ page }) => {
+  await expect(page.locator('.app-loading,.c-page-loading')).toHaveCount(0)
+  await expect(
+    page.getByText(/悬停或键盘聚焦.*订单金额.*履约进度/)
+  ).toBeVisible()
+  const header = (id: string) =>
+    page.getByRole('columnheader').and(page.locator(`[data-col-id="${id}"]`))
+  const tip = page
+    .getByRole('tooltip')
+    .and(page.locator('.mach-tooltip--header'))
+  const amount = header('amount')
+  await amount.getByText('订单金额', { exact: true }).hover()
+  await expect(tip).toHaveText('以人民币（CNY）显示，按元四舍五入。')
+
+  await amount.locator('.mach-filter-btn').click()
+  await expect(tip).toHaveCount(0)
+  const filter = page.locator('.mach-filter-panel')
+  await expect(filter).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(filter).toHaveCount(0)
+
+  await header('status').evaluate(element =>
+    (element as HTMLElement).focus({ preventScroll: true })
+  )
+  await page.keyboard.press('ArrowRight')
+  const progress = header('progress')
+  await expect(progress).toBeFocused()
+  await expect(tip).toHaveText('显示已完成的履约比例，范围为 0%–100%。')
+  await page.keyboard.press('Escape')
+  await expect(tip).toHaveCount(0)
+  await expect(progress).toBeFocused()
+})
+
 test('错误和重复编号不换表，规范值须确认后才写入并保留长编号', async ({
   page,
 }, testInfo) => {
