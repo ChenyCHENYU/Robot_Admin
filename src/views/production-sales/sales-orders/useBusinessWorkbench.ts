@@ -116,12 +116,12 @@ export function useBusinessWorkbench() {
         trigger.focus({ preventScroll: true })
     })
   }
-  // 首次进入矮窗口时保留两侧可拖余量；后续尺寸变化仍尊重用户已调整的比例。
+  // 矮窗口为订单主档多留空间，桌面均分以露出备注字段；默认比例只在首次进入时计算。
   const splitSize = ref(
     typeof window !== 'undefined' &&
       window.matchMedia('(max-height: 900px)').matches
       ? 45
-      : 52
+      : 50
   )
   const pendingOrder = ref<string | null>(null)
   let afterOrderSwitch: (() => void) | undefined

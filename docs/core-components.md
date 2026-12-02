@@ -202,4 +202,6 @@ MachTable `useMachTableQuery` 的显式选择按 `selectionScope` 保留已加�
 
 公共预览为 `/#/preview/production-sales/<页面路径>`，销售旧预览 `/#/preview/business-workbench` 保留。三表分栏的独立示例在 `/#/demo/split-pane`，受控虚拟树在 `/#/demo/tree`。真实路由页保留元素根，tags 往返保留草稿，身份切换清理旧页面。
 
+多表页使用 `C_SplitPane`。中央手柄负责拖动，方向键可微调尺寸。页面工作区高度需覆盖两个面板的最小高度、分隔条和实际的拖动行程。嵌套使用时，外层还要为内层传递足够的空间。需要两张表始终可见时，可设置 `collapsible="false"`。
+
 接口、服务端权限和并发事务接入见[生产接入基线](./production-readiness.md)；具体表单规则见[表单配置](./form-configuration.md)。早期的 [0.17 接入记录](./core-components-0.17.md)仅作为历史快照。

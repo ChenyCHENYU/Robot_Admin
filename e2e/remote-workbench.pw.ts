@@ -60,6 +60,43 @@ test('台账直接跳页，点击明细单元格保留批量勾选', async ({ pa
   await expect(details).toContainText('已选 1 项')
 })
 
+test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({ page }) => {
+  await page.setViewportSize({ width: 1698, height: 826 })
+  await open(page)
+  const separator = page.getByRole('separator', {
+    name: '订单主档与商品明细分栏',
+    exact: true,
+  })
+  const grip = separator.locator('.split-gutter__visual')
+  await grip.click()
+  const size = async () => Number(await separator.getAttribute('aria-valuenow'))
+  const start = await size()
+  expect(start).toBeGreaterThan(
+    Number(await separator.getAttribute('aria-valuemin'))
+  )
+  expect(start).toBeLessThan(
+    Number(await separator.getAttribute('aria-valuemax'))
+  )
+  await grip.click()
+  expect(await size()).toBe(start)
+
+  const verifyDrag = async (delta: number) => {
+    const before = await size()
+    const box = (await grip.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + delta, { steps: 3 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => ((await size()) - before) * delta)
+      .toBeGreaterThan(0)
+  }
+  await verifyDrag(22)
+  await verifyDrag(-22)
+})
+
 test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索位置和草稿，窄屏堆叠', async ({
   page,
 }, info) => {

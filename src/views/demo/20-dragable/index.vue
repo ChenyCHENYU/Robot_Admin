@@ -152,12 +152,15 @@
                       <div class="tech-info">
                         <img
                           :src="item.logo"
+                          alt=""
                           class="tech-logo"
                         />
-                        <span
+                        <a
                           class="tech-name"
-                          @click="openLink(item.link)"
-                          >{{ item.name }}</span
+                          :href="item.link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ item.name }}</a
                         >
                       </div>
                       <NTooltip>
@@ -301,9 +304,6 @@
   const getPriorityText = (priority: Priority) => priorityConfig[priority].text
   const getActivityColor = (index: number) =>
     rainbowColors[index % rainbowColors.length]
-  const openLink = (url: string) =>
-    window.open(url, '_blank', 'noopener,noreferrer')
-
   // 操作方法
   const addNewTask = () => {
     showTaskEditor.value = true
