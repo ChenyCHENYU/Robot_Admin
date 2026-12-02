@@ -45,7 +45,6 @@
   import { s_themeStore } from '@/stores/theme'
   import { s_languageStore } from '@/stores/language'
   import { s_reLoginStore } from '@/stores/reLogin'
-  import { removeLoading } from '@/plugins/loading'
   import { pageLoading } from '@/router/pageLoading'
   import '@/utils/d_version'
 
@@ -61,15 +60,4 @@
   const handleReLoginSuccess = () => {
     reLoginStore.hide()
   }
-
-  // 首屏渲染完成后移除加载动画；主题已在应用挂载前初始化。
-  onMounted(async () => {
-    // 确保DOM完全渲染后再移除加载动画
-    await nextTick()
-
-    // 使用 requestAnimationFrame 确保浏览器完成渲染
-    requestAnimationFrame(() => {
-      removeLoading(200) // 200ms 延迟，让用户感知加载完成
-    })
-  })
 </script>

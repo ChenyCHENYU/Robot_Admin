@@ -52,5 +52,4 @@
 
   root.setAttribute('data-theme', isDark ? 'dark' : 'light')
   root.setAttribute('data-design-style', designStyle)
-  root.style.backgroundColor = isDark ? '#1c1c1c' : '#ffffff'
 })()
