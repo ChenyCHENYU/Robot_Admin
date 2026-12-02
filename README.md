@@ -135,6 +135,8 @@ MachTable 的「顺序调整」提供多项拖动、键盘移动、撤销/重做
 
 MachTable 的「标准 CRUD」默认展示表头说明。悬停或用键盘聚焦「订单金额」「履约进度」即可查看。
 
+订单表默认按内容确定列宽并分配剩余空间。列宽不足时可横向滚动，多选、序号和操作列保留固定宽度。「功能配置 → 列宽布局」可切换为按比例铺满或保留自然宽度。
+
 ### 页面预览
 
 [![销售订单协同：搜索、主从表、紧凑主档与分栏](docs/assets/production-sales-workspace.png)](docs/assets/production-sales-workspace.png)
@@ -224,7 +226,7 @@ flowchart TB
 | [`@robot-admin/file-utils`](https://www.npmjs.com/package/@robot-admin/file-utils)                   | `3.1.1`  | 隔离实例、Excel / CSV / ZIP、可取消分片与文件处理          | 文件场景复用，按需加载重型依赖         |
 | [`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards)             | `1.0.5`  | 配置保护与 Git 工程标准                                    | 开发期提交规范与初始化工具             |
 
-数据网格使用 **MachTable 0.42.7** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
+数据网格使用 **MachTable 0.42.8** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
 
 ## 工程机制与质量保障
 
@@ -296,7 +298,7 @@ API_PROXY_TARGET=https://your-api.example.com
 | 应用     | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | 界面     | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | 构建     | **Vite 8.4.1** · **Bun 1.4.5** · Sass · 自动导入与按需组件 Resolver                     |
-| 数据网格 | **MachTable 0.42.7** · Vue 适配层                                                       |
+| 数据网格 | **MachTable 0.42.8** · Vue 适配层                                                       |
 | 验证     | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text

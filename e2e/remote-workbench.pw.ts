@@ -5,7 +5,7 @@
  * @Description: 远程订单页的真实分页、切单、字段方案、局部恢复与末页删除
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 import { expectFirstPagerUsable } from './d_paginationGeometry'
 
@@ -27,6 +27,30 @@ async function exercise(page: Page, name: string) {
   await page.getByRole('button', { name: '异常演练', exact: true }).click()
   await page.getByRole('button', { name, exact: true }).click()
   await page.getByTestId('remote-active-order').click()
+}
+
+/** 表体的滚动轨随面板分配高度，避免被网格宿主裁切。 */
+async function expectGridWithinPanel(panel: Locator) {
+  const viewport = panel.locator('.mach-body-viewport--scroll')
+  await expect(viewport).toBeVisible()
+  await expect
+    .poll(() =>
+      viewport.evaluate(element => {
+        const root = element.closest('.mach-root')!
+        const scrollBox = element.getBoundingClientRect()
+        const gridBox = root.getBoundingClientRect()
+        const hostBox = root.parentElement!.getBoundingClientRect()
+        const panelBox = root.closest('section')!.getBoundingClientRect()
+        return Math.max(
+          scrollBox.right - gridBox.right,
+          scrollBox.bottom - gridBox.bottom,
+          gridBox.right - hostBox.right,
+          gridBox.bottom - hostBox.bottom,
+          hostBox.bottom - panelBox.bottom
+        )
+      })
+    )
+    .toBeLessThanOrEqual(1)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -150,6 +174,8 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
     page.getByRole('textbox', { name: '订单备注', exact: true })
   ).toHaveValue('调整尺寸时保留此草稿')
   await expectFirstPagerUsable(details.locator('.mach-pagination'))
+  await expectGridWithinPanel(orders)
+  await expectGridWithinPanel(details)
   await expect(
     page.getByRole('button', { name: '保存当前订单', exact: true })
   ).toBeInViewport({ ratio: 1 })
@@ -166,6 +192,7 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-1-L1"]')
   ).toHaveCount(1)
+  await expectGridWithinPanel(details)
   expect(
     await root.evaluate(
       element => element.scrollWidth <= element.clientWidth + 1

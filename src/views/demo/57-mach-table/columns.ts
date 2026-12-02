@@ -48,9 +48,7 @@ const createOrderBusinessColumns = (
     {
       field: 'customer',
       headerName: '客户名称',
-      width: 160,
       minWidth: 140,
-      flex: 1,
       align: 'center',
       headerAlign: 'center',
       editable: inlineEditable,
@@ -58,9 +56,7 @@ const createOrderBusinessColumns = (
     {
       field: 'product',
       headerName: '产品方案',
-      width: 210,
       minWidth: 165,
-      flex: 1.15,
       align: 'center',
       headerAlign: 'center',
       editable: inlineEditable,
@@ -68,9 +64,7 @@ const createOrderBusinessColumns = (
     {
       field: 'region',
       headerName: '区域',
-      width: 100,
       minWidth: 100,
-      maxWidth: 150,
       filter: 'set',
       editable: inlineEditable,
       cellEditor: 'select',
@@ -81,7 +75,6 @@ const createOrderBusinessColumns = (
     {
       field: 'quantity',
       headerName: '数量',
-      width: 90,
       maxWidth: 128,
       filter: 'number',
       editable: inlineEditable,
@@ -91,9 +84,7 @@ const createOrderBusinessColumns = (
     {
       field: 'amount',
       headerName: '订单金额',
-      width: 138,
       minWidth: 138,
-      maxWidth: 200,
       filter: 'number',
       editable: inlineEditable,
       cellEditor: 'number',
@@ -103,7 +94,6 @@ const createOrderBusinessColumns = (
     {
       field: 'status',
       headerName: '状态',
-      width: 124,
       minWidth: 124,
       maxWidth: 160,
       filter: 'set',
@@ -127,9 +117,7 @@ const createOrderBusinessColumns = (
     {
       field: 'progress',
       headerName: '履约进度',
-      width: 150,
       minWidth: 150,
-      maxWidth: 220,
       filter: 'number',
       editable: inlineEditable,
       cellEditor: 'number',
@@ -147,9 +135,7 @@ const createOrderBusinessColumns = (
     {
       field: 'updatedAt',
       headerName: '更新时间',
-      width: 126,
       minWidth: 126,
-      maxWidth: 190,
       filter: 'date',
       editable: inlineEditable,
       cellEditor: 'date',
