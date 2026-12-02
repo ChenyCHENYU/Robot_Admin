@@ -11,9 +11,6 @@
 import '../lang/index.js'
 import './utils/plugins/i18n-route.ts' // 🌐 扩展路由翻译
 
-// 键：首屏加载动画必须最先执行，确保极速显示
-import { setupLoading } from '@/plugins/loading'
-
 import './assets/css/main.css'
 import '@/styles/index.scss'
 import '@robot-admin/layout/naive/style' // Naive UI 布局完整样式
@@ -35,6 +32,7 @@ import { setupDictionaries } from '@/plugins/dictionary'
 import { setupMachTable } from '@/plugins/mach-table'
 import { setupLayoutSystem } from '@/plugins/layout'
 import { setupThemeSystem } from '@/plugins/theme'
+import { removeLoading } from '@/plugins/loading'
 import { setupRoutePrefetch } from '@/router/routePrefetch'
 import { setupHighlight } from '@/plugins/highlight'
 // ✅ 移除 app.use(NaiveUIComponents)，由 RobotNaiveUiResolver 按需解析
@@ -46,8 +44,6 @@ import { setupGlobalErrorHandler } from '@/utils/errorHandler'
  */
 async function bootstrap() {
   performance.mark('robot:bootstrap-start')
-  // 第零阶段：立即显示加载动画（innerHTML 方式，极速）
-  setupLoading()
 
   // 第一阶段：创建Vue实例
   const app = createApp(App)
@@ -85,12 +81,10 @@ async function bootstrap() {
   // 第四阶段：挂载应用
   app.mount('#app')
   performance.mark('robot:mounted')
+  removeLoading()
 
   // 登录后利用浏览器空闲时间渐进预热大页面，不占用登录页和首屏关键链路
   setupRoutePrefetch(router)
-
-  // 注意：移除加载动画的逻辑已移至 App.vue 的 onMounted 中
-  // 确保首屏内容真正渲染完成后才移除
 }
 
 // 启动应用

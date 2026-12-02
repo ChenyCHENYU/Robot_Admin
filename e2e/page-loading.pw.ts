@@ -1,7 +1,7 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-07
- * @Description: 真实路由模块等待、快速跳转、主题、取消与失败恢复的加载反馈回归
+ * @Description: 首屏交互接管、真实路由等待、快速跳转和失败恢复的加载反馈回归
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { test, expect, type Page } from '@playwright/test'
@@ -9,6 +9,7 @@ import { installMockAdminSession } from './auth-fixture'
 
 const stepsModule =
   /(?:\/js\/31-steps-[^/]+\.js|\/src\/views\/demo\/31-steps\/index\.vue(?:\?.*)?)$/
+const entryModule = /(?:\/js\/index-[^/]+\.js|\/src\/main\.ts)$/
 
 /** 通过真实浏览器地址导航，不直接访问组件或隐藏的应用状态。 */
 const navigate = (page: Page, path: string) =>
@@ -30,17 +31,110 @@ const openWorkspace = async (page: Page, dark = false) => {
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
 }
 
-/** 仅在测试中阻塞一个尚未加载的真实页面模块，结束后立即放行。 */
-const holdSteps = async (page: Page) => {
+/** 测试期间阻塞真实模块请求，模拟弱网时的等待。 */
+const holdModule = async (page: Page, pattern: RegExp) => {
   let release!: () => void
   const barrier = new Promise<void>(resolve => {
     release = resolve
   })
-  await page.route(stepsModule, async route => {
+  await page.route(pattern, async route => {
     await barrier
     await route.continue()
   })
   return release
+}
+
+for (const { mode, reduced } of [
+  { mode: 'light', reduced: false },
+  { mode: 'dark', reduced: false },
+  { mode: 'dark', reduced: true },
+]) {
+  test(`首屏 ${mode}${reduced ? ' 减少动态效果' : ''}展示品牌，挂载后交还交互`, async ({
+    page,
+  }, info) => {
+    await page.setViewportSize(
+      mode === 'dark'
+        ? { width: 390, height: 844 }
+        : { width: 1440, height: 960 }
+    )
+    await page.emulateMedia({
+      reducedMotion: reduced ? 'reduce' : 'no-preference',
+    })
+    await page.addInitScript(theme => {
+      localStorage.setItem('theme-mode', theme)
+      const { animate } = Element.prototype
+      /** 暂停首屏淡出，以便验证淡出期间实际可以操作登录页。 */
+      Element.prototype.animate = function pauseStartupFade(...args) {
+        const animation = animate.apply(this, args)
+        if (this.id === 'app-loading') animation.pause()
+        return animation
+      }
+    }, mode)
+    const requests: string[] = []
+    page.on('request', request =>
+      requests.push(new URL(request.url()).pathname)
+    )
+
+    const release = await holdModule(page, entryModule)
+    const splash = page.locator('.app-loading')
+    try {
+      await page.goto('/#/login', { waitUntil: 'commit' })
+      const status = splash.getByRole('status', { name: '加载中' })
+      await expect(status).toBeVisible()
+      await expect(status).toHaveText('Robot Admin')
+      const background =
+        mode === 'dark' ? 'rgb(13, 20, 32)' : 'rgb(243, 246, 252)'
+      await expect(splash).toHaveCSS('background-color', background)
+      await expect(page.locator('html')).toHaveCSS(
+        'background-color',
+        background
+      )
+      await expect
+        .poll(() =>
+          splash
+            .locator('img')
+            .evaluate(img => (img as HTMLImageElement).naturalWidth)
+        )
+        .toBe(144)
+      const animations = await splash.evaluate(el =>
+        el
+          .getAnimations({ subtree: true })
+          .filter(animation => animation instanceof CSSAnimation)
+          .map(animation => ({
+            name: animation.animationName,
+            state: animation.playState,
+          }))
+      )
+      expect(animations).toEqual(
+        reduced
+          ? []
+          : expect.arrayContaining([
+              { name: 'startup-orbit', state: 'running' },
+              { name: 'startup-float', state: 'running' },
+            ])
+      )
+      await page.screenshot({ path: info.outputPath(`startup-${mode}.png`) })
+    } finally {
+      release()
+    }
+
+    const username = page.getByPlaceholder('请输入用户名')
+    if (!reduced) {
+      await expect(splash).toHaveAttribute('data-leaving', '')
+      await expect(splash).toHaveCSS('pointer-events', 'none')
+      await username.click()
+      await expect(username).toBeFocused()
+      await splash.evaluate(el =>
+        el.getAnimations().forEach(animation => animation.finish())
+      )
+    }
+    await expect(username).toBeEditable()
+    await expect(splash).toHaveCount(0)
+    await expect(page.locator('#loading-style')).toHaveCount(0)
+    expect(requests).toContain('/startup-robot.webp')
+    expect(requests).not.toContain('/robot.gif')
+    expect(requests).not.toContain('/loading-init.js')
+  })
 }
 
 for (const dark of [false, true]) {
@@ -50,11 +144,12 @@ for (const dark of [false, true]) {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await openWorkspace(page, dark)
-    const release = await holdSteps(page)
+    const release = await holdModule(page, stepsModule)
     await navigate(page, '/demo/steps')
     const overlay = page.locator('.c-page-loading')
     try {
       await expect(overlay.getByRole('status')).toBeVisible()
+      await expect(page.locator('#nprogress')).toHaveCount(0)
       await expect(overlay.locator('svg')).toHaveAttribute(
         'aria-hidden',
         'true'
@@ -100,8 +195,8 @@ test('缓存页快速切换不闪遮罩，也不延长路由', async ({ page }) 
           [...record.addedNodes].some(
             node =>
               node instanceof Element &&
-              (node.matches('.c-page-loading') ||
-                node.querySelector('.c-page-loading'))
+              (node.matches('.c-page-loading, #nprogress') ||
+                node.querySelector('.c-page-loading, #nprogress'))
           )
         )
       )
@@ -133,7 +228,7 @@ test('缓存页快速切换不闪遮罩，也不延长路由', async ({ page }) 
 
 test('慢导航途中换页，旧模块迟到不会恢复遮罩或覆盖目标页', async ({ page }) => {
   await openWorkspace(page)
-  const release = await holdSteps(page)
+  const release = await holdModule(page, stepsModule)
   await navigate(page, '/demo/steps')
   try {
     await expect(page.locator('.c-page-loading')).toBeVisible()
@@ -153,7 +248,7 @@ test('慢导航途中换页，旧模块迟到不会恢复遮罩或覆盖目标�
 test('减少动态效果时保留清晰状态提示，轨道与波形停止动画', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await openWorkspace(page)
-  const release = await holdSteps(page)
+  const release = await holdModule(page, stepsModule)
   await navigate(page, '/demo/steps')
   try {
     const status = page.locator('.c-page-loading').getByRole('status')

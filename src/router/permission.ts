@@ -21,7 +21,6 @@ import { getAuthMode } from '@/api/auth'
 import { getMockAuthContexts } from '@/api/auth.mock-directory'
 import { preloadAuthenticatedShell } from '@/router/authenticatedShell'
 import { message } from '@/plugins/discrete'
-import { setupNProgress } from '@/plugins/nprogress'
 import { claimChunkRecovery, clearChunkRecovery } from './chunkRecovery'
 import { installPageLoading } from './pageLoading'
 import type {
@@ -29,7 +28,6 @@ import type {
   RouteLocationNormalized,
   RouteMeta,
 } from 'vue-router'
-const nprogress = setupNProgress()
 const disposePageLoading = installPageLoading(router)
 if (import.meta.hot) import.meta.hot.dispose(disposePageLoading)
 const WHITE_LIST = ['/login', '/404', '/401']
@@ -68,7 +66,6 @@ const handleChunkLoadFailure = (): void => {
  * * @description: 统一错误处理
  */
 const handleRouteError = (error: unknown, customMsg?: string): string => {
-  nprogress.done()
   console.error('路由异常:', error)
   message.error(customMsg || '系统异常，请重新登录')
   s_userStore().clearSession()
@@ -202,8 +199,6 @@ const handleAuthorizedRoute = (
 // 核心路由守卫
 router.beforeEach(
   async (to: RouteLocationNormalized): Promise<NavigationGuardReturn> => {
-    nprogress.start()
-
     try {
       const userStore = s_userStore()
       const { token } = userStore
@@ -252,8 +247,6 @@ router.beforeEach(
 
 // 简化的错误处理
 router.onError((error: Error) => {
-  nprogress.done()
-
   if (import.meta.env.DEV) {
     console.error('🔥 路由错误:', error)
   }
@@ -273,8 +266,6 @@ window.addEventListener('vite:preloadError', event => {
 
 // 后置钩子
 router.afterEach((_to, _from, failure) => {
-  // afterEach 在异步路由组件解析完成后触发，进度条覆盖真实页面加载周期
-  nprogress.done()
   if (!failure && !chunkRecoveryStarted) {
     clearChunkRecovery(getRecoveryStorage())
   }

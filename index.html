@@ -15,12 +15,6 @@
       content="light dark"
     />
     <title>%VITE_APP_TITLE%</title>
-    <!-- 预加载加载动画图片，消除网络慢时的闪烁 -->
-    <link
-      rel="preload"
-      href="/robot.gif"
-      as="image"
-    />
     <!-- DNS 预解析 + 预连接：减少 API / CDN 首次请求延迟 -->
     <link
       rel="dns-prefetch"
@@ -32,115 +26,149 @@
       crossorigin
     />
 
-    <!-- ========== 首屏加载动画样式（内联，确保 HTML 渲染后立即生效） ========== -->
+    <!-- 首屏样式随 HTML 渲染，应用挂载后释放。 -->
     <style id="loading-style">
-      /* 根元素背景 —— 消除浏览器默认白底 */
       html,
       body {
         margin: 0;
-        padding: 0;
-        background: #fff;
       }
 
-      html[data-theme='dark'],
-      html[data-theme='dark'] body {
-        background: #101014;
+      html {
+        color-scheme: light dark;
       }
 
-      /* 首屏加载动画：始终白底，不跟随主题变化 */
+      html,
+      html[data-theme] {
+        --startup-background: light-dark(#f3f6fc, #0d1420);
+        background: var(--startup-background);
+      }
+
+      html[data-theme='light'] {
+        color-scheme: light;
+      }
+
+      html[data-theme='dark'] {
+        color-scheme: dark;
+      }
+
       .app-loading {
         position: fixed;
-        top: 0;
-        left: 0;
-        width: 100%;
-        height: 100%;
-        display: flex;
-        justify-content: center;
-        align-items: center;
-        background: #fff;
+        inset: 0;
         z-index: 9999;
-        transition: opacity 0.4s ease-out;
+        display: grid;
+        place-items: center;
+        padding: 24px;
+        color: light-dark(#182943, #edf3ff);
+        background:
+          radial-gradient(
+            ellipse 430px 340px at 50% 45%,
+            light-dark(#e1eaff, #1a2a45),
+            transparent
+          ),
+          var(--startup-background);
+        font-family: system-ui, sans-serif;
       }
 
-      .app-loading-wrap {
+      .app-loading[data-leaving] {
+        pointer-events: none;
+      }
+
+      .app-loading__status {
+        display: grid;
+        justify-items: center;
         text-align: center;
-        transform: translateY(-10%);
-        width: 100%;
       }
 
-      .app-loading-logo-container {
-        display: flex;
-        justify-content: center;
-        margin-bottom: 40px;
+      .app-loading__mark {
+        position: relative;
+        display: grid;
+        place-items: center;
+        width: clamp(164px, 30vw, 204px);
+        aspect-ratio: 1;
+        margin-bottom: 16px;
+        background: radial-gradient(
+          circle closest-side,
+          light-dark(#fff9, #29456d9c),
+          transparent
+        );
       }
 
-      .app-loading-logo {
-        width: 280px;
-        height: 280px;
-        opacity: 0;
-        transition: opacity 0.15s ease-out;
-      }
-
-      .app-loading-logo.loaded {
-        opacity: 1;
-      }
-
-      .loading-dots {
-        display: flex;
-        justify-content: center;
-        gap: 12px;
-        margin: 0 auto 30px;
-      }
-
-      .loading-dots span {
-        width: 18px;
-        height: 18px;
+      .app-loading__mark::before,
+      .app-loading__mark::after {
+        content: '';
+        position: absolute;
+        border: 1px solid light-dark(#335fa626, #9ebeff33);
         border-radius: 50%;
-        background: #1677ff;
-        animation: loading-pulse 1.4s infinite ease-in-out;
       }
 
-      .loading-dots span:nth-child(2) {
-        animation-delay: 0.2s;
+      .app-loading__mark::before {
+        inset: 9%;
       }
 
-      .loading-dots span:nth-child(3) {
-        animation-delay: 0.4s;
+      .app-loading__mark::after {
+        inset: 17%;
       }
 
-      .loading-dots span:nth-child(4) {
-        animation-delay: 0.6s;
+      .app-loading__orbit {
+        --orbit-blue: light-dark(#3c6fea, #8ca8ff);
+        --orbit-cyan: light-dark(#248bbd, #5ed4eb);
+        position: absolute;
+        inset: 9%;
+        border-radius: 50%;
+        background: conic-gradient(
+          from -25deg,
+          transparent,
+          var(--orbit-blue) 56deg,
+          var(--orbit-cyan) 106deg,
+          transparent 114deg 208deg,
+          var(--orbit-cyan) 249deg,
+          var(--orbit-blue) 279deg,
+          transparent 287deg
+        );
+        mask: radial-gradient(
+          farthest-side,
+          transparent calc(100% - 2px),
+          #000 calc(100% - 1.5px)
+        );
+        animation: startup-orbit 3.8s linear infinite;
       }
 
-      .app-loading-title {
-        color: #1677ff;
-        font-size: 1.6rem;
-        font-weight: bold;
-        letter-spacing: 1.5px;
-        opacity: 0;
-        animation: loading-fadeIn 0.3s ease-out 0.1s forwards;
+      .app-loading__mascot {
+        z-index: 1;
+        width: 65%;
+        height: auto;
+        animation: startup-float 2.2s ease-in-out infinite alternate;
       }
 
-      @keyframes loading-pulse {
-        0%,
-        100% {
-          transform: scale(0.8);
-          opacity: 0.8;
-        }
-        50% {
-          transform: scale(1.2);
-          opacity: 1;
-        }
+      .app-loading__title {
+        margin: 0;
+        font-size: clamp(27px, 4vw, 32px);
+        font-weight: 720;
+        letter-spacing: -0.048em;
+        line-height: 1.2;
       }
 
-      @keyframes loading-fadeIn {
-        from {
-          opacity: 0;
-          transform: translateY(10px);
-        }
+      .app-loading[data-leaving]
+        :is(.app-loading__orbit, .app-loading__mascot) {
+        animation-play-state: paused;
+      }
+
+      @keyframes startup-orbit {
         to {
-          opacity: 1;
-          transform: translateY(0);
+          transform: rotate(1turn);
+        }
+      }
+
+      @keyframes startup-float {
+        to {
+          transform: translateY(-9px);
+        }
+      }
+
+      @media (prefers-reduced-motion: reduce) {
+        .app-loading__orbit,
+        .app-loading__mascot {
+          animation: none;
         }
       }
     </style>
@@ -149,27 +177,33 @@
     <script src="/theme-init.js"></script>
   </head>
   <body>
-    <!-- 首屏加载动画：放在 #app 之前，确保浏览器第一帧就渲染 -->
-    <div class="app-loading">
-      <div class="app-loading-wrap">
-        <div class="app-loading-logo-container">
+    <div
+      id="app-loading"
+      class="app-loading"
+    >
+      <div
+        class="app-loading__status"
+        role="status"
+        aria-label="加载中"
+      >
+        <div
+          class="app-loading__mark"
+          aria-hidden="true"
+        >
+          <span class="app-loading__orbit"></span>
           <img
-            src="/robot.gif"
-            class="app-loading-logo"
-            alt="Loading"
+            class="app-loading__mascot"
+            src="/startup-robot.webp"
+            width="144"
+            height="144"
+            decoding="async"
+            alt=""
           />
         </div>
-        <div class="loading-dots">
-          <span></span>
-          <span></span>
-          <span></span>
-          <span></span>
-        </div>
-        <h1 class="app-loading-title">Robot Admin</h1>
+        <p class="app-loading__title">Robot Admin</p>
       </div>
     </div>
 
-    <script src="/loading-init.js"></script>
     <div id="app"></div>
     <script
       type="module"

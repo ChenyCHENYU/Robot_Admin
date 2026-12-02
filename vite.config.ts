@@ -129,9 +129,6 @@ export default defineConfig(
           'vue-router',
           'pinia',
           '@vueuse/core',
-          // nprogress 仅发布 CommonJS 主入口；noDiscovery 模式必须显式预构建，
-          // 否则浏览器会把原始文件当 ESM 加载并丢失 default export。
-          'nprogress',
           // highlight.js 的 Core 与语言入口同样是 CommonJS。常用语言和插件允许
           // 懒加载的语言必须在 noDiscovery 下完整登记，避免首次打开代码页才报错。
           'highlight.js/lib/core',
