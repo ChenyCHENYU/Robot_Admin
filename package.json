@@ -47,6 +47,7 @@
     "security:audit": "bun run scripts/check-dependency-security.js",
     "i18n:generate": "bun run scripts/generate-route-translations.ts && VITE_I18N_ENABLED=true vite build --configLoader native --mode development --outDir node_modules/.cache/i18n-scan",
     "deploy": "bun run scripts/release-sync.ts",
+    "sync-deploy-branch": "bun run scripts/release-version-sync.ts",
     "release:preflight": "bun run scripts/release-preflight.ts",
     "prepare": "husky",
     "commit": "git-cz",

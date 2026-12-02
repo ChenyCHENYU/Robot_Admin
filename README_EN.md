@@ -322,16 +322,16 @@ Robot_Admin/
 
 ### Common commands
 
-| Goal                                  | Command                                                                                 |
-| ------------------------------------- | --------------------------------------------------------------------------------------- |
-| Start the dev server                  | `bun run dev`                                                                           |
-| Type checks                           | `bun run typecheck`                                                                     |
-| Lint / apply fixes                    | `bun run lint` / `bun run lint:fix`                                                     |
-| Unit tests / full verification        | `bun run test` / `bun run verify`                                                       |
-| Production demo / application staging | `bun run build` / `bun run build:application`                                           |
-| Preview the existing demo build       | `bun run preview`                                                                       |
-| Conventional commit                   | `bun run commit`                                                                        |
-| dev / main branch sync                | `bun run deploy <personal-branch>` checks refs. Add `--sync` to merge and push in order |
+| Goal                                  | Command                                                                  |
+| ------------------------------------- | ------------------------------------------------------------------------ |
+| Start the dev server                  | `bun run dev`                                                            |
+| Type checks                           | `bun run typecheck`                                                      |
+| Lint / apply fixes                    | `bun run lint` / `bun run lint:fix`                                      |
+| Unit tests / full verification        | `bun run test` / `bun run verify`                                        |
+| Production demo / application staging | `bun run build` / `bun run build:application`                            |
+| Preview the existing demo build       | `bun run preview`                                                        |
+| Conventional commit                   | `bun run commit`                                                         |
+| dev / main branch sync                | `bun run deploy` detects the current branch and syncs after confirmation |
 
 Source-package development, isolated caches, port troubleshooting and further commands are covered in the [development guide](./docs/development.md). Release Please manages application versions and formal changelogs; history lives in [CHANGELOG.md](./CHANGELOG.md).
 

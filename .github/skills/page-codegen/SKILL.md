@@ -124,10 +124,15 @@ src/views/<domain>/<module-name>/
 
 ### 区块顺序（固定）
 
+`{{date}}` 使用 `YYYY-MM-DD HH:mm:ss`。`{{文件路径}}` 填写项目内相对路径，使用反斜杠分隔。
+
 ```typescript
-/*
+/**
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: {{date}}
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: {{date}}
+ * @FilePath: \Robot_Admin\{{文件路径}}
  * @Description: {{页面中文名}} — 数据配置
  * Copyright (c) {{year}} by CHENY, All Rights Reserved 😎.
  */
@@ -264,6 +269,9 @@ export const getTableCrudConfig = (): UseTableCrudConfig => ({
 <!--
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: {{date}}
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: {{date}}
+ * @FilePath: \Robot_Admin\{{文件路径}}
  * @Description: {{页面中文名}}
  * Copyright (c) {{year}} by CHENY, All Rights Reserved 😎.
 -->
@@ -613,7 +621,7 @@ export const STATUS_TAG_CONFIG = {
 ## 生成校验 Checklist
 
 - [ ] `defineOptions({ name: '...' })` 存在
-- [ ] 文件头注释完整（Author/Date/Description）
+- [ ] 文件头字段齐全，日期和编辑时间精确到秒
 - [ ] JSDoc 注释覆盖所有导出函数
 - [ ] 请求函数从 `@robot-admin/request-core/axios` 导入，Naive CRUD 从 `/naive` 导入
 - [ ] 使用 `@robot-admin/form-validate` 的 PRESET_RULES

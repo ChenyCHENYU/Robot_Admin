@@ -24,13 +24,12 @@ export function readGit(
   return result.stdout.trimEnd()
 }
 
-/** 核对远端共享分支与个人分支之间的关系。 */
+/** 查询远端共享分支，发布个人分支时一并核对其祖先关系。 */
 export function readOriginHeads(
-  source: string,
-  local: string,
-  cwd = process.cwd()
+  cwd: string,
+  personal?: { source: string; local: string }
 ) {
-  const sourceRef = `refs/heads/${source}`
+  const sourceRef = personal ? `refs/heads/${personal.source}` : ''
   const devRef = 'refs/heads/dev'
   const mainRef = 'refs/heads/main'
   // 直接查询远端声明的分支头，保持本地引用和 Git index 无写入。
@@ -40,9 +39,9 @@ export function readOriginHeads(
       '--exit-code',
       '--refs',
       'origin',
-      sourceRef,
       devRef,
       mainRef,
+      ...(sourceRef ? [sourceRef] : []),
     ],
     '无法核实 origin 的发布分支，请检查远端连接和访问权限',
     cwd
@@ -58,10 +57,10 @@ export function readOriginHeads(
   if (!dev || !main) throw new Error('origin 缺少 dev 或 main 分支')
 
   const remoteSource = heads.get(sourceRef)
-  if (remoteSource && remoteSource !== local) {
+  if (personal && remoteSource && remoteSource !== personal.local) {
     readGit(
-      ['merge-base', '--is-ancestor', remoteSource, local],
-      `本地分支与 origin/${source} 的关系需核实，请拉取最新远端后重新预检`,
+      ['merge-base', '--is-ancestor', remoteSource, personal.local],
+      `本地分支与 origin/${personal.source} 的关系需核实，请拉取最新远端后重新预检`,
       cwd
     )
   }
@@ -108,8 +107,11 @@ export function inspectWorktree(cwd = process.cwd()) {
 /** 验证当前发布源分支并打印各 worktree 和相关引用的快照。 */
 export function preflight(args: string[]) {
   const [source] = args
-  if (args.length !== 1 || !source || ['dev', 'main', 'sit'].includes(source)) {
+  if (args.length !== 1 || !source) {
     throw new Error('用法：bun run release:preflight <明确授权的个人分支>')
+  }
+  if (['dev', 'main', 'sit'].includes(source)) {
+    throw new Error(`共享分支 ${source} 不能作为发布源，请切换到个人分支`)
   }
 
   readGit(['check-ref-format', `refs/heads/${source}`], '个人分支名称无效')
@@ -117,7 +119,7 @@ export function preflight(args: string[]) {
   if (branch !== source) {
     throw new Error(`请在个人分支 ${source} 所在的工作区执行预检`)
   }
-  const { dev, main, remoteSource } = readOriginHeads(source, local)
+  const { dev, main, remoteSource } = readOriginHeads(root, { source, local })
   console.log(
     [
       `工作区 ${root}`,
@@ -129,7 +131,7 @@ export function preflight(args: string[]) {
       `origin/main ${main}`,
       remoteSource === local
         ? '个人分支已与 origin 同步'
-        : '同步前先手动推送已验证的个人分支，并重新预检',
+        : '个人分支有待推送的提交',
       `只读预检完成 · ${source} → dev → main · 流程见 docs/development.md`,
     ].join('\n')
   )
