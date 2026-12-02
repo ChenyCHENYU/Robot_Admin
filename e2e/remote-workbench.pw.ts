@@ -105,11 +105,12 @@ test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({
   expect(await size()).toBe(start)
 
   const verifyDrag = async (delta: number) => {
+    // 前一次拖动会移动手柄。先确认新位置可命中，再从已悬停的位置开始拖动。
+    await grip.hover()
     const before = await size()
     const box = (await grip.boundingBox())!
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
-    await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x, y + delta, { steps: 3 })
     await page.mouse.up()
