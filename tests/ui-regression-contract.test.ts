@@ -160,10 +160,8 @@ describe('UI regression contracts', () => {
     const developmentEnv = await readText('../envs/.env.development')
 
     expect(packageJson.devDependencies['vite-plugin-preloader']).toBeUndefined()
-    expect(packageJson.scripts.dev).toContain('VITE_CONSOLE_BANNER=true')
-    expect(packageJson.scripts['dev:banner']).toContain(
-      'VITE_CONSOLE_BANNER=true'
-    )
+    expect(packageJson.scripts.dev).not.toContain('VITE_CONSOLE_BANNER=')
+    expect(viteConfig).toContain("env.VITE_CONSOLE_BANNER === 'false'")
     expect(viteConfig).not.toContain('vite-plugin-preloader')
     expect(serverConfig).toContain('warmup:')
     expect(serverConfig).toContain('clientFiles: DEV_WARMUP_FILES')
@@ -210,7 +208,7 @@ describe('UI regression contracts', () => {
   })
 
   test('local package modes isolate caches and never enter release builds', async () => {
-    const packageJson = await Bun.file(
+    const { scripts } = await Bun.file(
       new URL('../package.json', import.meta.url)
     ).json()
     const viteConfig = await readText('../vite.config.ts')
@@ -221,15 +219,14 @@ describe('UI regression contracts', () => {
       '../src/config/vite/viteServerConfig.ts'
     )
 
-    expect(packageJson.scripts['dev:table']).toContain(
+    expect(scripts['dev:components']).toContain('USE_LOCAL_COMPONENTS=true')
+    expect(scripts['dev:table']).toContain(
       'USE_LOCAL_COMPONENTS=true USE_LOCAL_MACH_TABLE=true'
     )
-    expect(packageJson.scripts['dev:table']).toContain(
+    expect(scripts['dev:table']).toContain(
       'USE_LOCAL_PACKAGE_NAMES=request-core'
     )
-    expect(packageJson.scripts['dev:local']).toContain(
-      'USE_LOCAL_PACKAGES=true'
-    )
+    expect(scripts['dev:local']).toContain('USE_LOCAL_PACKAGES=true')
     expect(viteConfig).toContain('node_modules/.vite/${localCacheScope}')
     expect(viteConfig).toContain('assertPublishableDependencies')
     expect(viteConfig).toContain('生产构建禁止启用本地包 alias')

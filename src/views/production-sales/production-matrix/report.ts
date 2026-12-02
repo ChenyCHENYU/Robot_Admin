@@ -54,11 +54,15 @@ export function printReport(report: MatrixReport): boolean {
     head.append(th)
   })
   const body = table.createTBody()
+  // 表格还未挂载，顺序追加节点即可，避免 insertRow/insertCell 反复查询已有行列。
   report.forEach(record => {
-    const tr = body.insertRow()
+    const tr = doc.createElement('tr')
     Object.values(record).forEach(value => {
-      tr.insertCell().textContent = value === null ? '—' : String(value)
+      const cell = doc.createElement('td')
+      cell.textContent = value === null ? '—' : String(value)
+      tr.append(cell)
     })
+    body.append(tr)
   })
   doc.head.append(style)
   doc.body.append(title, context, table)

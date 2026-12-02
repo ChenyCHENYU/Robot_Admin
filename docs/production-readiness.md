@@ -13,7 +13,7 @@
 ## 当前生产基线
 
 - 架构保持单体 SPA 和既有路由、状态管理边界不变，业务组件通过 npm 正式发布的 `@robot-admin/naive-ui-components` 按需消费，当前版本以 [package.json](../package.json) 和锁文件为准；每个组件样式入口均包含自身组合组件所需样式，不再依赖全量 CSS 兜底。发布构建同时隔离组件工具类、图标和第三方 CSS，详见 [样式隔离与页面体验审查](./style-isolation-audit.md)。
-- 核心运行栈采用 `Vue 3.5.42 + Vite 8.2.2 + Pinia 4.0.3 + Vue Router 5.3.1 + VueUse 14.4.0`；Pinia 4 所需的 `@vue/devtools-api` 作为直接依赖锁定，避免依赖传递关系碰巧满足 peer requirement。
+- 核心运行栈采用 `Vue 3.5.46 + Vite 8.4.1 + Pinia 4.1.0 + Vue Router 5.6.0 + VueUse 14.4.0`。Pinia 4 所需的 `@vue/devtools-api` 由应用直接依赖。
 - 登录页在空闲阶段预热认证后的布局与首页，提交期间暂停 Spline 渲染但保留当前画面；动态菜单在鼠标进入或键盘聚焦时只预取目标页面，不改变点击行为和路由权限边界。
 - 组件运行时统一走 `/C_*` 深层入口，根入口仅允许 `import type`；源码门禁阻止单个页面重新拉入整套组件库依赖图。
 - Markdown、Office、Spline、图表和演示页面保持路由级异步加载；代码高亮只注册项目实际使用的语言，不加载完整语言包。
@@ -51,7 +51,7 @@
 - `braces@3.0.3`：[GHSA-vfj7-8cjw-p6xm](https://github.com/advisories/GHSA-vfj7-8cjw-p6xm)，来自 lint-staged、ESLint 配置和 Commitizen 的开发工具链。
 - `sprintf-js@1.0.3`：[GHSA-hp3w-g68c-fv3c](https://github.com/advisories/GHSA-hp3w-g68c-fv3c)，来自 Mammoth/argparse 和提交工具链，需要调用方控制格式字符串才能触发公告所述问题。
 
-官方公告和 npm 可用版本均已核对；没有用空版本号、私有补丁包或忽略列表冒充修复。`bun run security:audit` 仍会返回非零，现有 CI 会在此步骤失败；本地功能、类型、构建验证通过与安全审计通过是不同结论。上游发布修复后需要更新锁文件并重新验证。
+该次核查已核对官方公告和 npm 可用版本，依赖审计仍返回非零。当前审计入口为 `bun run security:audit`，CI 同样执行此命令。上游发布修复后需要更新锁文件并重新验证。
 
 同步后还核对了 [GitHub 工作流记录](https://github.com/ChenyCHENYU/Robot_Admin/actions/runs/37464002903)：CI 与 Release Please 的 job 未启动，annotation 明确为账号因 billing issue 被锁定，不能将该结果写成远端构建或测试已通过。代码分支推送和 npm 发布不受此次工作流启动限制；账号恢复后仍需重新运行 CI，并处理上述安全审计结果。
 

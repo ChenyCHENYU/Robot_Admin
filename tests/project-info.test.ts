@@ -20,6 +20,7 @@ test('关于页跟随当前项目与安装版本，并正确区分直接生产�
   )
   const info = readProjectInfo(root)
   expect(info.version).toBe(manifest.version)
+  expect(info.packageManager).toBe(manifest.packageManager)
   expect(info.dependencies.map(item => item.name).sort()).toEqual(
     Object.keys(manifest.dependencies).sort()
   )

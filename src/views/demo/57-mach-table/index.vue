@@ -144,7 +144,7 @@
         v-else
         class="mach-grid-shell"
       >
-        <MachTable
+        <OrderMachTable
           v-bind="tableProps"
           :key="isReorderScenario ? 'reorder' : 'orders'"
           :ref="table.ref"
@@ -370,6 +370,7 @@
 
   defineOptions({ name: 'MachTableDemo' })
 
+  const OrderMachTable = MachTable<OrderRow>
   const ImportValidation = defineAsyncComponent(
     () => import('./components/ImportValidation/index.vue')
   )

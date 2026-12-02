@@ -27,7 +27,8 @@ on:
       - 'e2e/d_login.ts'
       - 'e2e/d_documentIdentity.ts'
       - 'e2e/runtime-browser-setup.ts'
-      - 'playwright.table.config.ts'
+      - 'e2e/config/playwright.table.config.ts'
+      - 'e2e/config/paths.ts'
       - 'vite.config.ts'
       - 'envs/.env.production'
       - 'tsconfig/tsconfig.table.json'
@@ -53,9 +54,9 @@ jobs:
           node-version: 22.18.0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - run: bun ci
-      - run: bun run type-build:tables
+      - run: bunx --no-install tsc --noEmit -p tsconfig/tsconfig.table.json
       - run: bun run build
       - run: bunx playwright install --with-deps chromium firefox webkit
       - run: bun run test:e2e:tables

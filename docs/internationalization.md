@@ -21,7 +21,7 @@
 
 配套的 `auto-i18n-plugin-core@1.1.16` 补丁移除深度扫描和 JSX 的调试输出，修复多行文案中的代码块、反斜杠和字面插值转义，并保留中文回退文案的原始引号。普通开发不会整理、生成或覆盖词典，也不启动自动翻译定时器或输出翻译进度。缺少词典或网络加载失败时回退中文，单个语言最多提示一次；修复资源后可重试。切换语言仍会刷新页面以更新静态文案，尚未保存的页面输入会随刷新丢失。
 
-新增或修改菜单后，运行 `bun run gen:route-i18n` 更新扫描入口。需要生成新翻译时，在未跟踪的 `envs/.env.local` 中配置 `YOUDAO_APP_ID`、`YOUDAO_APP_KEY`，然后运行：
+新增或修改菜单后，运行 `bun scripts/generate-route-translations.ts` 更新扫描入口。需要生成新翻译时，在未跟踪的 `envs/.env.local` 中配置 `YOUDAO_APP_ID`、`YOUDAO_APP_KEY`，然后运行：
 
 ```bash
 bun run i18n:generate

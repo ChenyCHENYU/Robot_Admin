@@ -2,5 +2,9 @@
   "extends": "./tsconfig.app.json",
   "include": ["../tests/components/**/*.ts", "../src/types/**/*.d.ts"],
   "exclude": [],
-  "compilerOptions": { "incremental": false, "types": ["node", "vite/client"] }
+  "compilerOptions": {
+    "incremental": true,
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.components.tsbuildinfo",
+    "types": ["node", "vite/client"]
+  }
 }

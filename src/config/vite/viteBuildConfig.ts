@@ -1,7 +1,6 @@
 import type { BuildOptions } from 'vite'
 
 const buildConfig: BuildOptions = {
-  // 减少构建时的无意义警告和耗时统计
   chunkSizeWarningLimit: 800,
   reportCompressedSize: false,
 
@@ -54,11 +53,28 @@ const buildConfig: BuildOptions = {
             name: 'calendar-vendor',
             test: /[\\/]node_modules[\\/]@fullcalendar[\\/]/,
           },
-          // Spline 仅在登录背景组件内动态导入，交由 Rolldown 按路由分包，
-          // 避免固定 vendor 组被提升为入口 preload。
-          // 流程图/图编辑器
-          // 可视化库
-          { name: 'viz-vendor', test: /[\\/]node_modules[\\/]@visactor[\\/]/ },
+          // VisActor 的依赖层优先捕获其工具模块，避免表格块反向持有渲染器初始化所需的代码。
+          {
+            name: 'visactor-render-core',
+            test: /[\\/]node_modules[\\/]@visactor[\\/]vrender-core[\\/]/,
+            priority: 30,
+          },
+          {
+            name: 'visactor-render-components',
+            test: /[\\/]node_modules[\\/]@visactor[\\/]vrender(?:-kits|-animate|-components)?[\\/]/,
+            priority: 20,
+          },
+          {
+            name: 'visactor-table-scene',
+            test: /[\\/]node_modules[\\/]@visactor[\\/]vtable[\\/]es[\\/]scenegraph[\\/]/,
+            // 场景图和它依赖的表格基础模块一起拆出，避免两个表格块相互初始化。
+            priority: 10,
+          },
+          {
+            name: 'visactor-table',
+            test: /[\\/]node_modules[\\/]@visactor[\\/]vtable[\\/]/,
+            includeDependenciesRecursively: false,
+          },
         ],
       },
 

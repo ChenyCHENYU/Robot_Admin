@@ -1,3 +1,15 @@
 {
-  "extends": "./tsconfig/tsconfig.app.json"
+  "extends": "./tsconfig/tsconfig.app.json",
+  "compilerOptions": {
+    "tsBuildInfoFile": "./node_modules/.tmp/tsconfig.root.tsbuildinfo"
+  },
+  "files": [],
+  "include": [],
+  "references": [
+    { "path": "./tsconfig/tsconfig.app.json" },
+    { "path": "./tsconfig/tsconfig.node.json" },
+    { "path": "./tsconfig/tsconfig.components.json" },
+    { "path": "./tsconfig/tsconfig.table.json" },
+    { "path": "./tsconfig/tsconfig.runtime.json" }
+  ]
 }

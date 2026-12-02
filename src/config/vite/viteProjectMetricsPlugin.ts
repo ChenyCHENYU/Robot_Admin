@@ -9,7 +9,7 @@ import { readFileSync, readdirSync, statSync, writeFileSync } from 'node:fs'
 import { join, resolve } from 'node:path'
 import { gzipSync } from 'node:zlib'
 import type { Plugin } from 'vite'
-import type { ProjectMetrics } from '../../types/observability'
+import type { ProjectMetrics } from '../../types/observability.ts'
 import {
   parseIndexAssets,
   DEFAULT_BUNDLE_BUDGETS,

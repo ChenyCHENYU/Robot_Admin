@@ -1,18 +1,19 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-06
- * @FilePath: \Robot_Admin\playwright.render.config.ts
+ * @FilePath: \Robot_Admin\e2e\config\playwright.render.config.ts
  * @Description: Chrome 与 Chromium 的真实像素绘制回归，复用已运行的服务
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { defineConfig } from '@playwright/test'
+import { browserPaths, projectRoot } from './paths'
 
 const baseURL =
   process.env.RENDER_BASE_URL ||
   (process.env.CI ? 'http://127.0.0.1:4173' : 'http://127.0.0.1:1988')
 
 export default defineConfig({
-  testDir: './e2e',
+  ...browserPaths,
   testMatch: '**/render-integrity.pw.ts',
   workers: 1,
   reporter: 'list',
@@ -40,6 +41,7 @@ export default defineConfig({
   // CI 复用已构建的生产产物；本机检查继续使用用户已启动的服务。
   webServer: process.env.CI
     ? {
+        cwd: projectRoot,
         command:
           'vite preview --configLoader native --host 127.0.0.1 --port 4173 --strictPort',
         url: baseURL,

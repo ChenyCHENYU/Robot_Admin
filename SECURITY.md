@@ -17,11 +17,11 @@
 ```bash
 bun install --frozen-lockfile
 bun run security:audit
-bun run security:audit:raw
+bun audit --json
 bun audit --production --json
 ```
 
-`security:audit:raw` 保留原始 JSON 与退出码。`security:audit` 执行真实审计，遇到网络错误、非 JSON、未知公告、补丁丢失或行为回归失败立即失败；它没有按风险等级忽略全部开发依赖。
+`bun audit --json` 保留原始 JSON 与退出码。`bun run security:audit` 执行真实审计，遇到网络错误、非 JSON、未知公告、补丁丢失或行为回归失败立即失败；它没有按风险等级忽略全部开发依赖。
 
 ## braces 的一条精确临时缓解
 

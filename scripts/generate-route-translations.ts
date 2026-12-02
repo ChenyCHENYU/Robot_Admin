@@ -44,7 +44,7 @@ const header = [
   ' * @Author: ChenYu ycyplus@gmail.com',
   ' * @Date: 2026-10-05',
   ' * @FilePath: \\Robot_Admin\\src\\utils\\plugins\\i18n-route.ts',
-  ' * @Description: 菜单标题扫描入口，由 bun run gen:route-i18n 生成',
+  ' * @Description: 菜单标题扫描入口，由 bun scripts/generate-route-translations.ts 生成',
   ' * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.',
   ' */',
 ].join('\n')
