@@ -47,6 +47,8 @@ Vite 和 `bun run typecheck:local` 共用联调仓库目录。默认使用同级
 
 联调通过 Vite alias 读取源码并使用隔离缓存。`bun run typecheck:local` 优先读取选定仓库构建的公开声明，缺少对应声明时回退到已安装的包。公开 API 变化后，在对应仓库重新构建声明。正式构建使用已安装的包。
 
+`dev:table` 从同一 MachTable 仓库加载表格、顺序调整、导入、业务格式化入口与样式。体验正式版时，先用 `bun install --frozen-lockfile` 安装锁定依赖，再运行 `bun run dev`。依赖更新后重启开发服务以刷新 Vite 的依赖预构建。
+
 ## 验证与提交
 
 ```bash
