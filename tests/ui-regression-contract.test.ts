@@ -234,7 +234,6 @@ describe('UI regression contracts', () => {
     expect(viteConfig).toContain('assertPublishableDependencies')
     expect(viteConfig).toContain('生产构建禁止启用本地包 alias')
     expect(viteConfig).toContain('noDiscovery: true')
-    expect(viteConfig).toContain("'nprogress'")
     expect(viteConfig).toContain("'highlight.js/lib/core'")
     expect(viteConfig).toContain("'highlight.js/lib/languages/python'")
     expect(viteConfig).toContain("'jszip'")

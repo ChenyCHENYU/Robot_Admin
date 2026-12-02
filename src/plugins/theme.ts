@@ -84,12 +84,6 @@ export function setupThemeSystem(app: App): void {
   themeStore.init()
   const restoreAppTheme = bindAppThemeVariables(themeStore)
 
-  // 首屏脚本写入的临时背景色到此已由正式主题 CSS 接管。
-  if (typeof document !== 'undefined') {
-    document.documentElement.style.removeProperty('background')
-    document.documentElement.style.removeProperty('background-color')
-  }
-
   app.onUnmount(() => {
     restoreAppTheme()
     themeStore.destroy()
