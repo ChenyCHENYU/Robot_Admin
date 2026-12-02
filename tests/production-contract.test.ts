@@ -110,6 +110,9 @@ describe('production contracts', () => {
       )
     ).toEqual(['typecheck:watch', 'typecheck:local'])
     expect(packageJson.scripts.deploy).toBe('bun run scripts/release-sync.ts')
+    expect(packageJson.scripts['sync-deploy-branch']).toBe(
+      'bun run scripts/release-version-sync.ts'
+    )
     expect(packageJson.scripts['release:preflight']).toBe(
       'bun run scripts/release-preflight.ts'
     )

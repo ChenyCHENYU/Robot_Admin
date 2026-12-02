@@ -139,13 +139,13 @@ useMessage, useDialog, useNotification, useLoadingBar
 **文件头注释（必须存在）：**
 
 ```typescript
-/*
+/**
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: YYYY-MM-DD
+ * @Date: YYYY-MM-DD HH:mm:ss
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: YYYY-MM-DD
- * @FilePath: \Robot_Admin\src\xxx\xxx.ts
- * @Description: 文件描述
+ * @LastEditTime: YYYY-MM-DD HH:mm:ss
+ * @FilePath: \Robot_Admin\src\views\demo\03-progress\data.ts
+ * @Description: 进度条组件演示数据配置
  * Copyright (c) YYYY by CHENY, All Rights Reserved 😎.
  */
 ```
@@ -220,12 +220,12 @@ useMessage, useDialog, useNotification, useLoadingBar
 ```markdown
 ## 审计报告：{{文件路径}}
 
-| #   | 维度 | 级别     | 问题描述                 | 建议修正                        |
-| --- | ---- | -------- | ------------------------ | ------------------------------- |
-| 1   | 命名 | 🔴 Error | Store 命名缺少 s\_ 前缀  | `useUserStore` → `s_userStore`  |
-| 2   | 注释 | 🟡 Warn  | 缺少文件头注释           | 添加 @Author/@Date/@Description |
-| 3   | 导入 | 🟡 Warn  | 手动导入了 ref           | 删除 import，已自动导入         |
-| 4   | 样式 | 🔵 Info  | 可使用 UnoCSS 原子类替代 | `p-4` 替代 `padding: 16px`      |
+| #   | 维度 | 级别     | 问题描述                 | 建议修正                       |
+| --- | ---- | -------- | ------------------------ | ------------------------------ |
+| 1   | 命名 | 🔴 Error | Store 命名缺少 s\_ 前缀  | `useUserStore` → `s_userStore` |
+| 2   | 注释 | 🟡 Warn  | 缺少文件头注释           | 按文件头模板补齐字段和时间格式 |
+| 3   | 导入 | 🟡 Warn  | 手动导入了 ref           | 删除 import，已自动导入        |
+| 4   | 样式 | 🔵 Info  | 可使用 UnoCSS 原子类替代 | `p-4` 替代 `padding: 16px`     |
 
 ### 等级说明
 

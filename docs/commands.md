@@ -48,7 +48,8 @@
 
 - `bun run security:audit`　审计依赖公告并校验项目的补丁与例外规则。
 - `bun run i18n:generate`　生成路由词条并联网更新翻译，需要配置有道 API 凭据。
-- `bun run deploy`　用 `bun run deploy <个人分支>` 执行只读预检。加 `--sync` 后依次合入并推送 `dev`、`main`，成功后交互确认是否清理功能分支，默认保留。`bun run deploy --help` 可查看用法。
+- `bun run deploy`　交互识别当前个人分支，确认后依次同步 `dev`、`main`。显式指定分支可执行只读预检，再加 `--sync` 可直接同步。成功后交互确认是否清理功能分支，默认保留。`bun run deploy --help` 可查看用法。
+- `bun run sync-deploy-branch`　Release Please 更新版本后，把 `origin/main` 的发布记录合回 `dev`。加 `--check` 可拉取并预览待同步内容。
 - `bun run release:preflight`　执行只读预检，需要指定个人分支。
 - `bun run prepare`　安装 Husky Git hooks，安装依赖时通常自动执行。
 - `bun run commit`　交互式生成符合项目规范的 Git 提交。
