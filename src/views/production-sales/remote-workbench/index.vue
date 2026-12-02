@@ -112,9 +112,9 @@
       <C_SplitPane
         class="remote-main-split"
         :direction="view.layout.stacked ? 'vertical' : 'horizontal'"
-        :default-size="40"
+        :default-size="36"
         :min-first-size="view.layout.stacked ? 240 : 360"
-        :min-second-size="view.layout.stacked ? 500 : 520"
+        :min-second-size="view.layout.stacked ? 550 : 520"
         :gutter-size="10"
         aria-label="订单列表与单据协同分栏"
       >
@@ -153,7 +153,7 @@
           <C_SplitPane
             class="remote-detail-stack"
             direction="vertical"
-            :default-size="36"
+            :default-size="45"
             :min-first-size="220"
             :min-second-size="260"
             :gutter-size="10"

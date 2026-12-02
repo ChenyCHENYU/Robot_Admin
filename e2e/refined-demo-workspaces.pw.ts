@@ -230,6 +230,21 @@ test('看板任务可创建、键盘调整本列顺序，并通过菜单跨列�
   await expect(page.locator('.kanban-column').nth(1)).toContainText(
     '浏览器验收任务'
   )
+
+  await page.getByText('更多排序场景', { exact: true }).click()
+  const techRows = page.locator('.tech-list .c-draggable-item')
+  const vueLink = page.getByRole('link', { name: 'Vue 3', exact: true })
+  await expect(vueLink).toHaveAttribute('href', 'https://vuejs.org/')
+  await vueLink.focus()
+  await vueLink.press('Alt+ArrowDown')
+  await expect(techRows.first()).toContainText('Vue 3')
+  await expect(vueLink).toBeFocused()
+
+  const vueRow = techRows.filter({ has: vueLink })
+  await vueRow.focus()
+  await vueRow.press('Alt+ArrowDown')
+  await expect(techRows.nth(1)).toContainText('Vue 3')
+  await expect(vueRow).toBeFocused()
 })
 test('代码分区可编辑、切换文件保留草稿，下载与当前文本一致', async ({
   page,
