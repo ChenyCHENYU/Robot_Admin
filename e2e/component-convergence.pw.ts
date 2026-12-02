@@ -230,6 +230,14 @@ test.describe('分割面板与三表工作台', () => {
       clientX: 600,
       clientY: 400,
     })
+    await outer.dispatchEvent('pointermove', {
+      pointerType: 'touch',
+      pointerId: 19,
+      isPrimary: true,
+      buttons: 1,
+      clientX: 614,
+      clientY: 400,
+    })
     await expect(workbench.locator(':scope > .c-split-pane')).toHaveClass(
       /c-split-pane--dragging/
     )
