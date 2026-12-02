@@ -46,7 +46,7 @@
     "verify": "bun run --sequential lint check:styles typecheck test test:components build build:application && bun run check:bundle demo application",
     "security:audit": "bun run scripts/check-dependency-security.js",
     "i18n:generate": "bun run scripts/generate-route-translations.ts && VITE_I18N_ENABLED=true vite build --configLoader native --mode development --outDir node_modules/.cache/i18n-scan",
-    "deploy": "bun run release:preflight",
+    "deploy": "bun run scripts/release-sync.ts",
     "release:preflight": "bun run scripts/release-preflight.ts",
     "prepare": "husky",
     "commit": "git-cz",

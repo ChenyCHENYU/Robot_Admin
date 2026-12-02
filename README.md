@@ -326,16 +326,16 @@ Robot_Admin/
 
 ### 常用命令
 
-| 目标                    | 命令                                              |
-| ----------------------- | ------------------------------------------------- |
-| 启动开发服务            | `bun run dev`                                     |
-| 类型检查                | `bun run typecheck`                               |
-| 代码检查 / 自动修复     | `bun run lint` / `bun run lint:fix`               |
-| 单元测试 / 完整校验     | `bun run test` / `bun run verify`                 |
-| 生产演示 / 业务预发构建 | `bun run build` / `bun run build:application`     |
-| 预览已有演示产物        | `bun run preview`                                 |
-| 规范化提交              | `bun run commit`                                  |
-| dev / main 发布预检     | `bun run deploy <个人分支>`，核对工作区和远端引用 |
+| 目标                    | 命令                                                         |
+| ----------------------- | ------------------------------------------------------------ |
+| 启动开发服务            | `bun run dev`                                                |
+| 类型检查                | `bun run typecheck`                                          |
+| 代码检查 / 自动修复     | `bun run lint` / `bun run lint:fix`                          |
+| 单元测试 / 完整校验     | `bun run test` / `bun run verify`                            |
+| 生产演示 / 业务预发构建 | `bun run build` / `bun run build:application`                |
+| 预览已有演示产物        | `bun run preview`                                            |
+| 规范化提交              | `bun run commit`                                             |
+| dev / main 分支同步     | `bun run deploy <个人分支>` 预检，加 `--sync` 后依次合并推送 |
 
 生态包源码联调、独立缓存、端口排查与更多命令见 [开发环境](./docs/development.md)。应用版本与正式日志由 Release Please 管理，历史变更集中在 [CHANGELOG.md](./CHANGELOG.md)。
 

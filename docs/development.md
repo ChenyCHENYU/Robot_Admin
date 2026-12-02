@@ -84,14 +84,16 @@ Playwright 配置集中在 [`e2e/config/`](../e2e/config/)。`bun run test:e2e` 
 
 ## 发布预检与分支同步
 
-在明确授权的个人分支上运行 `bun run verify`。提交后执行 `bun run deploy <个人分支>`，检查工作区、其他 worktree、个人分支上游，以及 `origin` 上个人分支、`dev` 和 `main` 的最新提交。`deploy` 执行的只读预检也可通过 `bun run release:preflight <个人分支>` 调用。
+在明确授权的个人分支上运行 `bun run verify`，完成提交后即可使用以下命令。
 
-确认本次同步范围后，按个人分支 → `dev` → `main` 手动同步。
+```bash
+bun run deploy <个人分支>          # 只读预检
+bun run deploy <个人分支> --sync   # 同步到 origin/dev 和 origin/main
+```
 
-1. 检查仓库根、`git status --short --branch`、`git branch --show-current`、`git worktree list --porcelain` 与本次相关引用。推送已验证的个人分支，核对远端 SHA，再运行预检确认个人分支已同步。
-2. 合入 `dev` 前执行 `git fetch origin --prune`。以最新 `origin/dev` 为基线，用 `git merge --no-ff` 合并已推送的个人分支，标题为 `Merge branch '<个人分支>' into 'dev'`。遇到冲突逐项核对。推送前再次拉取并确认目标分支未前进，用 `git log -1 --format=%P` 确认两个父提交依次为本次最新目标和已推送的源分支头。
-3. 合入 `main` 前重新拉取，以最新 `origin/main` 为基线，用同样的方式合并已推送的 `dev`，标题为 `Merge branch 'dev' into 'main'`。只有远端基线已核实且两个父提交核对通过才推送目标分支。
-4. 推送完成后核对远端 SHA，用 `git merge-base --is-ancestor` 确认个人分支进入 `dev`，`dev` 进入 `main`，最后返回个人分支并检查工作区。
+同步要求个人工作区干净，并检查本地 `dev`、`main` 的使用状态。脚本先推送个人分支，再在临时工作区以最新远端提交为基线依次执行两次 `git merge --no-ff`。推送前重新拉取并核对两个父提交，完成后核实远端 SHA 和祖先关系，再快进本地共享分支。
+
+网络失败、远端变化或合并冲突会停止后续步骤。确认原因后可重跑同一条命令，已进入目标的提交会跳过该次合并。成功后，交互终端会分别确认是否删除本地和远端功能分支。默认保留功能分支；确认删除本地分支时会切到 `dev`。远端清理会校验个人分支的最后一个提交。
 
 ## 常见排查
 

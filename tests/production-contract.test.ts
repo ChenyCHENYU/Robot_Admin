@@ -109,7 +109,10 @@ describe('production contracts', () => {
         name.startsWith('typecheck:')
       )
     ).toEqual(['typecheck:watch', 'typecheck:local'])
-    expect(packageJson.scripts.deploy).toBe('bun run release:preflight')
+    expect(packageJson.scripts.deploy).toBe('bun run scripts/release-sync.ts')
+    expect(packageJson.scripts['release:preflight']).toBe(
+      'bun run scripts/release-preflight.ts'
+    )
     expect(packageJson.scripts['test:e2e']).toBe('playwright test')
     const ci = await Bun.file(
       new URL('../.github/workflows/ci.yml', import.meta.url)
