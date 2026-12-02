@@ -81,7 +81,8 @@ test('固定列只扣一次，宽屏填满、短内容列受限，窄屏保留�
     page.locator('.mach-cell[data-col-id="amount"]').first()
   ).toHaveCSS('justify-content', 'center')
   await expectFilled(page)
-  const indexWidth = (await layout(page)).widths.idx!
+  const initial = (await layout(page)).widths
+  const indexWidth = initial.idx!
   expect(indexWidth).toBeGreaterThanOrEqual(52)
   expect(indexWidth).toBeLessThanOrEqual(60)
   // 连续缩放验证同一表格实例，等待前一次布局完成。
@@ -95,6 +96,23 @@ test('固定列只扣一次，宽屏填满、短内容列受限，窄屏保留�
     expect(state.widths.op).toBe(126)
     expect(state.widths.quantity).toBeLessThanOrEqual(128.1)
     expect(state.widths.status).toBeLessThanOrEqual(160.1)
+    if (width === 3440) {
+      // 可伸展的业务列按内容基准分余量，金额和日期也能增长。
+      for (const id of [
+        'customer',
+        'product',
+        'amount',
+        'progress',
+        'updatedAt',
+      ]) {
+        expect(state.widths[id]).toBeGreaterThan(initial[id]! + 50)
+      }
+      const amountScale = state.widths.amount! / initial.amount!
+      expect(state.widths.product! / initial.product!).toBeCloseTo(
+        amountScale,
+        1
+      )
+    }
   }, Promise.resolve())
   await page.setViewportSize({ width: 1200, height: 900 })
   await expect
@@ -104,6 +122,53 @@ test('固定列只扣一次，宽屏填满、短内容列受限，窄屏保留�
   expect(narrow.widths.customer).toBeGreaterThanOrEqual(140)
   expect(narrow.widths.product).toBeGreaterThanOrEqual(165)
   expect(narrow.widths.amount).toBeGreaterThanOrEqual(138)
+
+  const viewport = page.locator('.mach-body-viewport--scroll')
+  await viewport.hover()
+  await page.mouse.wheel(narrow.scrollWidth, 0)
+  await expect
+    .poll(() => viewport.evaluate(el => el.scrollLeft))
+    .toBeGreaterThan(0)
+  await page.mouse.wheel(narrow.scrollWidth, 0)
+  await expect
+    .poll(() =>
+      viewport.evaluate(el => el.scrollWidth - el.clientWidth - el.scrollLeft)
+    )
+    .toBeLessThan(2)
+  await expect(header(page, 'updatedAt')).toBeInViewport({ ratio: 0.95 })
+  await expect(header(page, 'op')).toBeInViewport({ ratio: 0.95 })
+})
+
+test('功能配置可切换自然列宽与比例铺满，再恢复默认内容自适应', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2560, height: 1080 })
+  await expectFilled(page)
+  await page.getByRole('button', { name: '功能配置', exact: true }).click()
+  const drawer = page.locator('.mach-feature-drawer')
+  const picker = drawer
+    .locator('.n-form-item')
+    .filter({ hasText: '列宽布局' })
+    .locator('.n-select')
+  await expect(picker).toContainText('按内容自适应（默认）')
+
+  await picker.click()
+  await page.getByText('保留自然宽度', { exact: true }).click()
+  await expect
+    .poll(async () => {
+      const state = await layout(page)
+      return state.available - state.filled
+    })
+    .toBeGreaterThan(100)
+
+  await picker.click()
+  await page.getByText('按比例铺满', { exact: true }).click()
+  await expectFilled(page)
+  await drawer
+    .getByRole('button', { name: '恢复推荐配置', exact: true })
+    .click()
+  await expect(picker).toContainText('按内容自适应（默认）')
+  await expectFilled(page)
 })
 
 test('自适应和容器缩放填满，手动拖拽只改变当前列并保留偏好', async ({
