@@ -119,12 +119,16 @@ MCP Server 路径：`mcp/server.ts`，配置见 `.vscode/mcp.json`
 
 ## 文件头注释（所有文件必须包含）
 
+`@Date` 和 `@LastEditTime` 统一使用 `YYYY-MM-DD HH:mm:ss`。
+
 ```typescript
-/*
+/**
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-xx-xx
- * @FilePath: \Robot_Admin\src\xxx\xxx.ts
- * @Description: 文件描述
+ * @Date: 2026-03-08 22:00:00
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-03-08 22:00:00
+ * @FilePath: \Robot_Admin\src\views\demo\03-progress\data.ts
+ * @Description: 进度条组件演示数据配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 ```

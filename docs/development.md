@@ -87,13 +87,20 @@ Playwright 配置集中在 [`e2e/config/`](../e2e/config/)。`bun run test:e2e` 
 在明确授权的个人分支上运行 `bun run verify`，完成提交后即可使用以下命令。
 
 ```bash
+bun run deploy                    # 识别当前个人分支，确认后同步
 bun run deploy <个人分支>          # 只读预检
 bun run deploy <个人分支> --sync   # 同步到 origin/dev 和 origin/main
 ```
 
-同步要求个人工作区干净，并检查本地 `dev`、`main` 的使用状态。脚本先推送个人分支，再在临时工作区以最新远端提交为基线依次执行两次 `git merge --no-ff`。推送前重新拉取并核对两个父提交，完成后核实远端 SHA 和祖先关系，再快进本地共享分支。
+直接运行 `bun run deploy` 时，终端会展示当前分支和同步路径，回车默认取消。`dev`、`main`、`sit` 和游离 HEAD 无法作为发布源。CI 和其他非交互环境需要显式指定个人分支，执行同步时加 `--sync`。
+
+同步要求个人工作区干净，并检查本地 `dev`、`main` 的使用状态。个人分支已推送时直接进入合并阶段。脚本在临时工作区以最新远端提交为基线依次执行两次 `git merge --no-ff`。推送前重新拉取并核对两个父提交，完成后核实远端 SHA 和祖先关系，再快进本地共享分支。
 
 网络失败、远端变化或合并冲突会停止后续步骤。确认原因后可重跑同一条命令，已进入目标的提交会跳过该次合并。成功后，交互终端会分别确认是否删除本地和远端功能分支。默认保留功能分支；确认删除本地分支时会切到 `dev`。远端清理会校验个人分支的最后一个提交。
+
+### 发布后的版本回同步
+
+Release Please 的版本 PR 合入 `main` 后，在干净的工作区运行 `bun run sync-deploy-branch`。命令核对 `package.json` 的版本号、Release Please 清单和 `CHANGELOG.md`，再将这批发布记录合入并推送 `dev`。发现业务文件、依赖或脚本改动，或者合并冲突时，会在推送前停止。使用 `bun run sync-deploy-branch --check` 可拉取远端引用并预览，已有版本可重复运行。
 
 ## 常见排查
 

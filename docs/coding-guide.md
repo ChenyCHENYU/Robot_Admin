@@ -275,14 +275,16 @@ Robot_Admin/
 
 ### 文件头注释模板
 
+`@Date` 和 `@LastEditTime` 统一使用 `YYYY-MM-DD HH:mm:ss`。
+
 ```typescript
-/*
+/**
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-03-06
+ * @Date: 2026-03-08 22:00:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-03-06
- * @FilePath: \Robot_Admin\src\xxx\xxx.ts
- * @Description: 文件描述
+ * @LastEditTime: 2026-03-08 22:00:00
+ * @FilePath: \Robot_Admin\src\views\demo\03-progress\data.ts
+ * @Description: 进度条组件演示数据配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 ```
@@ -604,9 +606,12 @@ views/demo/XX-feature-name/
 ```vue
 <!--
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-03-06
- * @Description: XXX 组件 - 演示页面
- * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ * @Date: 2025-05-28 11:26:23
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-03-08 22:00:00
+ * @FilePath: \Robot_Admin\src\views\demo\03-progress\index.vue
+ * @Description: 进度条组件演示页面
+ * Copyright (c) 2025 by CHENY, All Rights Reserved 😎.
 -->
 
 <template>
