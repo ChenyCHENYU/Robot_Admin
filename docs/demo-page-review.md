@@ -91,7 +91,7 @@
 
 ### 当时的验证入口
 
-`bun run verify` 检查静态规则、类型、单元测试、构建和包体预算；`bun run test:e2e` 检查正式构建中的关键演示路由和原有认证/地图流程。`bun run test:e2e:local-components` 使用同级组件源码，复用浏览器回归并增加城市键盘选择、代码全屏退出交互测试；该模式只供集成验证，正式构建仍禁止本地包 alias。Excel 空行、表格复制和所有演示页命名分别有独立回归测试。
+`bun run verify` 检查静态规则、类型、单元测试、构建和包体预算；`bun run test:e2e` 检查正式构建中的关键演示路由和原有认证/地图流程。`bunx --no-install playwright test --config e2e/config/playwright.local-components.config.ts` 使用同级组件源码，复用浏览器回归并增加城市键盘选择、代码全屏退出交互测试；该模式只供集成验证，正式构建仍禁止本地包 alias。Excel 空行、表格复制和所有演示页命名分别有独立回归测试。
 
 <a id="review-015-20261018"></a>
 

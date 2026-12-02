@@ -7,7 +7,7 @@
  */
 
 import { statSync, readFileSync, readdirSync } from 'node:fs'
-import { join } from 'node:path'
+import { join, relative, sep } from 'node:path'
 
 const KIB = 1024
 
@@ -83,9 +83,16 @@ export const collectBundleMetrics = (distDir: string): BundleMetrics => {
   const preloadBytes = sumAssetBytes(distDir, assets.modulePreloads)
   const stylesheetBytes = sumAssetBytes(distDir, assets.stylesheets)
   const jsDir = join(distDir, 'js')
-  const chunks = readdirSync(jsDir)
-    .filter(file => file.endsWith('.js'))
-    .map(file => ({ file, bytes: statSync(join(jsDir, file)).size }))
+  // Spline 的原生模块也随产物受异步脚本预算约束。
+  const chunks = readdirSync(jsDir, { recursive: true, withFileTypes: true })
+    .filter(entry => entry.isFile() && entry.name.endsWith('.js'))
+    .map(entry => {
+      const path = join(entry.parentPath, entry.name)
+      return {
+        file: relative(jsDir, path).split(sep).join('/'),
+        bytes: statSync(path).size,
+      }
+    })
     .sort((left, right) => right.bytes - left.bytes)
   const largest = chunks[0] ?? { file: '', bytes: 0 }
 
@@ -142,7 +149,9 @@ function isBundleTarget(value: string): value is BundleTarget {
 function checkBundles(args: string[]): void {
   const targets = args.length ? args : ['demo']
   if (!targets.every(isBundleTarget)) {
-    console.error('用法：bun run check:bundle [demo] [application]')
+    console.error(
+      '用法：bun scripts/check-bundle-budget.ts [demo] [application]'
+    )
     process.exitCode = 1
     return
   }

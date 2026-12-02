@@ -1,12 +1,13 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-02-15
- * @Description: 本地包调试配置 - 管理 dev:local 模式下的包别名
+ * @Description: 本地包调试配置，按仓库范围管理包别名
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Alias } from 'vite'
+import { machTableRoot, naiveUiComponentsRoot } from './localPackageRoots.ts'
 
 /**
  * 本地包配置
@@ -26,7 +27,7 @@ interface LocalPackageConfig {
  * @description
  * 不在 monorepo packages 目录下、但需要本地调试的独立包。
  * key = npm 包名中的短名（如 `naive-ui-components`）
- * value = 相对于项目根目录的本地仓库路径
+ * value = 本地源码仓库目录
  *
  * **为什么不用 bun link？**
  * `bun link` 让 Vite 加载预构建 dist JS，Vite 7 的 dev transform
@@ -36,11 +37,11 @@ interface LocalPackageConfig {
  * **启用方式：**
  * ```bash
  * bun run dev:components   # 仅启用独立组件包调试
- * bun run dev:local        # 启用所有本地包（monorepo + 独立包）
+ * bun run dev:local          # 启用所有本地包（monorepo + 独立包）
  * ```
  */
 const STANDALONE_LOCAL_PACKAGES: Record<string, string> = {
-  'naive-ui-components': '../naive-ui-components',
+  'naive-ui-components': naiveUiComponentsRoot,
 }
 
 /** 组件源码自身已携带样式；这些入口只补充无法写入 scoped SFC 的第三方样式。 */
@@ -57,11 +58,8 @@ const COMPONENT_VENDOR_STYLE_ENTRIES: Record<string, string> = {
   'C_VideoPlayer/style.css': 'xgplayer/dist/index.min.css',
 }
 
-/** MachTable 独立仓库联调；可单独启用，也会纳入 `dev:local` 全量联调。 */
-const MACH_TABLE_LOCAL = {
-  enabled: process.env.USE_LOCAL_MACH_TABLE === 'true',
-  root: process.env.MACH_TABLE_LOCAL_ROOT || '../MachTable',
-} as const
+/** MachTable 独立仓库联调；可单独启用，也会纳入全生态联调。 */
+const MACH_TABLE_LOCAL_ENABLED = process.env.USE_LOCAL_MACH_TABLE === 'true'
 
 /**
  * 本地包配置
@@ -149,17 +147,17 @@ function collectSourceSubpathAliases(
  * 为被别名的本地包自动解析传递依赖
  *
  * @description
- * 当 dev:local 将包入口别名到源码后，其 dependencies（如 xlsx、jszip）
+ * 当联调命令将包入口别名到源码后，其 dependencies（如 xlsx、jszip）
  * 无法从主项目的 node_modules 解析。此函数读取包的 package.json，
  * 将主项目中不存在的传递依赖，从该包自身的 node_modules 中解析并添加别名。
  * 行为与 npm 安装模式一致——依赖随包自动可用，无需手动安装。
  */
 function collectTransitiveDeps(
-  packagesDir: string,
+  packageRoot: string,
   pkgName: string,
   aliases: Alias[]
 ) {
-  const pkgJsonPath = resolve(packagesDir, pkgName, 'package.json')
+  const pkgJsonPath = resolve(packageRoot, 'package.json')
   if (!existsSync(pkgJsonPath)) return
 
   try {
@@ -175,7 +173,7 @@ function collectTransitiveDeps(
       if (existsSync(mainResolved)) continue
 
       // 从包自身的 node_modules 解析（bun workspace 会在此处创建符号链接）
-      const depInPkg = resolve(packagesDir, pkgName, 'node_modules', dep)
+      const depInPkg = resolve(packageRoot, 'node_modules', dep)
       if (existsSync(depInPkg)) {
         aliases.push({
           find: new RegExp(`^${dep.replace(/[/.]/g, '\\$&')}$`),
@@ -208,25 +206,21 @@ const addMonorepoAliases = (
 
   for (const pkgName of readdirSync(localPath)) {
     if (selectedPackages && !selectedPackages.has(pkgName)) continue
-    const srcPath = resolve(localPath, pkgName, 'src')
+    const packageRoot = resolve(localPath, pkgName)
+    const srcPath = resolve(packageRoot, 'src')
     if (!existsSync(srcPath)) continue
 
     const fullPackageName = `${LOCAL_PACKAGE_CONFIG.namespace}/${pkgName}`
 
     // 子入口先注册，防止 /vue、/axios、/core 等静默回落到 node_modules。
-    collectSourceSubpathAliases(
-      resolve(localPath, pkgName),
-      srcPath,
-      fullPackageName,
-      aliases
-    )
+    collectSourceSubpathAliases(packageRoot, srcPath, fullPackageName, aliases)
 
     aliases.push({
       find: new RegExp(`^${escapeRegExp(fullPackageName)}$`),
       replacement: resolve(srcPath, 'index.ts'),
     })
     packageNames.push(pkgName)
-    collectTransitiveDeps(localPath, pkgName, aliases)
+    collectTransitiveDeps(packageRoot, pkgName, aliases)
   }
 }
 
@@ -234,11 +228,11 @@ const addStandaloneAliases = (
   aliases: Alias[],
   packageNames: string[]
 ): void => {
-  for (const [pkgName, relativePath] of Object.entries(
+  for (const [pkgName, packageRoot] of Object.entries(
     STANDALONE_LOCAL_PACKAGES
   )) {
-    const srcIndex = resolve(process.cwd(), relativePath, 'src', 'index.ts')
-    const srcDir = resolve(process.cwd(), relativePath, 'src')
+    const srcDir = resolve(packageRoot, 'src')
+    const srcIndex = resolve(srcDir, 'index.ts')
     const replacement = existsSync(srcIndex) ? srcIndex : srcDir
 
     if (!existsSync(replacement)) {
@@ -254,8 +248,7 @@ const addStandaloneAliases = (
         COMPONENT_VENDOR_STYLE_ENTRIES
       )) {
         const localVendorStyle = resolve(
-          process.cwd(),
-          relativePath,
+          packageRoot,
           'node_modules',
           dependencyStyle
         )
@@ -294,13 +287,7 @@ const addStandaloneAliases = (
     })
 
     // 全局样式入口在本地模式下仅映射共享变量；组件样式由源码 SFC 自行产出。
-    const localStyleScss = resolve(
-      process.cwd(),
-      relativePath,
-      'src',
-      'styles',
-      'global.scss'
-    )
+    const localStyleScss = resolve(srcDir, 'styles', 'global.scss')
     if (existsSync(localStyleScss)) {
       aliases.push({
         find: new RegExp(`^${escapeRegExp(fullPackageName)}/style\\.css$`),
@@ -309,11 +296,7 @@ const addStandaloneAliases = (
     }
 
     // 本地独立包与 npm 安装保持同一依赖语义；仅为主项目缺失的传递依赖补精确别名。
-    collectTransitiveDeps(
-      resolve(process.cwd(), relativePath, '..'),
-      pkgName,
-      aliases
-    )
+    collectTransitiveDeps(packageRoot, pkgName, aliases)
 
     packageNames.push(`${pkgName}(独立)`)
   }
@@ -323,7 +306,7 @@ const addMachTableAliases = (
   aliases: Alias[],
   packageNames: string[]
 ): void => {
-  const root = resolve(process.cwd(), MACH_TABLE_LOCAL.root)
+  const root = machTableRoot
   const coreSrc = resolve(root, 'packages/core/src')
   const vueSrc = resolve(root, 'packages/vue/src')
   const styles = resolve(root, 'packages/core/styles/mach-table.css')
@@ -376,16 +359,16 @@ const addMachTableAliases = (
   packageNames.push('mach-table(独立)')
 }
 
-/** 返回当前启用的本地联调命令名称。 */
+/** 在 Vite 日志中显示当前启用的源码范围。 */
 function getLocalModeLabel(
   isFullMode: boolean,
   isComponentsOnly: boolean,
   isMachTableMode: boolean
 ): string {
-  if (isFullMode) return 'dev:local'
-  if (isMachTableMode && isComponentsOnly) return 'dev:table'
-  if (isComponentsOnly) return 'dev:components'
-  return 'dev:table'
+  if (isFullMode) return '全生态联调'
+  if (isMachTableMode) return 'MachTable 联调'
+  if (isComponentsOnly) return '组件库联调'
+  return '选定包联调'
 }
 
 /**
@@ -399,7 +382,7 @@ function getLocalModeLabel(
  * | `bun run dev` | npm | npm | npm | 日常开发 |
  * | `bun run dev:components` | npm | 本地源码 | npm | 调试组件库 |
  * | `bun run dev:table` | request-core 本地源码 | 本地源码 | 本地源码 | 联调 MachTable 及其 CRUD 数据源 |
- * | `bun run dev:local` | 本地源码 | 本地源码 | 本地源码 | 全生态联调（推荐） |
+ * | `bun run dev:local` | 本地源码 | 本地源码 | 本地源码 | 全生态联调 |
  *
  * **工作原理：**
  * - 使用正则精确匹配主入口（如 `@robot-admin/layout$`）
@@ -412,7 +395,7 @@ export function getLocalPackagesAlias(): Alias[] {
   const isFullMode = LOCAL_PACKAGE_CONFIG.enabled
   const hasSelectedPackages = SELECTED_LOCAL_PACKAGES.size > 0
   const isComponentsOnly = STANDALONE_MODE
-  const isMachTableMode = MACH_TABLE_LOCAL.enabled
+  const isMachTableMode = MACH_TABLE_LOCAL_ENABLED
   const hasLocalMode = [
     isFullMode,
     hasSelectedPackages,
@@ -463,8 +446,8 @@ export function getLocalPackageInfo() {
     selectiveMode: SELECTED_LOCAL_PACKAGES.size > 0,
     selectedPackages: [...SELECTED_LOCAL_PACKAGES],
     standaloneMode: STANDALONE_MODE,
-    machTableMode: MACH_TABLE_LOCAL.enabled || LOCAL_PACKAGE_CONFIG.enabled,
-    machTableRoot: resolve(process.cwd(), MACH_TABLE_LOCAL.root),
+    machTableMode: MACH_TABLE_LOCAL_ENABLED || LOCAL_PACKAGE_CONFIG.enabled,
+    machTableRoot,
     packagesDir: LOCAL_PACKAGE_CONFIG.packagesDir,
     namespace: LOCAL_PACKAGE_CONFIG.namespace,
     standalonePackages: STANDALONE_LOCAL_PACKAGES,

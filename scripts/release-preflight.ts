@@ -9,8 +9,13 @@
 import { spawnSync } from 'node:child_process'
 
 /** 执行只读 Git 查询，并为连接失败保留简短提示。 */
-function readGit(args: string[], failure: string): string {
+export function readGit(
+  args: string[],
+  failure: string,
+  cwd = process.cwd()
+): string {
   const result = spawnSync('git', ['--no-optional-locks', ...args], {
+    cwd,
     encoding: 'utf8',
     env: { ...process.env, GIT_TERMINAL_PROMPT: '0' },
     timeout: 20_000,
@@ -20,7 +25,11 @@ function readGit(args: string[], failure: string): string {
 }
 
 /** 核对远端共享分支与个人分支之间的关系。 */
-function readOriginHeads(source: string, local: string) {
+export function readOriginHeads(
+  source: string,
+  local: string,
+  cwd = process.cwd()
+) {
   const sourceRef = `refs/heads/${source}`
   const devRef = 'refs/heads/dev'
   const mainRef = 'refs/heads/main'
@@ -35,7 +44,8 @@ function readOriginHeads(source: string, local: string) {
       devRef,
       mainRef,
     ],
-    '无法核实 origin 的发布分支，请检查远端连接和访问权限'
+    '无法核实 origin 的发布分支，请检查远端连接和访问权限',
+    cwd
   )
   const heads = new Map(
     advertised.split('\n').map(line => {
@@ -51,30 +61,25 @@ function readOriginHeads(source: string, local: string) {
   if (remoteSource && remoteSource !== local) {
     readGit(
       ['merge-base', '--is-ancestor', remoteSource, local],
-      `本地分支与 origin/${source} 的关系需核实，请拉取最新远端后重新预检`
+      `本地分支与 origin/${source} 的关系需核实，请拉取最新远端后重新预检`,
+      cwd
     )
   }
   return { dev, main, remoteSource }
 }
 
-/** 验证当前发布源分支并打印各 worktree 和相关引用的快照。 */
-function preflight(args: string[]): void {
-  const [source] = args
-  if (args.length !== 1 || !source || ['dev', 'main', 'sit'].includes(source)) {
-    throw new Error('用法：bun run release:preflight <明确授权的个人分支>')
-  }
-
-  const sourceRef = `refs/heads/${source}`
-  readGit(['check-ref-format', sourceRef], '个人分支名称无效')
-  const root = readGit(['rev-parse', '--show-toplevel'], '找不到 Git 工作区')
-  const branch = readGit(['branch', '--show-current'], '无法确定当前分支')
-  if (branch !== source) {
-    throw new Error(`请在个人分支 ${source} 所在的工作区执行预检`)
-  }
-
+/** 核对待操作工作区，包含 Git 配置可能默认隐藏的未跟踪文件。 */
+export function inspectWorktree(cwd = process.cwd()) {
+  const root = readGit(
+    ['rev-parse', '--show-toplevel'],
+    '找不到 Git 工作区',
+    cwd
+  )
+  const branch = readGit(['branch', '--show-current'], '无法确定当前分支', cwd)
   const status = readGit(
     ['status', '--short', '--branch', '--untracked-files=normal'],
-    '无法检查工作区'
+    '无法检查工作区',
+    cwd
   )
   if (status.includes('\n')) {
     throw new Error(`工作区有未提交的文件\n${status}`)
@@ -82,16 +87,36 @@ function preflight(args: string[]): void {
 
   const worktrees = readGit(
     ['worktree', 'list', '--porcelain'],
-    '无法检查工作区列表'
+    '无法检查工作区列表',
+    cwd
   )
   const local = readGit(
     ['rev-parse', '--verify', 'HEAD^{commit}'],
-    '个人分支没有提交'
+    '当前分支没有提交',
+    cwd
   )
-  const upstream = readGit(
-    ['for-each-ref', '--format=%(upstream:short)', sourceRef],
-    '无法检查个人分支上游'
-  )
+  const upstream = branch
+    ? readGit(
+        ['for-each-ref', '--format=%(upstream:short)', `refs/heads/${branch}`],
+        '无法检查当前分支上游',
+        cwd
+      )
+    : ''
+  return { root, branch, status, worktrees, local, upstream }
+}
+
+/** 验证当前发布源分支并打印各 worktree 和相关引用的快照。 */
+export function preflight(args: string[]) {
+  const [source] = args
+  if (args.length !== 1 || !source || ['dev', 'main', 'sit'].includes(source)) {
+    throw new Error('用法：bun run release:preflight <明确授权的个人分支>')
+  }
+
+  readGit(['check-ref-format', `refs/heads/${source}`], '个人分支名称无效')
+  const { root, branch, status, worktrees, local, upstream } = inspectWorktree()
+  if (branch !== source) {
+    throw new Error(`请在个人分支 ${source} 所在的工作区执行预检`)
+  }
   const { dev, main, remoteSource } = readOriginHeads(source, local)
   console.log(
     [
@@ -108,11 +133,14 @@ function preflight(args: string[]): void {
       `只读预检完成 · ${source} → dev → main · 流程见 docs/development.md`,
     ].join('\n')
   )
+  return { root, source, local }
 }
 
-try {
-  preflight(process.argv.slice(2))
-} catch (error) {
-  console.error(error instanceof Error ? error.message : error)
-  process.exitCode = 1
+if (import.meta.main) {
+  try {
+    preflight(process.argv.slice(2))
+  } catch (error) {
+    console.error(error instanceof Error ? error.message : error)
+    process.exitCode = 1
+  }
 }

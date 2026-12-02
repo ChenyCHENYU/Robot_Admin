@@ -12,6 +12,7 @@ import { resolve } from 'node:path'
 import type { ServerOptions } from 'vite'
 import { DEV_WARMUP_FILES } from '../heavyPages.ts'
 import { getLocalPackageInfo } from './localPackagesAlias.ts'
+import { naiveUiComponentsRoot } from './localPackageRoots.ts'
 
 const localPackageInfo = getLocalPackageInfo()
 const useLocalMonorepoRoots =
@@ -20,10 +21,7 @@ const useLocalMonorepoRoots =
   localPackageInfo.standaloneMode
 const localPackageRoots = [
   ...(useLocalMonorepoRoots
-    ? [
-        resolve(process.cwd(), '../robot-admin-packages'),
-        resolve(process.cwd(), '../naive-ui-components'),
-      ]
+    ? [resolve(process.cwd(), '../robot-admin-packages'), naiveUiComponentsRoot]
     : []),
   ...(localPackageInfo.machTableMode ? [localPackageInfo.machTableRoot] : []),
 ]
@@ -53,7 +51,7 @@ export default function createServerConfig(apiProxyTarget = ''): ServerOptions {
     }
   }
   return {
-    // 默认仅 localhost；dev:ip 一键开放局域网，启动横幅自动显示两个实际地址。
+    // 默认仅监听 localhost；bun run dev --host 可开放局域网访问。
     host: 'localhost',
     port: 1988,
     strictPort: true,

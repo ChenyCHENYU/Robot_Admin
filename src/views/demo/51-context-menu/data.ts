@@ -48,7 +48,7 @@ export const WORKSPACE_FILES: WorkspaceFile[] = [
     type: 'Markdown',
     icon: 'mdi:language-markdown',
     content:
-      '# Robot Admin 验证流程\n\n- bun run lint:check\n- bun run lint:eslint\n- bun run type-build\n- bun test --max-concurrency=1\n- bun run build\n- bun run check:bundle\n- bun run build:application\n\n这里是上下文菜单演示资源的本地副本。',
+      '# Robot Admin 验证流程\n\n- bun run lint\n- bun run typecheck\n- bun run test\n- bun run verify\n\n这里是上下文菜单演示资源的本地副本。',
   },
   {
     id: 'selection',

@@ -20,8 +20,8 @@
 ```bash
 bun test --max-concurrency=1 tests/component-release-consumption.test.ts tests/calendar-workspace.test.ts tests/robot-table-015.test.ts
 bun run test:components tests/components/component-release-consumption.component.ts
-bun run type-build
-bun run type-build:components
+bun run typecheck
+bun run typecheck
 bun run check:styles
 bun run test:e2e e2e/component-release-recovery.pw.ts e2e/video-resource-consumption.pw.ts
 ```

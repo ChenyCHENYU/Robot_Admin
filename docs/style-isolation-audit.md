@@ -56,7 +56,7 @@
 这两处属于常驻背景采样引发的 Chrome 合成绘制异常，外观像“样式污染”，并非页面选择器把侧栏改成透明。修复删除卡片头部及搜索按钮的背景采样，同时清理 custom-card 常驻模糊、重复的 Drawer/Popover 模糊，以及依赖旧版 `--dt-card-bg` / `--dt-blur` 的覆盖。卡片保留底色、细线、圆角和阴影；浮层效果由现有主题包及搜索组件负责，未全局禁用模糊，也未修改每个演示页面。
 
 - `check:styles` 现在同时编译全局入口，阻止全局规则给常驻卡片重新叠加背景采样，覆盖 101 个 SFC、93 个样式块及主样式入口。
-- 新增 `e2e/render-integrity.pw.ts` 与 `playwright.render.config.ts`：截图取文字区域像素，而不是只检查 `toBeVisible()`。原版本即使 DOM 断言通过，步骤文字像素为 0，测试失败；高分屏滚动回归也在 0.13.3 失败。PNG 在测试进程读取，不向被测页面注入大画布；新增依赖仅用于开发测试。
+- 新增 `e2e/render-integrity.pw.ts` 与 `e2e/config/playwright.render.config.ts`：截图取文字区域像素，而不是只检查 `toBeVisible()`。原版本即使 DOM 断言通过，步骤文字像素为 0，测试失败；高分屏滚动回归也在 0.13.3 失败。PNG 在测试进程读取，不向被测页面注入大画布；新增依赖仅用于开发测试。
 - 开发与生产预览服务已完成 73 个站内页面和 5 个外链入口的连续导航，每页之后返回步骤页核对正文及公共导航的实际绘制，并逐页审阅截图；步骤、日期、城市页面截图正常。外链可能自动返回来源页，检查范围是入口和返回后的宿主绘制。
 - 已通过本机 Chrome 的 DPR1/DPR2 及 Chromium 的冷加载检查、三种设计风格、亮暗主题与菜单配色组合，以及 1720×640 / 3437×1190 窗口变化和滚动。像素检查先合成半透明文字与祖先背景，避免将正常暗色文字误判为缺失。
 - CI 的常规浏览器检查会包含逐页绘制测试，并增加 `chromium-retina` 冷加载、主题、缩放及滚动回归。项目完整 `verify` 通过（117 项测试），组件库完整 `verify` 通过（143 项测试）；双模式构建、类型、样式及体积检查通过。
@@ -65,9 +65,9 @@
 
 ```sh
 bunx playwright install chromium --only-shell
-bunx playwright test --config playwright.render.config.ts --project chrome
-bunx playwright test --config playwright.render.config.ts --project chrome-retina --grep '冷加载|主题'
-RENDER_BASE_URL=http://127.0.0.1:4173 bunx playwright test --config playwright.render.config.ts --project chrome
+bunx playwright test --config e2e/config/playwright.render.config.ts --project chrome
+bunx playwright test --config e2e/config/playwright.render.config.ts --project chrome-retina --grep '冷加载|主题'
+RENDER_BASE_URL=http://127.0.0.1:4173 bunx playwright test --config e2e/config/playwright.render.config.ts --project chrome
 ```
 
 Chrome 项目使用本机已安装的 Chrome；CI 可使用安装后的 `--project chromium`。下文保留上一轮发布、图标及页面设计检查记录；当时“原始截图未稳定复现”的限制已由本节复现与对照验证补充。
@@ -227,7 +227,7 @@ Chrome 项目使用本机已安装的 Chrome；CI 可使用安装后的 `--proje
 bun install --frozen-lockfile
 bun run check:styles
 bun run verify
-bun run type-build:installed
+bun run typecheck
 bunx playwright test
 ```
 

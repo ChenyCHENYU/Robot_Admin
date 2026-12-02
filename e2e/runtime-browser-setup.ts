@@ -13,7 +13,7 @@ export default function assertBrowserLaunchEnvironment(): void {
     process.env.CODEX_SANDBOX === 'seatbelt'
   ) {
     throw new Error(
-      '当前是 macOS Codex seatbelt 沙箱，不能启动独立浏览器。请将 bunx playwright test --config playwright.runtime.config.ts 作为具体命令交给执行工具，以 sandbox_permissions=require_escalated 获批后执行；不要删除 CODEX_SANDBOX 或使用 --no-sandbox 绕过。'
+      '当前是 macOS Codex seatbelt 沙箱，不能启动独立浏览器。请将要运行的 Playwright 命令交给执行工具，以 sandbox_permissions=require_escalated 获批后执行；不要删除 CODEX_SANDBOX 或使用 --no-sandbox 绕过。'
     )
   }
 }

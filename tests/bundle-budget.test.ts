@@ -115,6 +115,18 @@ describe('bundle budget', () => {
       )
 
       writeEntry('dist/application', 200)
+      const vendorDir = join(root, 'dist/application/js/spline/test')
+      mkdirSync(vendorDir, { recursive: true })
+      writeFileSync(join(vendorDir, 'runtime.js'), Buffer.alloc(5_001 * 1024))
+      const oversizedRuntime = check('application')
+      expect(oversizedRuntime.exitCode).toBe(1)
+      expect(oversizedRuntime.stdout.toString()).toContain(
+        'spline/test/runtime.js'
+      )
+      expect(oversizedRuntime.stderr.toString()).toContain(
+        '最大异步块 超出预算'
+      )
+      writeFileSync(join(vendorDir, 'runtime.js'), Buffer.alloc(300))
       const passing = check('demo', 'application')
       expect(passing.exitCode).toBe(0)
       expect(passing.stdout.toString()).toContain(

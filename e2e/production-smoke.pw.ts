@@ -64,7 +64,19 @@ test('生产 CSP 允许登录页所需的 WebAssembly 编译', async ({ page }) 
     })
   })
 
+  const runtimeResponse = page.waitForResponse(response =>
+    /\/js\/spline\/[^/]+\/runtime\.js$/.test(new URL(response.url()).pathname)
+  )
   await page.goto('/#/login')
+  const runtime = await runtimeResponse
+  expect(runtime.ok()).toBe(true)
+  expect(new URL(runtime.url()).origin).toBe(new URL(page.url()).origin)
+  expect(
+    await page.evaluate(
+      async url => typeof (await import(url)).Application,
+      runtime.url()
+    )
+  ).toBe('function')
   await page.addScriptTag({ url: new URL('/csp-probe.js', page.url()).href })
   const capabilities = await page.evaluate(
     () =>

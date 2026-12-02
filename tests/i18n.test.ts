@@ -46,9 +46,10 @@ async function compile(
   source: string,
   id = '/src/views/home/data.ts'
 ) {
-  if (typeof plugin.transform !== 'function')
-    throw new Error('翻译编译钩子缺失')
-  return plugin.transform.call({} as never, source, id)
+  const hook = plugin.transform
+  const transform = typeof hook === 'function' ? hook : hook?.handler
+  if (!transform) throw new Error('翻译编译钩子缺失')
+  return transform.call({} as never, source, id)
 }
 
 /** 提取真实编译产物，兼容 Vite 允许的两种返回格式。 */

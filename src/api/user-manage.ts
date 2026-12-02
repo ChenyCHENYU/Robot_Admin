@@ -21,6 +21,8 @@ import {
   upsertMockDirectoryUser,
   removeMockDirectoryUser,
   validateMockMemberships,
+  type MockCompanyMembership,
+  type MockDirectoryUser,
 } from './auth.mock-directory'
 import type {
   UserData,
@@ -57,7 +59,15 @@ const validateNewUsername = (username: string): void => {
   )
     throw new Error('用户名已存在')
 }
-const optionalText = (value: string | null) => value || undefined
+const optionalText = (value: string | null | undefined) => value || undefined
+
+const getRecordRevisions = (existing?: UserData) =>
+  existing
+    ? {
+        revision: (existing.revision ?? 0) + 1,
+        membershipRevision: (existing.membershipRevision ?? 0) + 1,
+      }
+    : { revision: 0, membershipRevision: 0 }
 
 const buildUserRecord = (
   draft: UserFormData,
@@ -65,8 +75,7 @@ const buildUserRecord = (
 ): UserData => ({
   ...existing,
   id: existing?.id ?? `user_${crypto.randomUUID()}`,
-  revision: existing ? (existing.revision ?? 0) + 1 : 0,
-  membershipRevision: existing ? (existing.membershipRevision ?? 0) + 1 : 0,
+  ...getRecordRevisions(existing),
   username: existing?.username ?? draft.username,
   nickname: draft.nickname,
   email: optionalText(draft.email),
@@ -142,6 +151,34 @@ const paginateData = <T>(data: T[], page: number, pageSize: number) => {
   return { list, total, page, pageSize }
 }
 
+/** 为旧会员记录继承主部门。显式清空的部门和非主会员继续使用各自的值。 */
+const getMemberDepartment = (
+  user: UserData,
+  member?: MockCompanyMembership
+) => {
+  if (member && Object.prototype.hasOwnProperty.call(member, 'departmentId'))
+    return member.departmentId
+  if (member?.isPrimary) return user.deptId
+}
+
+const projectMockUser = (
+  user: UserData,
+  directory: MockDirectoryUser | null,
+  member?: MockCompanyMembership
+): UserData => {
+  const department = getMemberDepartment(user, member)
+  const enabled = member?.enabled
+  return {
+    ...user,
+    revision: user.revision ?? 0,
+    membershipRevision: member?.revision ?? user.membershipRevision ?? 0,
+    status: enabled === undefined ? user.status : enabled ? 1 : 0,
+    accountStatus: directory ? Number(directory.enabled) : user.accountStatus,
+    deptId: optionalText(department),
+    deptName: department ? getDeptNameById(department) : undefined,
+  }
+}
+
 // ==================== API 方法 ====================
 export const getUserListApi = async (
   params: UserListParams,
@@ -156,34 +193,14 @@ export const getUserListApi = async (
     )
     return response
   }
-  const companyUsers = params.contextId
-    ? MOCK_USER_DATA.filter(user =>
-        getMockDirectoryUser(user.username)?.memberships.some(
-          item => item.contextId === params.contextId
-        )
-      )
-    : MOCK_USER_DATA
-  const scopedUsers = companyUsers.map(user => {
+  const { contextId } = params
+  const scopedUsers = MOCK_USER_DATA.flatMap(user => {
     const directory = getMockDirectoryUser(user.username)
     const member = directory?.memberships.find(item =>
-      params.contextId ? item.contextId === params.contextId : item.isPrimary
+      contextId ? item.contextId === contextId : item.isPrimary
     )
-    const department =
-      member && Object.prototype.hasOwnProperty.call(member, 'departmentId')
-        ? member.departmentId
-        : member?.isPrimary
-          ? user.deptId
-          : undefined
-    return {
-      ...user,
-      revision: user.revision ?? 0,
-      membershipRevision: member?.revision ?? user.membershipRevision ?? 0,
-      status:
-        member?.enabled === undefined ? user.status : member.enabled ? 1 : 0,
-      accountStatus: directory ? Number(directory.enabled) : user.accountStatus,
-      deptId: department || undefined,
-      deptName: department ? getDeptNameById(department) : undefined,
-    }
+    if (contextId && !member) return []
+    return [projectMockUser(user, directory, member)]
   })
   const filteredUsers = filterUsers(scopedUsers, params)
   const paginatedData = paginateData(

@@ -1,2 +1,2 @@
-bun run lint:check
+bun run lint:oxlint
 bun run lint:staged

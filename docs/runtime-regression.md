@@ -7,10 +7,10 @@
 先安装要验收的正式版本或已冻结发布包，记录版本与包校验和，再执行：
 
 ```bash
-bunx vue-tsc --noEmit -p tsconfig/tsconfig.runtime.json
-bunx vite build --config vite.runtime-regression.config.ts
-bunx playwright test --config playwright.runtime.config.ts --list
-bunx playwright test --config playwright.runtime.config.ts
+bunx --no-install vue-tsc --noEmit -p tsconfig/tsconfig.runtime.json
+bun run build:runtime
+bun run test:e2e:runtime --list
+bun run test:e2e:runtime
 ```
 
 浏览器运行会启动仅监听 `127.0.0.1:4176` 的生产预览。前一条 `--list` 只列出测试，不启动浏览器。macOS Codex 的 seatbelt 环境必须将最后一条作为具体命令交给执行工具并使用 `sandbox_permissions=require_escalated`；启动前检查会拒绝仍在 seatbelt 的进程，不能删除环境标记或加 `--no-sandbox` 绕过。普通终端遵循项目原有执行约定。

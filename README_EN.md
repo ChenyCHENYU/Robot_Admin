@@ -17,7 +17,7 @@
   </p>
   <p>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="./package.json"><img src="https://img.shields.io/badge/bun-%E2%89%A51.4.2-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun ≥1.4.2"></a>
+    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.4.5-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.4.5"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FB6FF?style=flat-square" alt="MIT License"></a>
     <a href="#capability-map"><img src="https://img.shields.io/badge/demos-58-orange?style=flat-square" alt="58 demo pages"></a>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin"><img src="https://img.shields.io/github/stars/ChenyCHENYU/Robot_Admin?style=flat-square&amp;label=Star" alt="GitHub Stars"></a>
@@ -39,7 +39,7 @@ The SPA mainline **v2.7.0** includes company-context authentication, system gove
 
 ## Quick start
 
-Requires **Node.js ≥22.18.0** and **Bun ≥1.4.2**. [package.json](./package.json) declares dependency ranges; [bun.lock](./bun.lock) pins the actual installation.
+Requires **Node.js ≥22.18.0** and **Bun ≥1.4.2**. CI uses **Bun 1.4.5**. [package.json](./package.json) declares dependency ranges; [bun.lock](./bun.lock) pins the actual installation.
 
 ```bash
 git clone https://github.com/ChenyCHENYU/Robot_Admin.git
@@ -55,7 +55,7 @@ Open **http://localhost:1988/**. A code mirror is available on [Gitee](https://g
 | Administrator        | `CHENY / 123456`; complete the verification shown on the login page                                                                                         |
 | Company selection    | Verify credentials first; activate an authorized company using the short-lived ticket. Single-company accounts enter directly; switch companies after login |
 | Permission scenarios | `STAFF` demonstrates one company; `NOACCESS` demonstrates no authorized company. Mock accepts any nonempty password                                         |
-| Network access       | `bun run dev` uses localhost; `bun run dev:ip` displays local and LAN addresses automatically                                                               |
+| Network access       | `bun run dev` listens on localhost; `bun run dev --host` enables LAN access                                                                                 |
 
 Development enables Mock by default. The public demo uses an explicit `demo` deployment profile. Real applications use `application + remote` and a backend, as described in [Business integration](#business-integration).
 
@@ -241,7 +241,7 @@ bun run test:e2e                  # Page regression against built artifacts
 
 The [CI configuration](./.github/workflows/ci.yml) includes verification, dependency audit, browser and high-DPI paint checks. Counts and measurements correspond to a specific commit and environment, rather than permanent performance promises. See [observability](./docs/observability.md).
 
-[AGENTS.md](./AGENTS.md) and the [coding guide](./.github/copilot-instructions.md) define naming, layout, imports, styles and commits. Seven project Skills cover development workflows. Run `bun run mcp` to query component APIs, routes, endpoints and validation presets through the [MCP server](./mcp/server.ts).
+[AGENTS.md](./AGENTS.md) and the [coding guide](./docs/coding-guide.md) define naming, layout, imports, styles and commits. Seven project Skills cover development workflows. Run `bun mcp/server.ts` to query component APIs, routes, endpoints and validation presets through the [MCP server](./mcp/server.ts).
 
 ## Business integration
 
@@ -289,9 +289,9 @@ Exact versions reflect the current lockfile. Declared ranges and the full depend
 
 | Layer        | Current technology                                                                      |
 | ------------ | --------------------------------------------------------------------------------------- |
-| Application  | **Vue 3.5.42** · **TypeScript 5.8.3** · **Pinia 4.0.3** · **Vue Router 5.3.1**          |
+| Application  | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | UI           | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
-| Build        | **Vite 8.2.4** · Bun · Sass · Auto-import and component Resolver                        |
+| Build        | **Vite 8.4.1** · **Bun 1.4.5** · Sass · Auto-import and component Resolver              |
 | Data grid    | **MachTable 0.42.7** · Vue adapter                                                      |
 | Verification | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
@@ -322,16 +322,16 @@ Robot_Admin/
 
 ### Common commands
 
-| Goal                                  | Command                                                                           |
-| ------------------------------------- | --------------------------------------------------------------------------------- |
-| Standard development / LAN access     | `bun run dev` / `bun run dev:ip`                                                  |
-| Quiet startup / Vue DevTools          | `bun run dev:quiet` / `bun run dev:devtools`                                      |
-| Published-package type checks         | `bun run type-build`                                                              |
-| Read-only code checks                 | `bun run lint:check` + `bun run lint:eslint`                                      |
-| Production demo / application staging | `bun run build` / `bun run build:application`                                     |
-| Artifact preview / bundle analysis    | `bun run preview` / `bun run analyze`                                             |
-| Conventional commit                   | `bun run commit`                                                                  |
-| dev / main release preflight          | `bun run release:preflight <personal-branch>` checks the worktree and remote refs |
+| Goal                                  | Command                                                                                 |
+| ------------------------------------- | --------------------------------------------------------------------------------------- |
+| Start the dev server                  | `bun run dev`                                                                           |
+| Type checks                           | `bun run typecheck`                                                                     |
+| Lint / apply fixes                    | `bun run lint` / `bun run lint:fix`                                                     |
+| Unit tests / full verification        | `bun run test` / `bun run verify`                                                       |
+| Production demo / application staging | `bun run build` / `bun run build:application`                                           |
+| Preview the existing demo build       | `bun run preview`                                                                       |
+| Conventional commit                   | `bun run commit`                                                                        |
+| dev / main branch sync                | `bun run deploy <personal-branch>` checks refs. Add `--sync` to merge and push in order |
 
 Source-package development, isolated caches, port troubleshooting and further commands are covered in the [development guide](./docs/development.md). Release Please manages application versions and formal changelogs; history lives in [CHANGELOG.md](./CHANGELOG.md).
 

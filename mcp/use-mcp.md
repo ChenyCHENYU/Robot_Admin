@@ -44,30 +44,21 @@ AI：好的，根据类型定义，C_Form 的 Props 是 options + config，
 
 ## 三、启动方式
 
-### 方式 A：VS Code 自动启动（推荐）
-
-项目已内置 `.vscode/mcp.json` 配置，**安装 GitHub Copilot Chat 扩展后自动生效**，
-无需手动启动，打开 Copilot Chat 对话框即可使用。
-
-> 前提：已安装 `github.copilot-chat` 扩展（`extensions.json` 已推荐，克隆项目后 VS Code 会提示安装）
-
-### 方式 B：手动启动（供 Claude Code / Cursor / Windsurf 等工具使用）
+### stdio 服务入口
 
 ```bash
-bun run mcp
-# 等价于：bun run mcp/server.ts
+bun mcp/server.ts
 ```
 
-启动后输出 stdio，供 AI 工具通过 MCP 协议通信。
+在 MCP 客户端中配置上述命令，由客户端启动服务并通过 stdio 通信。仓库的 `.vscode/mcp.json` 提供一份工作区级配置。
 
 ### 不同 AI 工具的接入方式
 
-| 工具               | 配置方式                                              |
-| ------------------ | ----------------------------------------------------- |
-| **GitHub Copilot** | `.vscode/mcp.json` 自动识别（已配置）                 |
-| **Claude Code**    | `claude mcp add robot-admin -- bun run mcp/server.ts` |
-| **Cursor**         | Settings → MCP → 添加 stdio server                    |
-| **Windsurf**       | `~/.codeium/windsurf/mcp_config.json` 中添加          |
+| 工具            | 配置方式                                              |
+| --------------- | ----------------------------------------------------- |
+| **Claude Code** | `claude mcp add robot-admin -- bun run mcp/server.ts` |
+| **Cursor**      | Settings → MCP → 添加 stdio server                    |
+| **Windsurf**    | `~/.codeium/windsurf/mcp_config.json` 中添加          |
 
 ---
 
@@ -146,13 +137,13 @@ MCP Server 读取的是**本地实时文件**，不依赖网络，不需要构�
 
 ### ✅ 应该这样用
 
-- 让 AI 在生成代码**之前**自动调用相关工具（Copilot Chat 会自动决策）
+- 生成代码前用 MCP 核对实际组件接口和已注册路由
 - 明确告知 AI"使用 MCP 查一下"，可以提高工具调用频率
 - 在 AGENTS.md 中已经说明了何时调用哪个工具，大部分情况下 AI 会自动触发
 
 ### ❌ 不要这样用
 
-- **不要手动运行 `bun run mcp` 然后等待输出** — MCP 是 stdio 协议，不是交互式 CLI
+- **不要手动运行 `bun mcp/server.ts` 然后等待输出** — MCP 是 stdio 协议，不是交互式 CLI
 - **不要在 MCP Server 里加业务逻辑** — Server 应保持纯查询功能，不做修改操作
 - **Server 挂了不影响正常开发** — MCP 只是 AI 辅助，不是必要依赖
 

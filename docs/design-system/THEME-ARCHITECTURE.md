@@ -103,6 +103,6 @@ export const PROJECT_COMPONENT_COLORS = {
 - `tests/theme-bootstrap.test.ts`：首屏恢复、存储/系统偏好异常和受限风格归一化。
 - `tests/theme-integration.test.ts`：包与应用 Store 的状态同步、覆盖合并、旧缓存和副作用清理。
 - `tests/components/component-theme-app.component.ts`：正式 Provider、应用变量、嵌套组件、草稿保留及卸载恢复。
-- `bun run type-build`：应用及公开类型接入。
+- `bun run typecheck`：应用及公开类型接入。
 - `bun run build`：Vite 生产构建与 CSS 聚合入口。
 - `bun run check:bundle`：产物体积门禁。

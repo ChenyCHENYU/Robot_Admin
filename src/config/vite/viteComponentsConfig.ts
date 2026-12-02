@@ -13,6 +13,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
+import { naiveUiComponentsRoot } from './localPackageRoots.ts'
 const PKG = '@robot-admin/naive-ui-components'
 
 // native 配置重载不会清理 Node 的 ESM 缓存；按真实安装版本加载 resolver。
@@ -39,7 +40,7 @@ const isLocalMode =
  * 无论哪种模式均保持 libraryComponents 与实际组件集同步。
  */
 const libraryComponentNames: readonly string[] = (() => {
-  const dir = resolve(process.cwd(), '../naive-ui-components/src/components')
+  const dir = resolve(naiveUiComponentsRoot, 'src/components')
   if (isLocalMode && existsSync(dir)) {
     return readdirSync(dir).filter(
       n => n.startsWith('C_') && !n.startsWith('_')
@@ -71,7 +72,7 @@ export const createComponentsConfig = (
     globs: projectComponentGlobs,
     resolvers: [
       NaiveUiResolver(),
-      // dev:local: 用目录扫描的全量组件名构建 resolver（不受 npm 版本滞后影响）
+      // 源码联调使用本地目录扫描的组件名，支持尚未发布的组件。
       // 正式模式: 使用已发布的 RobotNaiveUiResolver
       isLocalMode
         ? (name: string) =>

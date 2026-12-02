@@ -54,6 +54,6 @@
 
 临时角色授权窗口另见 README：无偏移 `yyyy-MM-dd HH:mm:ss` 固定表示 UTC，前端提交和比较按 UTC，页面转用户本地时区显示。
 
-运行 `bun run type-build`、`bun test --max-concurrency=1`、`bun run lint:check`、`bun run lint:eslint` 和生产／应用双模式构建。浏览器回归 `e2e/enterprise-context.pw.ts` 覆盖验证后的票据公司选择、账号变化清空、单公司直接会话、无公司拒绝、公司切换后的令牌与菜单变化；其他生产烟雾测试使用显式管理员上下文 fixture，不借用旧的无上下文令牌。
+运行 `bun run typecheck`、`bun run test`、`bun run lint` 和生产／应用双模式构建。浏览器回归 `e2e/enterprise-context.pw.ts` 覆盖验证后的票据公司选择、账号变化清空、单公司直接会话、无公司拒绝、公司切换后的令牌与菜单变化；其他生产烟雾测试使用显式管理员上下文 fixture，不借用旧的无上下文令牌。
 
 2026-10-20 登录体验回归：`bun run verify` 通过 257 项逻辑测试、109 项组件测试，以及类型、样式边界、双模式构建和体积预算检查；ESLint 保留项目已有的 10 条警告，无错误。登录发现、企业上下文、首页、登录路由和界面细节五组浏览器回归共 28 项通过，包含 390px 浅色／1657px 深色布局、点击公司直接进入、唯一公司自动激活、失败重试，以及登录欢迎和退出告别的替换。通知显示在导航栏下方，悬停也不会遮挡头像及退出入口。这轮远端登录使用隔离 HTTP fixture，未替代实际 Cloud 服务验收。

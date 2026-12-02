@@ -2,7 +2,7 @@
 
 # 🤖 Robot Admin — AI 编码指南
 
-> **本文件面向 AI 编程助手**（Copilot / Cursor / Claude 等）。
+> **本文件面向项目维护者与 AI 编程助手。**
 > 在对本项目生态进行任何代码生成、修改或建议之前，**必须完整阅读本指南**。
 > 最后更新：2026-11-15
 
@@ -30,7 +30,7 @@ Robot Admin 是一个**企业级后台管理系统**生态，由 5 个关联仓�
 - **许可证**: MIT
 - **演示站**: https://robotadmin.cn
 - **Node 版本要求**: `>=22.18.0`
-- **包管理器**: **Bun** `>=1.4.2`（**不使用 npm / yarn / pnpm**）
+- **包管理器**: **Bun 1.4.5**（最低 `>=1.4.2`）
 
 ---
 
@@ -42,12 +42,12 @@ Robot Admin 是一个**企业级后台管理系统**生态，由 5 个关联仓�
 
 | 技术       | 版本   | 用途                                            |
 | ---------- | ------ | ----------------------------------------------- |
-| Vue        | 3.5.42 | 渐进式框架                                      |
+| Vue        | 3.5.46 | 渐进式框架                                      |
 | TypeScript | ~5.8.3 | 类型安全                                        |
-| Vite       | 8.2.4  | 构建工具                                        |
+| Vite       | 8.4.1  | 构建工具                                        |
 | Naive UI   | 2.44.1 | UI 组件库                                       |
-| Pinia      | 4.0.3  | 状态管理                                        |
-| Vue Router | 5.3.1  | 路由系统                                        |
+| Pinia      | 4.1.0  | 状态管理                                        |
+| Vue Router | 5.6.0  | 路由系统                                        |
 | UnoCSS     | 66.6.6 | 原子化 CSS（presetWind3 + attributify + icons） |
 | Sass       | 1.97.3 | 样式预处理                                      |
 
@@ -97,23 +97,17 @@ pnpm install
 
 ### 主要脚本
 
-| 命令                        | 用途         | 说明                               |
-| --------------------------- | ------------ | ---------------------------------- |
-| `bun run dev`               | 标准开发     | 默认端口 1988                      |
-| `bun run dev:local`         | 本地包调试   | `USE_LOCAL_PACKAGES=true`          |
-| `bun run dev:components`    | 组件库联调   | `USE_LOCAL_COMPONENTS=true`        |
-| `bun run dev:devtools`      | Vue DevTools | `VITE_DEVTOOLS=true`               |
-| `bun run build`             | 生产构建     | Vite production 模式               |
-| `bun run build:test`        | 测试构建     | `--mode test`                      |
-| `bun run build:staging`     | 预发构建     | `--mode staging --profile`         |
-| `bun run lint`              | 代码检查     | Oxlint → ESLint 双重检查           |
-| `bun run format`            | 代码格式化   | Prettier                           |
-| `bun run type-watch`        | 实时 TS 检查 | `vue-tsc --watch`                  |
-| `bun run analyze`           | 构建分析     | rollup-plugin-visualizer           |
-| `bun run cz`                | 规范化提交   | Commitizen 交互式                  |
-| `bun run changelog:preview` | 日志预览     | 仅向 stdout 输出，不修改 CHANGELOG |
+| 命令                             | 用途         | 说明                       |
+| -------------------------------- | ------------ | -------------------------- |
+| `bun run dev`                    | 标准开发     | 默认端口 1988              |
+| `VITE_DEVTOOLS=true bun run dev` | Vue DevTools | 启动带 DevTools 的开发服务 |
+| `bun run build`                  | 生产构建     | Vite production 模式       |
+| `bun run typecheck`              | 静态类型检查 | 应用、Node 工具和专项测试  |
+| `bun run lint` / `lint:fix`      | 检查 / 修复  | Oxlint → ESLint            |
+| `bun run format`                 | 代码格式化   | Prettier                   |
+| `bun run commit`                 | 规范化提交   | Commitizen 交互式          |
 
-Robot_Admin 的版本与正式日志由 `.github/workflows/release-please.yml` 管理。
+源码联调、专项构建、浏览器回归和日志预览见[开发命令](./development.md)。Robot_Admin 的版本与正式日志由 `.github/workflows/release-please.yml` 管理。
 
 ### 组件库脚本（naive-ui-components）
 
@@ -339,9 +333,9 @@ import DefaultLayout from './components/DefaultLayout/index.vue'
 ### 路径别名
 
 ```typescript
-// tsconfig.json 中配置
-'@/*'       → 'src/*'
-'_views/*'  → 'src/views/*'
+// tsconfig/tsconfig.app.json 中的 paths
+'@/*'       → '../src/*'
+'_views/*'  → '../src/views/*'
 ```
 
 ---
@@ -1106,7 +1100,7 @@ Fix(router): 修复问题             # type 应为小写
 
 ```bash
 # 使用 Commitizen 交互式提交
-bun run cz
+bun run commit
 
 # 或手动 git commit（会触发 commitlint 校验）
 git add .
@@ -1175,7 +1169,7 @@ src/types/components.d.ts
 
 当前配置集中在 `src/config/vite/viteBuildConfig.ts`。Vite 8 使用 `rolldownOptions.output.codeSplitting`，Naive 主题、Vue、Office、日历与图表沿用现有分组；小型纯辅助函数聚合以减少首屏碎片。编辑器及 Spline 等能力保留动态入口。
 
-压缩使用 `rolldownOptions.output.minify.compress.dropConsole/dropDebugger`，不要复制旧的对象式 `manualChunks` 或 `esbuild.drop` 示例。分组变更需核对实际初始依赖图与 `bun run check:bundle`，不能仅移动脚本位置或放宽预算。
+压缩使用 `rolldownOptions.output.minify.compress.dropConsole/dropDebugger`，不要复制旧的对象式 `manualChunks` 或 `esbuild.drop` 示例。分组变更需核对实际初始依赖图，并运行 `bun run check:bundle` 验证体积。
 
 #### 开发依赖预构建
 
@@ -1421,7 +1415,7 @@ emit('field-add', ...)
 插件注册顺序很重要，不可随意调整：
 
 ```
-setupLoading()           # 0. 首屏动画
+index.html              # 0. 首屏加载和初始主题
 createApp(App)           # 1. 创建实例
 setupGlobalErrorHandler  # 2. 错误处理（必须最先）
 setupStore               # 3. Pinia
@@ -1431,6 +1425,7 @@ setupNaiveUI             # 6. Naive UI
 setupDirectives          # 7. 指令
 router.isReady()         # 8. 等待路由
 app.mount('#app')        # 9. 挂载
+removeLoading()          # 10. 交还交互并退出首屏加载
 ```
 
 ---
@@ -1449,7 +1444,7 @@ app.mount('#app')        # 9. 挂载
 - [ ] 添加文件头注释
 - [ ] 添加 JSDoc 注释
 - [ ] 使用 `bun run lint` 检查
-- [ ] 使用 `bun run cz` 规范化提交
+- [ ] 使用 `bun run commit` 规范化提交
 
 ### 新增组件库组件
 
@@ -1499,7 +1494,7 @@ app.mount('#app')        # 9. 挂载
 
 本项目配备了 MCP Server（`mcp/server.ts`），让 AI 工具可以**实时查询项目数据**，而非依赖训练记忆猜测 API。
 
-配置文件：`.vscode/mcp.json`（VS Code Copilot Chat 自动识别）；详细说明见 `mcp/use-mcp.md`。
+项目提供 stdio MCP 服务，配置与接入方式见 [MCP 使用指南](../mcp/use-mcp.md)。
 
 | 工具                      | 调用时机                                                       |
 | ------------------------- | -------------------------------------------------------------- |

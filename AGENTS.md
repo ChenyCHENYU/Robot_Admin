@@ -1,8 +1,8 @@
 # Robot Admin — AI Agent 指南
 
-> 适用于：**GitHub Copilot · Claude Code · Cursor · Codex CLI · Windsurf · Cline** 等所有 AI 编码工具
+> 适用于：**Claude Code · Cursor · Codex CLI · Windsurf · Cline** 等所有 AI 编码工具
 >
-> 完整规范 → `.github/copilot-instructions.md`
+> 完整规范 → `docs/coding-guide.md`
 > 可用 Skills → `.github/skills/`（7 个流程化技能）
 > MCP 工具 → `bun run mcp/server.ts`（组件库 / 路由 / API 实时查询）
 
@@ -131,4 +131,4 @@ MCP Server 路径：`mcp/server.ts`，配置见 `.vscode/mcp.json`
 
 ---
 
-> 详细规范 → `.github/copilot-instructions.md`
+> 详细规范 → `docs/coding-guide.md`
