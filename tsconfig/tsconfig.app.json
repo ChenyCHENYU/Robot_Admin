@@ -16,14 +16,12 @@
     "allowSyntheticDefaultImports": true,
     "esModuleInterop": true,
     "resolveJsonModule": true,
-    "ignoreDeprecations": "5.0",
-    "baseUrl": "../",
     "paths": {
-      "@/*": ["src/*"],
-      "_views/*": ["src/views/*"],
-      "vue": ["node_modules/vue"],
-      "@vue/*": ["node_modules/@vue/*"],
-      "@vue-flow/*": ["node_modules/@vue-flow/*"]
+      "@/*": ["../src/*"],
+      "_views/*": ["../src/views/*"],
+      "vue": ["../node_modules/vue"],
+      "@vue/*": ["../node_modules/@vue/*"],
+      "@vue-flow/*": ["../node_modules/@vue-flow/*"]
     },
     "jsx": "preserve",
     "jsxImportSource": "vue",

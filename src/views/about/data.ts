@@ -51,6 +51,7 @@ const toProjectItem = (dependency: ProjectDependency): ProjectItem => {
 }
 
 export const applicationVersion = projectInfo.version
+export const bunVersion = projectInfo.packageManager.replace(/^bun@/, '')
 export const productionDependencies =
   projectInfo.dependencies.map(toProjectItem)
 export const devDependencies = projectInfo.devDependencies.map(toProjectItem)

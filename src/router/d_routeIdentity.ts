@@ -8,6 +8,19 @@
 import type { DynamicRoute } from './dynamicRouter'
 import { joinRoutePath } from './routePath'
 
+const isPage = (route: DynamicRoute): boolean =>
+  Boolean(route.component) && route.component !== 'layout'
+
+const claimRouteName = (node: DynamicRoute, names: Set<string>): void => {
+  if (node.name && !names.has(node.name)) {
+    names.add(node.name)
+    return
+  }
+  // 未命名的布局容器可以分组，实际注册的页面必须有唯一名称。
+  if (!node.name && node.component === 'layout' && node.children?.length) return
+  throw new Error('菜单路由身份缺失或重复，请刷新并联系管理员')
+}
+
 /** 在注册前拒绝重复身份/页面路径，避免 Vue Router 静默移除已有页面。 */
 export const validateDynamicRouteIdentities = (
   routes: DynamicRoute[],
@@ -21,13 +34,9 @@ export const validateDynamicRouteIdentities = (
   )
   const walk = (nodes: DynamicRoute[], parent = ''): void => {
     for (const node of nodes) {
-      const isContainer = node.component === 'layout' && !!node.children?.length
-      if ((!node.name && !isContainer) || (node.name && names.has(node.name))) {
-        throw new Error('菜单路由身份缺失或重复，请刷新并联系管理员')
-      }
-      if (node.name) names.add(node.name)
+      claimRouteName(node, names)
       const path = joinRoutePath(parent, node.path)
-      if (node.component && node.component !== 'layout') {
+      if (isPage(node)) {
         const identityPath = path.toLowerCase()
         if (paths.has(identityPath))
           throw new Error('菜单页面路径重复或与静态路由冲突')
@@ -45,7 +54,7 @@ export const getAuthorizedLandingPath = (routes: DynamicRoute[]): string => {
   const walk = (nodes: DynamicRoute[], parent = ''): void => {
     for (const node of nodes) {
       const path = joinRoutePath(parent, node.path)
-      if (node.component && node.component !== 'layout') {
+      if (isPage(node)) {
         pages.push({ path, hidden: node.meta?.hidden === true })
       }
       if (node.children) walk(node.children, path)

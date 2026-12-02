@@ -373,8 +373,8 @@ describe('复合矩阵真实表格交互', () => {
     expect(host.querySelectorAll('.matrix-reading').length).toBeLessThan(400)
   })
   test('打印读取完整报表快照而非虚拟窗口，零值/空值/时间与导出字段对应', () => {
-    const { rows, slots } = matrix(28)
-    const report = createReport(rows, slots)
+    const slots = createSlots(28)
+    const report = createReport(createMatrixRows(slots), slots)
     const doc = document.implementation.createHTMLDocument('report')
     const print = vi.fn()
     vi.spyOn(window, 'open').mockReturnValue({
@@ -384,12 +384,20 @@ describe('复合矩阵真实表格交互', () => {
       opener: window,
     } as unknown as Window)
     expect(printReport(report)).toBe(true)
-    expect(doc.querySelectorAll('tbody tr')).toHaveLength(report.length)
-    expect(doc.querySelectorAll('thead th')).toHaveLength(
-      Object.keys(report[0]).length
+    const printed = doc.querySelectorAll<HTMLTableRowElement>('tbody tr')
+    const fields = Object.keys(report[0])
+    expect(printed).toHaveLength(report.length)
+    expect(doc.querySelectorAll('thead th')).toHaveLength(fields.length)
+    const zero = report.findIndex(record => record.检测值 === 0)
+    const empty = report.findIndex(record => record.检测值 === null)
+    expect(printed[zero].cells[fields.indexOf('检测值')].textContent).toBe('0')
+    expect(printed[zero].cells[fields.indexOf('取样时间')].textContent).toBe(
+      report[zero].取样时间
     )
-    expect(doc.querySelectorAll('tbody tr')[3].textContent).toContain('0')
-    expect(doc.body.textContent).toContain(report.at(-1)!.日期)
+    expect(printed[empty].cells[fields.indexOf('检测值')].textContent).toBe('—')
+    expect(
+      printed[report.length - 1].cells[fields.indexOf('日期')].textContent
+    ).toBe(report.at(-1)!.日期)
     expect(print).toHaveBeenCalledOnce()
   })
   test('隐藏日期不丢失修改、dirty及撤销历史，Delete清空两个字段后可整体撤销', async () => {

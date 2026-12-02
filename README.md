@@ -17,7 +17,7 @@
   </p>
   <p>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="./package.json"><img src="https://img.shields.io/badge/bun-%E2%89%A51.4.2-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun ≥1.4.2"></a>
+    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.4.5-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.4.5"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FB6FF?style=flat-square" alt="MIT License"></a>
     <a href="#能力地图"><img src="https://img.shields.io/badge/demos-58-orange?style=flat-square" alt="58 个演示页面"></a>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin"><img src="https://img.shields.io/github/stars/ChenyCHENYU/Robot_Admin?style=flat-square&amp;label=Star" alt="GitHub Stars"></a>
@@ -39,7 +39,7 @@
 
 ## 快速开始
 
-需要 **Node.js ≥22.18.0**、**Bun ≥1.4.2**。依赖声明见 [package.json](./package.json)，实际安装版本由 [bun.lock](./bun.lock) 固定。
+需要 **Node.js ≥22.18.0**、**Bun ≥1.4.2**。CI 固定使用 **Bun 1.4.5**。依赖声明见 [package.json](./package.json)，实际安装版本由 [bun.lock](./bun.lock) 固定。
 
 ```bash
 git clone https://github.com/ChenyCHENYU/Robot_Admin.git
@@ -50,12 +50,12 @@ bun run dev
 
 打开 **http://localhost:1988/**。国内代码镜像：[Gitee](https://gitee.com/ycyplus163/Robot_Admin)。
 
-| 本地体验   | 说明                                                                    |
-| ---------- | ----------------------------------------------------------------------- |
-| 管理员账号 | `CHENY / 123456`，按页面提示完成人机验证                                |
-| 公司选择   | 账号密码验证成功后选择授权公司，票据激活；单公司直接进入，登录后可切换  |
-| 权限场景   | `STAFF` 演示单公司，`NOACCESS` 演示无授权公司；Mock 接受任意非空密码    |
-| 网络访问   | `bun run dev` 默认 localhost；`bun run dev:ip` 自动显示本机和局域网地址 |
+| 本地体验   | 说明                                                                   |
+| ---------- | ---------------------------------------------------------------------- |
+| 管理员账号 | `CHENY / 123456`，按页面提示完成人机验证                               |
+| 公司选择   | 账号密码验证成功后选择授权公司，票据激活；单公司直接进入，登录后可切换 |
+| 权限场景   | `STAFF` 演示单公司，`NOACCESS` 演示无授权公司；Mock 接受任意非空密码   |
+| 网络访问   | `bun run dev` 默认监听 localhost；`bun run dev --host` 开放局域网访问  |
 
 开发环境默认启用 Mock，公开演示站也使用明确的 `demo` 部署模式。真实业务通过 `application + remote` 接入后端，步骤见 [接入业务](#接入业务)。
 
@@ -245,7 +245,7 @@ bun run test:e2e                  # 使用正式构建产物执行页面回归
 
 [CI 配置](./.github/workflows/ci.yml)包含完整验证、依赖审计、浏览器与高 DPI 绘制检查。测试数量与测量结果对应具体提交和环境，不作为永久性能承诺；指标口径见[工程观测](./docs/observability.md)。
 
-[AGENTS.md](./AGENTS.md) 与[编码指南](./.github/copilot-instructions.md)约束命名、目录、导入、样式和提交；7 个项目 Skill 覆盖开发流程。[MCP](./mcp/server.ts) 可通过 `bun run mcp` 查询组件 API、路由、接口与验证预设。
+[AGENTS.md](./AGENTS.md) 与[编码指南](./docs/coding-guide.md)约束命名、目录、导入、样式和提交；7 个项目 Skill 覆盖开发流程。[MCP](./mcp/server.ts) 可通过 `bun mcp/server.ts` 查询组件 API、路由、接口与验证预设。
 
 ## 接入业务
 
@@ -293,9 +293,9 @@ API_PROXY_TARGET=https://your-api.example.com
 
 | 层级     | 当前技术                                                                                |
 | -------- | --------------------------------------------------------------------------------------- |
-| 应用     | **Vue 3.5.42** · **TypeScript 5.8.3** · **Pinia 4.0.3** · **Vue Router 5.3.1**          |
+| 应用     | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | 界面     | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
-| 构建     | **Vite 8.2.4** · Bun · Sass · 自动导入与按需组件 Resolver                               |
+| 构建     | **Vite 8.4.1** · **Bun 1.4.5** · Sass · 自动导入与按需组件 Resolver                     |
 | 数据网格 | **MachTable 0.42.7** · Vue 适配层                                                       |
 | 验证     | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
@@ -328,14 +328,14 @@ Robot_Admin/
 
 | 目标                    | 命令                                                         |
 | ----------------------- | ------------------------------------------------------------ |
-| 标准开发 / 局域网访问   | `bun run dev` / `bun run dev:ip`                             |
-| 安静启动 / Vue DevTools | `bun run dev:quiet` / `bun run dev:devtools`                 |
-| 线上包类型检查          | `bun run type-build`                                         |
-| 只读代码检查            | `bun run lint:check` + `bun run lint:eslint`                 |
+| 启动开发服务            | `bun run dev`                                                |
+| 类型检查                | `bun run typecheck`                                          |
+| 代码检查 / 自动修复     | `bun run lint` / `bun run lint:fix`                          |
+| 单元测试 / 完整校验     | `bun run test` / `bun run verify`                            |
 | 生产演示 / 业务预发构建 | `bun run build` / `bun run build:application`                |
-| 产物预览 / 构建分析     | `bun run preview` / `bun run analyze`                        |
+| 预览已有演示产物        | `bun run preview`                                            |
 | 规范化提交              | `bun run commit`                                             |
-| dev / main 发布预检     | `bun run release:preflight <个人分支>`，核对工作区和远端引用 |
+| dev / main 分支同步     | `bun run deploy <个人分支>` 预检，加 `--sync` 后依次合并推送 |
 
 生态包源码联调、独立缓存、端口排查与更多命令见 [开发环境](./docs/development.md)。应用版本与正式日志由 Release Please 管理，历史变更集中在 [CHANGELOG.md](./CHANGELOG.md)。
 

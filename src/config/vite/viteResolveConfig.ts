@@ -17,13 +17,18 @@ import { getLocalPackagesAlias } from './localPackagesAlias.ts'
  * 配置路径别名和模块解析规则
  *
  * **别名优先级：**
- * 1. 本地包别名（按 dev:components、dev:table、dev:local 的边界启用）
+ * 1. 本地包别名（按联调脚本选择的仓库范围启用）
  * 2. 项目路径别名（@ 和 _views）
  */
 export default {
   alias: [
     // 本地包调试别名（源码、子入口与样式入口保持同一仓库来源）
     ...getLocalPackagesAlias(),
+    // VisActor 只使用 Canvas。官方 light 构建可在项目的 CSP 下播放其动画。
+    {
+      find: /^lottie-web$/,
+      replacement: 'lottie-web/build/player/lottie_light_canvas.js',
+    },
     // 项目路径别名
     {
       find: '@',

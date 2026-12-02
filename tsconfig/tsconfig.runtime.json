@@ -3,6 +3,8 @@
   "compilerOptions": {
     "strict": true,
     "noEmit": true,
+    "incremental": true,
+    "tsBuildInfoFile": "../node_modules/.tmp/tsconfig.runtime.tsbuildinfo",
     "lib": ["ES2021", "DOM", "DOM.Iterable"],
     "types": ["vite/client", "node"],
     "skipLibCheck": true
@@ -11,7 +13,7 @@
     "../e2e/fixtures/runtime/**/*.ts",
     "../e2e/fixtures/runtime/**/*.vue",
     "../e2e/runtime-*.ts",
-    "../playwright.runtime.config.ts",
+    "../e2e/config/playwright.runtime.config.ts",
     "../vite.runtime-regression.config.ts"
   ]
 }

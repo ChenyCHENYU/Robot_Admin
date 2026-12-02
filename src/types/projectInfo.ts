@@ -15,6 +15,7 @@ export interface ProjectDependency {
 
 export interface ProjectInfo {
   version: string
+  packageManager: string
   dependencies: ProjectDependency[]
   devDependencies: ProjectDependency[]
 }

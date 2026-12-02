@@ -12,6 +12,30 @@ import { createHash } from 'node:crypto'
 const readJson = async <T>(relativePath: string): Promise<T> =>
   Bun.file(new URL(relativePath, import.meta.url)).json()
 
+type MenuRoute = {
+  component?: string
+  meta?: { link?: string }
+  children?: MenuRoute[]
+}
+
+const iframeOrigins = (nodes: MenuRoute[]): string[] =>
+  nodes.flatMap(node => {
+    const origins = iframeOrigins(node.children ?? [])
+    const link = node.meta?.link
+    if (node.component === '/iframe/blank-docs' && link) {
+      origins.unshift(new URL(link).origin)
+    }
+    return origins
+  })
+
+const directiveSources = (policy: string, directive: string): string[] => {
+  const entry = policy
+    .split(';')
+    .map(value => value.trim().split(/\s+/))
+    .find(([name]) => name === directive)
+  return entry?.slice(1) ?? []
+}
+
 describe('production contracts', () => {
   test('发布清单版本与 package.json 保持一致', async () => {
     const packageJson = await readJson<{ version: string }>('../package.json')
@@ -27,10 +51,10 @@ describe('production contracts', () => {
         headers: Array<{ key: string; value: string }>
       }>
     }>('../vercel.json')
-    const securityHeaders = vercelConfig.headers[0]?.headers ?? []
-    const csp = securityHeaders.find(
-      header => header.key === 'Content-Security-Policy'
-    )?.value
+    const headers = new Map(
+      vercelConfig.headers[0]?.headers.map(({ key, value }) => [key, value])
+    )
+    const csp = headers.get('Content-Security-Policy') ?? ''
 
     expect(csp).toContain("default-src 'self'")
     expect(csp).toContain("object-src 'none'")
@@ -42,41 +66,23 @@ describe('production contracts', () => {
     expect(csp).toContain("media-src 'self' data: blob: https:;")
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'")
     expect(csp).not.toContain("'unsafe-eval'")
-    const connectSources =
-      csp?.match(/connect-src\s+([^;]+)/)?.[1]?.split(/\s+/) ?? []
+    const connectSources = directiveSources(csp, 'connect-src')
     expect(connectSources).toContain("'self'")
     expect(connectSources).toContain('https://api.github.com')
     expect(connectSources).not.toContain('https:')
     expect(connectSources).not.toContain('wss:')
-    const frameSources =
-      csp?.match(/frame-src\s+([^;]+)/)?.[1]?.split(/\s+/) ?? []
+    const frameSources = directiveSources(csp, 'frame-src')
     expect(frameSources).not.toContain('https:')
-    type MenuRoute = {
-      component?: string
-      meta?: { link?: string }
-      children?: MenuRoute[]
-    }
     const menus = await readJson<{ data: MenuRoute[] }>(
       '../src/assets/data/dynamicRouter.json'
     )
-    const iframeOrigins = (nodes: MenuRoute[]): string[] =>
-      nodes.flatMap(node => [
-        ...(node.component === '/iframe/blank-docs' && node.meta?.link
-          ? [new URL(node.meta.link).origin]
-          : []),
-        ...iframeOrigins(node.children ?? []),
-      ])
     const origins = new Set(iframeOrigins(menus.data))
     expect(origins.size).toBeGreaterThan(0)
     for (const origin of origins) {
       expect(frameSources, `内嵌菜单源 ${origin}`).toContain(origin)
     }
-    expect(
-      securityHeaders.some(header => header.key === 'X-Content-Type-Options')
-    ).toBe(true)
-    expect(
-      securityHeaders.find(header => header.key === 'Permissions-Policy')?.value
-    ).toContain('geolocation=(self)')
+    expect(headers.has('X-Content-Type-Options')).toBe(true)
+    expect(headers.get('Permissions-Policy')).toContain('geolocation=(self)')
 
     const indexHtml = await Bun.file(
       new URL('../index.html', import.meta.url)
@@ -90,22 +96,48 @@ describe('production contracts', () => {
       scripts: Record<string, string>
       devDependencies: Record<string, string>
     }>('../package.json')
-    expect(packageJson.scripts.verify).toContain('bun test --max-concurrency=1')
+    expect(packageJson.scripts.test).toBe('bun test --max-concurrency=1')
     expect(packageJson.scripts.verify).toContain(
-      'bun run build && bun run build:application && bun run check:bundle demo application'
+      'bun run --sequential lint check:styles typecheck test test:components build build:application'
+    )
+    expect(packageJson.scripts.verify).toContain(
+      '&& bun run check:bundle demo application'
+    )
+    expect(packageJson.scripts.typecheck).toContain('vue-tsc --build')
+    expect(
+      Object.keys(packageJson.scripts).filter(name =>
+        name.startsWith('typecheck:')
+      )
+    ).toEqual(['typecheck:watch', 'typecheck:local'])
+    expect(packageJson.scripts.deploy).toBe('bun run scripts/release-sync.ts')
+    expect(packageJson.scripts['release:preflight']).toBe(
+      'bun run scripts/release-preflight.ts'
     )
     expect(packageJson.scripts['test:e2e']).toBe('playwright test')
-    expect(packageJson.scripts['security:audit']).toBe(
-      'bun run scripts/check-dependency-security.js'
-    )
-    expect(packageJson.scripts['security:audit:raw']).toBe('bun audit --json')
     const ci = await Bun.file(
       new URL('../.github/workflows/ci.yml', import.meta.url)
     ).text()
     expect(ci).toContain('bun run security:audit')
+    expect(ci).toContain('bun run test:performance')
+    expect(ci).toContain(
+      'bunx --no-install vue-tsc --noEmit -p tsconfig/tsconfig.runtime.json'
+    )
     expect(ci).toContain('bun run test:e2e')
     expect(packageJson.devDependencies['@inspira-ui/plugins']).toBeUndefined()
     expect(packageJson.devDependencies['@vue/runtime-core']).toBeUndefined()
+  })
+
+  test('所有包命令都有唯一的中文用途说明', async () => {
+    const { scripts } = await readJson<{ scripts: Record<string, string> }>(
+      '../package.json'
+    )
+    const guide = await Bun.file(
+      new URL('../docs/commands.md', import.meta.url)
+    ).text()
+    const commands = [
+      ...guide.matchAll(/^- `bun run ([\w:-]+)`\s+[^\r\n]*\p{Script=Han}/gmu),
+    ].map(match => match[1])
+    expect(commands.sort()).toEqual(Object.keys(scripts).sort())
   })
 
   test('组件库使用锁定的包产物且发布资源完整', async () => {

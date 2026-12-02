@@ -8,7 +8,7 @@
 import { readFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import type { Plugin } from 'vite'
-import type { ProjectInfo } from '../../types/projectInfo'
+import type { ProjectInfo } from '../../types/projectInfo.ts'
 
 const MODULE_ID = 'virtual:robot-admin-project-info'
 
@@ -18,6 +18,7 @@ export const readProjectInfo = (root: string): ProjectInfo => {
     readFileSync(resolve(root, 'package.json'), 'utf8')
   ) as {
     version: string
+    packageManager: string
     dependencies: Record<string, string>
     devDependencies: Record<string, string>
   }
@@ -40,6 +41,7 @@ export const readProjectInfo = (root: string): ProjectInfo => {
     })
   return {
     version: manifest.version,
+    packageManager: manifest.packageManager,
     dependencies: readDependencies(manifest.dependencies),
     devDependencies: readDependencies(manifest.devDependencies),
   }

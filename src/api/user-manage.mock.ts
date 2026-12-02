@@ -203,16 +203,25 @@ const optionalTextFields = [
   'companyName',
   'contactPerson',
 ] as const
+
+const isNonEmptyText = (value: unknown): boolean =>
+  typeof value === 'string' && value.trim().length > 0
+
+const hasRequiredUserText = (user: Partial<UserData>): boolean =>
+  isNonEmptyText(user.id) &&
+  isNonEmptyText(user.username) &&
+  typeof user.nickname === 'string' &&
+  typeof user.createTime === 'string'
+
+const isOptionalTextList = (value: unknown): boolean =>
+  value === undefined ||
+  (Array.isArray(value) && value.every(item => typeof item === 'string'))
+
 const isStoredUser = (value: unknown): value is UserData => {
   if (!value || typeof value !== 'object') return false
   const user = value as Partial<UserData>
   return (
-    typeof user.id === 'string' &&
-    !!user.id.trim() &&
-    typeof user.username === 'string' &&
-    !!user.username.trim() &&
-    typeof user.nickname === 'string' &&
-    typeof user.createTime === 'string' &&
+    hasRequiredUserText(user) &&
     ['internal', 'external', 'partner', 'guest'].includes(
       user.userType ?? ''
     ) &&
@@ -220,11 +229,7 @@ const isStoredUser = (value: unknown): value is UserData => {
     optionalTextFields.every(
       key => user[key] === undefined || typeof user[key] === 'string'
     ) &&
-    [user.roleIds, user.roleNames].every(
-      value =>
-        value === undefined ||
-        (Array.isArray(value) && value.every(item => typeof item === 'string'))
-    )
+    [user.roleIds, user.roleNames].every(isOptionalTextList)
   )
 }
 

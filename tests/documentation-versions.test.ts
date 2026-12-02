@@ -43,7 +43,7 @@ test('两版 README 的精确技术栈版本匹配实际安装，与指南声明
 
 test('AI 技术栈及生态包版本表匹配 package.json', async () => {
   const source = await Bun.file(
-    new URL('../.github/copilot-instructions.md', import.meta.url)
+    new URL('../docs/coding-guide.md', import.meta.url)
   ).text()
   const dependencies: Record<string, string> = {
     ...packageJson.dependencies,
@@ -77,18 +77,32 @@ test('AI 技术栈及生态包版本表匹配 package.json', async () => {
   }
 })
 
-test('README 的 Bun 最低版本徽章匹配 engines，无坏 HTML 和损坏字符', async () => {
+test('Bun 固定版本、最低要求和 CI 配置保持一致', async () => {
+  const pinned = packageJson.packageManager.replace(/^bun@/, '')
+  const minimum = packageJson.engines.bun.replace(/^>=/, '')
   const texts = await Promise.all(
     ['README.md', 'README_EN.md'].map(filename =>
       Bun.file(new URL(`../${filename}`, import.meta.url)).text()
     )
   )
   for (const text of texts) {
-    expect(text).toContain(
-      `bun-%E2%89%A5${packageJson.engines.bun.replace('>=', '')}`
-    )
+    expect(text).toContain(`badge/bun-${pinned}-`)
+    expect(text).toContain(`**Bun ≥${minimum}**`)
     expect(text).not.toContain('\uFFFD')
     expect(text).not.toContain('<parameter')
+  }
+  const workflows = await Promise.all(
+    ['ci.yml', 'table-regression.yml'].map(filename =>
+      Bun.file(
+        new URL(`../.github/workflows/${filename}`, import.meta.url)
+      ).text()
+    )
+  )
+  for (const workflow of workflows) {
+    const versions = [...workflow.matchAll(/^\s*bun-version:\s*(\S+)/gm)].map(
+      match => match[1]
+    )
+    expect(new Set(versions)).toEqual(new Set([pinned]))
   }
 })
 

@@ -22,6 +22,8 @@ import {
 } from './src/config/vite/index.ts'
 import { validateViteEnv } from './src/config/vite/viteEnvConfig.ts'
 import { createPdfAssetsPlugin } from './src/config/vite/vitePdfAssetsPlugin.ts'
+import { createSplineRuntimePlugin } from './src/config/vite/viteSplineRuntimePlugin.ts'
+import { videoStylesPlugin } from './src/config/vite/viteVideoStylesPlugin.ts'
 import { createProjectInfoPlugin } from './src/config/vite/viteProjectInfoPlugin.ts'
 import { createBuildInfoPlugin } from './src/config/vite/viteBuildInfoPlugin.ts'
 import { createProjectMetricsPlugin } from './src/config/vite/viteProjectMetricsPlugin.ts'
@@ -102,6 +104,8 @@ export default defineConfig(
         createBuildInfoPlugin(validatedEnv),
         createProjectInfoPlugin(),
         createPdfAssetsPlugin(),
+        createSplineRuntimePlugin(),
+        videoStylesPlugin,
         createProjectMetricsPlugin(),
         createDependencyUpdatePlugin(),
         ...(process.env.ANALYZE

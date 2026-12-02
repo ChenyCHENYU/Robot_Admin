@@ -23,9 +23,9 @@ jobs:
           node-version: 22.18.0
       - uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
       - run: bun ci
-      - run: bun run type-build:runtime
+      - run: bunx --no-install vue-tsc --noEmit -p tsconfig/tsconfig.runtime.json
       - run: bun run build:runtime
       - run: bunx playwright install --with-deps ${{ matrix.browser }}
       - run: bun run test:e2e:runtime --project ${{ matrix.browser }}
@@ -48,7 +48,7 @@ jobs:
       - name: Setup Bun
         uses: oven-sh/setup-bun@v2
         with:
-          bun-version: 1.4.2
+          bun-version: 1.4.5
 
       - name: Install dependencies
         run: bun ci
@@ -79,4 +79,4 @@ jobs:
       - name: High DPI rendering
         env:
           RENDER_BASE_URL: http://127.0.0.1:4173
-        run: bunx playwright test --config playwright.render.config.ts --project chromium-retina --grep '冷加载|主题'
+        run: bunx playwright test --config e2e/config/playwright.render.config.ts --project chromium-retina --grep '冷加载|主题'

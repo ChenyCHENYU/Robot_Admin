@@ -5,7 +5,8 @@
     "../vitest.config.*", // Vitest 配置文件
     "../cypress.config.*", // Cypress 配置文件
     "../nightwatch.conf.*", // Nightwatch 配置文件
-    "../playwright.config.*", // Playwright 配置文件
+    "../playwright.config.ts", // Playwright 默认入口
+    "../e2e/config/**/*.ts", // 浏览器测试配置
     "../eslint.config.*", // ESLint 配置文件
     "../src/config/vite/**/*", // Vite 相关配置文件
     "../mcp/**/*", // MCP Server（Bun 运行时）

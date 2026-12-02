@@ -188,11 +188,10 @@ bun run commit
 
 ```bash
 # 只检查，不自动修改
-bun run lint:check
-bun run lint:eslint
+bun run lint
 
 # 需要自动修复时再显式运行
-bun run lint
+bun run lint:fix
 
 # 格式化代码
 bun run format

@@ -9,6 +9,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 const packageJson: {
+  packageManager: string
   dependencies: Record<string, string>
   devDependencies: Record<string, string>
 } = JSON.parse(
@@ -101,6 +102,25 @@ test('关于页展示安装版本，跨页面加载样式后卡片与主题保�
   await expect(page.locator('.about-page')).toBeVisible()
   await expect(page.locator('.about-hero__meta')).toContainText(
     componentVersion
+  )
+  await expect(page.locator('.about-hero__meta')).toContainText(
+    packageJson.packageManager.replace(/^bun@/, '')
+  )
+  await Promise.all(
+    ['vue', 'pinia', 'vue-router', 'vite'].map(name => {
+      const installed = JSON.parse(
+        readFileSync(
+          new URL(`../node_modules/${name}/package.json`, import.meta.url),
+          'utf8'
+        )
+      ) as { version: string }
+      const card = page.locator('.about-tech').filter({
+        has: page.getByText(name, { exact: true }),
+      })
+      return expect(card.locator('.about-tech__version')).toHaveText(
+        installed.version
+      )
+    })
   )
   await expect(
     page

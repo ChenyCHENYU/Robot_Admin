@@ -187,7 +187,7 @@ const assertKnownAdvisory = entries => {
   assert.equal(
     entries.length,
     1,
-    'Unreviewed dependency advisory: inspect bun run security:audit:raw'
+    'Unreviewed dependency advisory: inspect bun audit --json'
   )
   const [name, alerts] = entries[0]
   assert.ok(

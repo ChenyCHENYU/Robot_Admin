@@ -5,7 +5,7 @@
 ## 执行
 
 ```bash
-bun run type-build:tables
+bunx --no-install tsc --noEmit -p tsconfig/tsconfig.table.json
 bun run build
 bun run test:e2e:tables --list
 bun run test:e2e:tables
@@ -93,7 +93,7 @@ bun run test:e2e:tables
 | 正式包生产回归        | Chromium、Firefox、WebKit 各 **14/14**，合计 **42/42**；**exit 0，290.1 秒**，0 失败/重试/跳过/flaky                                               |
 | 冻结核对              | 前后 **603** 份源码、**125** 份测试/构建输入、**1,829** 份构建文件均无增删改；包清单、锁文件、目标包 manifest/全部 dist 与两份 build-info 摘要一致 |
 
-本组关闭所有本地包 alias，使用正式安装包及生产预览 4197，不把此前源码接入的 42 项记录当成正式安装包通过。独立配置复用现有三浏览器设置，覆盖以下六份既有文件；仓库常规 `test:e2e:tables` 与 CI 的五条链路/内核入口保持原样，未把本地扩展矩阵冒充远端 CI 已执行：
+本组关闭所有本地包 alias，使用正式安装包及生产预览 4197，不把此前源码接入的 42 项记录当成正式安装包通过。独立配置复用现有三浏览器设置，覆盖以下六份既有文件；仓库常规表格回归与 CI 的五条链路/内核入口保持原样，未把本地扩展矩阵冒充远端 CI 已执行：
 
 - `table-composite.pw.ts`、`table-preference-isolation.pw.ts`：真实业务链、tags 草稿恢复及账号/公司偏好隔离。
 - `mach-table-widths.pw.ts`、`table-selection-theme.pw.ts`：独立拖宽、固定操作、最小宽度及亮暗紧凑选择样式。

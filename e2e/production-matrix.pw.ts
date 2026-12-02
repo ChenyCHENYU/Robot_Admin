@@ -28,8 +28,24 @@ async function expectVisibleTankAnchors(root: Locator) {
     '.matrix-grid .mach-cell[data-col-id="tank"][aria-rowspan="3"]'
   )
   await expect(anchors.first()).toHaveText('1# 酸洗槽')
-  const snapshots = await anchors.evaluateAll(elements =>
-    elements.flatMap(cell => {
+  const snapshots = await anchors.evaluateAll(elements => {
+    /** 同时考虑表格内滚动及页面外层裁剪。 */
+    const isUnclipped = (cell: Element, y: number): boolean => {
+      if (y < 0 || y > window.innerHeight) return false
+      for (
+        let parent = cell.parentElement;
+        parent;
+        parent = parent.parentElement
+      ) {
+        if (!/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowY))
+          continue
+        const { top, bottom } = parent.getBoundingClientRect()
+        if (y < top || y > bottom) return false
+      }
+      return true
+    }
+
+    return elements.flatMap(cell => {
       const rect = cell.getBoundingClientRect()
       if (rect.height <= 0) return []
       const viewport = cell
@@ -38,21 +54,7 @@ async function expectVisibleTankAnchors(root: Locator) {
       const x = rect.left + rect.width / 2
       const y = rect.top + rect.height / 2
       if (y < viewport.top || y > viewport.bottom) return []
-      // 页面内容区也会裁剪表格；只检查实际可见的中心点，不能只看表内视口。
-      let top = 0
-      let bottom = window.innerHeight
-      for (
-        let parent = cell.parentElement;
-        parent;
-        parent = parent.parentElement
-      ) {
-        if (!/auto|scroll|hidden|clip/.test(getComputedStyle(parent).overflowY))
-          continue
-        const bounds = parent.getBoundingClientRect()
-        top = Math.max(top, bounds.top)
-        bottom = Math.min(bottom, bounds.bottom)
-      }
-      if (y < top || y > bottom) return []
+      if (!isUnclipped(cell, y)) return []
       const hit = document.elementFromPoint(x, y)
       return [
         {
@@ -64,7 +66,7 @@ async function expectVisibleTankAnchors(root: Locator) {
         },
       ]
     })
-  )
+  })
   expect(snapshots.length).toBeGreaterThan(0)
   for (const snapshot of snapshots) {
     expect(snapshot.height).toBeGreaterThan(150)

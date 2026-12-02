@@ -34,7 +34,8 @@
         <dl class="about-hero__meta"
           ><dt>维护者</dt><dd>CHENY</dd><dt>许可证</dt><dd>MIT</dd
           ><dt>应用架构</dt><dd>单体 SPA</dd><dt>业务组件库</dt
-          ><dd>{{ componentVersion }}</dd></dl
+          ><dd>{{ componentVersion }}</dd
+          ><dt>Bun</dt><dd>{{ bunVersion }}</dd></dl
         >
         <div class="about-profile__counts"
           ><div
@@ -194,6 +195,7 @@
   import type { DataTableRowData } from 'naive-ui'
   import {
     applicationVersion,
+    bunVersion,
     componentVersion,
     technicalGroups,
     ecosystemCount,
