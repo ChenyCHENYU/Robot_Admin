@@ -306,47 +306,59 @@ const addMachTableAliases = (
   aliases: Alias[],
   packageNames: string[]
 ): void => {
-  const root = machTableRoot
-  const coreSrc = resolve(root, 'packages/core/src')
-  const vueSrc = resolve(root, 'packages/vue/src')
-  const styles = resolve(root, 'packages/core/styles/mach-table.css')
+  const coreRoot = resolve(machTableRoot, 'packages/core')
+  const vueRoot = resolve(machTableRoot, 'packages/vue')
+  const coreSrc = resolve(coreRoot, 'src')
+  const vueSrc = resolve(vueRoot, 'src')
+  const styleRoot = resolve(coreRoot, 'styles')
+  const styles = resolve(styleRoot, 'mach-table.css')
 
-  if (![coreSrc, vueSrc, styles].every(existsSync)) {
+  if (
+    ![resolve(coreSrc, 'index.ts'), resolve(vueSrc, 'index.ts'), styles].every(
+      existsSync
+    )
+  ) {
     console.warn('⚠️  MachTable 本地源码未找到，回退到 npm 安装版本')
-    console.warn(`    路径: ${root}`)
+    console.warn(`    路径: ${machTableRoot}`)
     return
   }
 
-  // 子入口必须先于主入口匹配，保证 Vue 源码中的 adapter 引用也来自同一仓库。
+  // 可选入口和主表共享同一份 Core 源码，行拖拽等能力才能共享实例状态。
+  collectSourceSubpathAliases(
+    coreRoot,
+    coreSrc,
+    '@agile-team/mach-table',
+    aliases
+  )
+  collectSourceSubpathAliases(
+    vueRoot,
+    vueSrc,
+    '@agile-team/mach-table-vue',
+    aliases
+  )
+  const multiRange = resolve(coreSrc, 'multiRange.ts')
+  if (existsSync(multiRange)) {
+    aliases.push({
+      find: /^@agile-team\/mach-table\/multi-range$/,
+      replacement: multiRange,
+    })
+  }
+  for (const file of ['mach-table.css', 'workbench.css', 'server-side.css']) {
+    const replacement = resolve(styleRoot, file)
+    if (existsSync(replacement)) {
+      aliases.push({
+        find: new RegExp(
+          `^@agile-team/mach-table(?:-vue)?/styles/${escapeRegExp(file)}$`
+        ),
+        replacement,
+      })
+    }
+  }
   aliases.push(
     {
       find: /^@agile-team\/mach-table-vue\/styles\.css$/,
       replacement: styles,
     },
-    {
-      find: /^@agile-team\/mach-table-vue\/styles\/mach-table\.css$/,
-      replacement: styles,
-    },
-    {
-      find: /^@agile-team\/mach-table\/styles\/mach-table\.css$/,
-      replacement: styles,
-    },
-    {
-      find: /^@agile-team\/mach-table\/adapter$/,
-      replacement: resolve(coreSrc, 'adapter.ts'),
-    },
-    {
-      find: /^@agile-team\/mach-table\/worker$/,
-      replacement: resolve(coreSrc, 'worker.ts'),
-    },
-    ...['async', 'workflows', 'adapters', 'worker', 'ui', 'editors'].map(
-      subpath => ({
-        find: new RegExp(
-          `^@agile-team/mach-table-vue/${escapeRegExp(subpath)}$`
-        ),
-        replacement: resolve(vueSrc, `${subpath}.ts`),
-      })
-    ),
     {
       find: /^@agile-team\/mach-table-vue$/,
       replacement: resolve(vueSrc, 'index.ts'),

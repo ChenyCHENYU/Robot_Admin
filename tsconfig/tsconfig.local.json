@@ -20,17 +20,13 @@
         "../../MachTable/packages/core/dist/index.d.ts",
         "../node_modules/@agile-team/mach-table"
       ],
-      "@agile-team/mach-table/adapter": [
-        "../../MachTable/packages/core/dist/adapter.d.ts",
-        "../node_modules/@agile-team/mach-table/adapter"
-      ],
+      "@agile-team/mach-table/*": ["../../MachTable/packages/core/dist/*.d.ts"],
       "@agile-team/mach-table-vue": [
         "../../MachTable/packages/vue/dist/index.d.ts",
         "../node_modules/@agile-team/mach-table-vue"
       ],
-      "@agile-team/mach-table-vue/workflows": [
-        "../../MachTable/packages/vue/dist/workflows.d.ts",
-        "../node_modules/@agile-team/mach-table-vue/workflows"
+      "@agile-team/mach-table-vue/*": [
+        "../../MachTable/packages/vue/dist/*.d.ts"
       ],
       "@agile-team/mach-table-vue/styles.css": [
         "../../MachTable/packages/core/styles/mach-table.css",
