@@ -15,10 +15,11 @@
     <section class="replica-panel tracking-query">
       <C_FormSearch
         class="replica-search"
-        :model-value="initialQuery"
+        :model-value="view.initialQuery"
         aria-label="作业进程查询"
         :form-item-list="TRACKING_SEARCH"
-        :config="{ ...REPLICA_SEARCH, onSearch: view.search }"
+        :config="REPLICA_SEARCH"
+        @search="view.search"
       />
       <C_ActionBar
         class="replica-toolbar tracking-actions"
@@ -48,7 +49,7 @@
           ><span>状态 / 时长</span
           ><strong>{{ view.timeline.statusLabel }}</strong></div
         >
-        <p>单击切换炉次，双击异常时间块或按 Enter 查看明细。</p>
+        <p>单击下方时间块切换炉次信息，双击异常时间块查看异常明细。</p>
       </div>
       <dl class="replica-fields tracking-values">
         <div
@@ -83,7 +84,10 @@
       </div>
     </section>
 
-    <section class="replica-panel tracking-timeline">
+    <section
+      class="replica-panel tracking-timeline"
+      aria-label="工序时间轴"
+    >
       <div class="tracking-legend">
         <span
           v-for="(label, status) in TRACK_STATUS"
@@ -95,34 +99,53 @@
           />{{ label }}
         </span>
       </div>
-      <C_ResourceSchedule
-        v-if="view.timeline.bookings.length"
-        class="tracking-schedule"
-        title="工序时间轴"
-        :range="TRACK_RANGE"
-        :axis-ticks="TRACK_TICKS"
-        :format-tick="formatTrackTick"
-        :resources="view.timeline.resources"
-        :bookings="view.timeline.bookings"
-        :model-value="active?.id ?? null"
-        :booking-tone="view.timeline.tone"
-        :booking-label="view.timeline.label"
-        :activatable="view.timeline.activatable"
-        time-zone="Asia/Shanghai"
-        density="compact"
-        hide-details
-        @update:model-value="view.timeline.select"
-        @activate="view.timeline.activate"
+      <div
+        v-if="view.timeline.lanes.length"
+        class="timeline-scroll"
       >
-        <template #booking="{ booking }">
-          {{ booking.label }}
-          <i
-            v-if="view.timeline.activatable(booking)"
-            class="tracking-exception-marker"
-            aria-hidden="true"
-          />
-        </template>
-      </C_ResourceSchedule>
+        <div class="timeline-hours">
+          <span>工序</span>
+          <span
+            v-for="hour in 24"
+            :key="hour"
+            >{{ hour - 1 }}:00</span
+          >
+        </div>
+        <div
+          v-for="lane in view.timeline.lanes"
+          :key="lane.process"
+          class="timeline-row"
+        >
+          <strong>{{ lane.process }}</strong>
+          <div class="timeline-track">
+            <NTooltip
+              v-for="row in lane.rows"
+              :key="row.id"
+              :delay="150"
+            >
+              <template #trigger>
+                <button
+                  type="button"
+                  class="timeline-bar"
+                  :class="{ 'has-exception': view.timeline.hasException(row) }"
+                  :data-status="row.status"
+                  :style="timeBlockStyle(row)"
+                  :aria-pressed="row.id === active?.id"
+                  :aria-label="timeBlockLabel(row)"
+                  @click="view.timeline.select(row.id)"
+                  @dblclick="view.exception.show(row)"
+                  @keydown.enter.prevent="view.timeline.activate(row)"
+                  >{{ row.heat }}</button
+                >
+              </template>
+              {{ timeBlockLabel(row) }}
+              <div v-if="view.timeline.hasException(row)"
+                >双击或按 Enter 查看异常明细</div
+              >
+            </NTooltip>
+          </div>
+        </div>
+      </div>
       <NEmpty
         v-else
         class="tracking-empty"
@@ -189,17 +212,16 @@
     LIMIT_COLUMNS,
     TRACKING_SEARCH,
     SAMPLE_COLUMNS,
-    TRACK_RANGE,
     TRACK_STATUS,
-    TRACK_TICKS,
-    formatTrackTick,
+    timeBlockLabel,
+    timeBlockStyle,
     useTrackingDemo,
   } from './data'
 
   defineOptions({ name: 'ReplicaTracking' })
 
   const theme = s_themeStore()
-  const { view, initialQuery, workEditor, workFields } = useTrackingDemo()
+  const { view, workEditor, workFields } = useTrackingDemo()
   const active = computed(() => view.timeline.active)
   const chemistryTables = computed(() => [
     {

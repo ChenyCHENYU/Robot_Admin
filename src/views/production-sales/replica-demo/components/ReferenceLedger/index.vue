@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:18:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\components\ReferenceLedger\index.vue
  * @Description: 基础资料各页签复用的查询、表格和维护表单
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -14,7 +14,8 @@
       :model-value="initialQuery"
       :aria-label="definition.title + '查询'"
       :form-item-list="view.searchFields"
-      :config="{ ...REPLICA_SEARCH, onSearch: view.search }"
+      :config="REPLICA_SEARCH"
+      @search="view.search"
     />
     <section
       class="replica-panel reference-card"
@@ -33,7 +34,7 @@
         <label :id="id + '-picker'">{{ definition.picker.label }}</label>
         <NSelect
           :value="view.picker.current"
-          :options="pickerOptions"
+          :options="view.picker.options"
           :aria-labelledby="id + '-picker'"
           placeholder="请选择或搜索物料"
           size="small"
@@ -43,13 +44,13 @@
         />
       </div>
       <div
-        v-if="definition.picker && view.current"
+        v-if="view.picker.preview.length"
         class="reference-preview"
       >
         <span
-          v-for="field in previewFields"
+          v-for="field in view.picker.preview"
           :key="field.key"
-          >{{ field.label }} <b>{{ view.current[field.key] || '—' }}</b></span
+          >{{ field.label }} <b>{{ field.value }}</b></span
         >
       </div>
       <div class="replica-grid">
@@ -96,18 +97,6 @@
   const id = useId()
   const { view, tableRef, initialQuery, editor, editorFields } =
     useReferenceLedger(definition)
-  const previewFields = definition.fields.filter(field =>
-    definition.picker?.preview.includes(field.key)
-  )
-  const pickerOptions = computed(() => {
-    const { picker } = definition
-    return picker
-      ? view.picker.records.map(row => ({
-          label: `${row[picker.code]} · ${row[picker.text]}`,
-          value: row.id,
-        }))
-      : []
-  })
 </script>
 
 <style scoped lang="scss">

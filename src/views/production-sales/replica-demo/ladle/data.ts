@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\ladle\data.ts
  * @Description: 钢包查询、列定义和本地维护
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -17,10 +17,9 @@ import {
   type VueColDef,
 } from '@agile-team/mach-table-vue'
 import { statusTag } from '../../shared/presentation'
-import { actionIcons } from '../../shared/actionIcons'
+import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
 import { FACTORIES, YES_NO } from '../presentation'
-import { useReplicaConfirm } from '../useReplicaConfirm'
-import { useReplicaEditor } from '../useReplicaEditor'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 
 const blankLadle = (factory = 'YTS0') => ({
   id: '',
@@ -106,25 +105,24 @@ const DATE_FORMAT = {
   valueMode: 'formatted',
   attrs: { valueFormat: 'yyyy-MM-dd' },
 } as const
+const INTEGER_INPUT = { min: 0, precision: 0 }
 
 export const LADLE_EDITOR_FIELDS = LADLE_FIELDS.filter(
   field => !('readOnly' in field && field.readOnly)
 ).map<FormOption<Ladle>>(field => {
-  const base = { label: field.label, required: field.required }
+  const base = { prop: field.key, label: field.label, required: field.required }
   switch (field.kind) {
     case 'date':
-      return { ...base, prop: field.key, type: 'datePicker', ...DATE_FORMAT }
+      return { ...base, type: 'datePicker', ...DATE_FORMAT }
     case 'number':
       return {
         ...base,
-        prop: field.key,
         type: 'inputNumber',
-        attrs: { min: 0, max: 9999999999, precision: 0 },
+        attrs: { ...INTEGER_INPUT, max: 9999999999 },
       }
     case 'select':
       return {
         ...base,
-        prop: field.key,
         type: 'select',
         children: field.options,
         attrs: { clearable: false },
@@ -132,7 +130,6 @@ export const LADLE_EDITOR_FIELDS = LADLE_FIELDS.filter(
     default:
       return {
         ...base,
-        prop: field.key,
         type: 'input',
         attrs: {
           maxlength: field.maxLength,
@@ -148,23 +145,18 @@ export const LADLE_SEARCH = LADLE_FIELDS.map<SearchFormItem<Ladle>>(field => {
     case 'date':
       return { prop: field.key, label, type: 'date', ...DATE_FORMAT }
     case 'number':
-      return {
-        prop: field.key,
-        label,
-        type: 'number',
-        attrs: { min: 0, precision: 0 },
-      }
-    case 'select':
+      return { prop: field.key, label, type: 'number', attrs: INTEGER_INPUT }
+    case 'select': {
+      const select = { label, type: 'select', list: field.options } as const
       return field.key === 'factory'
         ? {
-            prop: field.key,
-            label,
-            type: 'select',
-            list: field.options,
+            ...select,
+            prop: 'factory',
             defaultValue: 'YTS0',
             attrs: { clearable: false },
           }
-        : { prop: field.key, label, type: 'select', list: field.options }
+        : { ...select, prop: 'closed' }
+    }
     default:
       return { prop: field.key, label, type: 'input' }
   }
@@ -223,7 +215,7 @@ const matchesLadle = (row: Ladle, query: Ladle) =>
 /** 查询表单、编辑表单和已应用条件分别持有，输入时不会重排列表。 */
 export function useLadleDemo() {
   const message = useMessage()
-  const confirm = useReplicaConfirm()
+  const dialog = useDialog()
   const records = ref(seedLadles())
   const query = ref(blankLadle())
   const applied = ref({ ...query.value })
@@ -271,31 +263,21 @@ export function useLadleDemo() {
     }
   }
 
-  const save = async (row: Ladle) => {
+  const { editor, open } = useFormModalEditor((draft: Ladle) => {
+    const row = prepareLadle(draft)
     records.value = [row, ...records.value.filter(item => item.id !== row.id)]
     message.success('钢包记录已保存')
-  }
-  const editor = useReplicaEditor({
-    createNewRow: () => blankLadle(query.value.factory),
-    editor: {
-      createTitle: '新增钢包',
-      editTitle: '修改钢包',
-      prepareSubmit: prepareLadle,
-    },
-    mutations: { create: save, update: save },
-    onError: error => {
-      message.warning(error.message)
-    },
   })
 
   /** 确认删除所选记录，完成后清除选择。 */
-  async function remove() {
+  function remove() {
     const ids = new Set(selected().map(row => row.id))
     if (!ids.size) {
       message.warning('请先勾选要删除的钢包记录')
       return
     }
-    const accepted = await confirm({
+    dialog.warning({
+      ...BUSINESS_DIALOG_BUTTONS,
       positiveButtonProps: {
         type: 'error',
         renderIcon: actionIcons.deleteOutline,
@@ -303,21 +285,27 @@ export function useLadleDemo() {
       title: '删除钢包记录',
       content: `确定删除选中的 ${ids.size} 条钢包记录吗？`,
       positiveText: '删除',
+      negativeText: '取消',
+      onPositiveClick: () => {
+        records.value = records.value.filter(row => !ids.has(row.id))
+        message.success('选中记录已删除')
+      },
     })
-    if (!accepted) return
-    records.value = records.value.filter(row => !ids.has(row.id))
-    message.success('选中记录已删除')
   }
 
   const toolbar: ActionItem[] = [
-    { key: 'create', onClick: editor.openCreate },
+    {
+      key: 'create',
+      onClick: () =>
+        open(blankLadle(query.value.factory), '新增钢包', 'create'),
+    },
     {
       key: 'edit',
       label: '修改',
       onClick: () => {
         const [row, ...others] = selected()
         if (!row || others.length) message.warning('请勾选一条要修改的钢包记录')
-        else editor.openEdit(row)
+        else open(row, '修改钢包')
       },
     },
     { key: 'delete', onClick: remove },

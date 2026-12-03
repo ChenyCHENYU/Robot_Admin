@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:17:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\transfer\data.ts
  * @Description: 钢水转移等额分摊、手工调整和履历
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -13,13 +13,12 @@ import {
   defineVueColumns,
   selectionColumn,
   useMachTable,
-  type AdvancedFilterModel,
   type CellValueChangedEvent,
   type RowClickEvent,
 } from '@agile-team/mach-table-vue'
+import { BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
 import { FACTORIES, REPLICA_GRID } from '../presentation'
-import { useReplicaConfirm } from '../useReplicaConfirm'
-import { useReplicaEditor } from '../useReplicaEditor'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 
 export const TRANSFER_GRID = {
   ...REPLICA_GRID,
@@ -178,6 +177,14 @@ const defaults = () => ({
   heat: '',
 })
 
+const matchesTransferQuery = (
+  row: Pick<Source, 'plant' | 'process' | 'heat'>,
+  query: ReturnType<typeof defaults>
+) =>
+  row.plant === query.plant &&
+  (!query.process || row.process === query.process) &&
+  row.heat.includes(query.heat.trim())
+
 export const TRANSFER_SEARCH: SearchFormItem<ReturnType<typeof defaults>>[] = [
   {
     prop: 'plant',
@@ -200,7 +207,8 @@ function share(total: number, size: number, index: number) {
 /** 将转移状态从履历派生，确认和取消共用一份事实记录。 */
 export function useSteelTransfer() {
   const message = useMessage()
-  const confirmAction = useReplicaConfirm()
+  const dialog = useDialog()
+  const sourceTable = useMachTable<Source>()
   const targetTable = useMachTable<Target>({ selection: true })
   const sourceRows = ref(seedSources())
   const initialQuery = defaults()
@@ -209,7 +217,6 @@ export function useSteelTransfer() {
   const activeId = ref('')
   const lastHistoryId = ref('')
   const targetSearch = ref('')
-  const targetKeyword = ref('')
   const chosen = computed(() =>
     [...targetTable.selectedRows.value].sort((a, b) =>
       a.heat.localeCompare(b.heat)
@@ -220,12 +227,7 @@ export function useSteelTransfer() {
   const reason = ref('')
 
   const historyRows = computed(() =>
-    journal.value.filter(
-      row =>
-        row.plant === applied.value.plant &&
-        (!applied.value.process || row.process === applied.value.process) &&
-        row.heat.includes(applied.value.heat.trim())
-    )
+    journal.value.filter(row => matchesTransferQuery(row, applied.value))
   )
   const currentHistory = computed(() =>
     historyRows.value.find(row => row.id === lastHistoryId.value)
@@ -233,12 +235,7 @@ export function useSteelTransfer() {
 
   const sources = computed(() =>
     sourceRows.value
-      .filter(
-        row =>
-          row.plant === applied.value.plant &&
-          (!applied.value.process || row.process === applied.value.process) &&
-          row.heat.includes(applied.value.heat.trim())
-      )
+      .filter(row => matchesTransferQuery(row, applied.value))
       .map(row =>
         journal.value.some(
           record => record.sourceId === row.id && record.status === '已确认'
@@ -262,21 +259,6 @@ export function useSteelTransfer() {
         factory: source.factory,
       }
     })
-  })
-  // 只过滤显示的目标炉次，保留勾选和已填写的份额。
-  const targetFilter = computed<AdvancedFilterModel | null>(() => {
-    if (!targetKeyword.value) return null
-    return {
-      version: 1,
-      root: {
-        kind: 'condition',
-        colId: 'heat',
-        filter: {
-          type: 'text',
-          conditions: [{ match: 'contains', value: targetKeyword.value }],
-        },
-      },
-    }
   })
   const materials = computed((): Material[] => {
     const source = active.value
@@ -346,13 +328,10 @@ export function useSteelTransfer() {
   /** 改换源炉次时一起清掉目标、手调和原因草稿。 */
   function selectSource(id: string) {
     const api = targetTable.api.value
-    if (api && !api.isDestroyed()) {
-      api.selection.clear()
-      api.selection.clearRange()
-    }
+    api?.view.resetInteraction()
+    api?.filtering.setModel(null)
     activeId.value = id
     targetSearch.value = ''
-    targetKeyword.value = ''
     overrides.clear()
     editing.value = false
     reason.value = ''
@@ -361,10 +340,26 @@ export function useSteelTransfer() {
   /** 按厂别、工序、炉号过滤源炉次及履历。 */
   function search(params: typeof initialQuery) {
     applied.value = params
+    sourceTable.api.value?.selection.clear()
+    lastHistoryId.value = ''
     selectSource('')
   }
 
   const cancellation = reactive({ open: false, reason: '' })
+
+  /** 仅过滤显示范围，勾选及手调份额继续由原表和草稿保留。 */
+  function filterTargets(keyword = targetSearch.value) {
+    if (active.value?.status !== '可转移') {
+      message.warning(allocationHint.value)
+      return
+    }
+    const value = keyword.trim()
+    targetTable.api.value?.filtering.setModel(
+      value
+        ? { heat: { type: 'text', conditions: [{ match: 'contains', value }] } }
+        : null
+    )
+  }
 
   /** 表格校验通过后记录这一炉次手调的份额。 */
   function editAllocation({
@@ -376,7 +371,7 @@ export function useSteelTransfer() {
     }
   }
 
-  /** 仅丢弃明确取消勾选的手调份额。 */
+  /** 筛选只改变显示，按实际勾选状态清理已经撤销的手调份额。 */
   watch(
     chosen,
     selectedRows => {
@@ -389,65 +384,62 @@ export function useSteelTransfer() {
     { flush: 'sync' }
   )
 
-  const actualEditor = useReplicaEditor<Source>({
-    editor: { editTitle: '调整原实绩' },
-    mutations: {
-      update: async ({ id, weight, material }) => {
-        if (active.value?.id !== id || active.value.status !== '可转移')
-          throw new Error('当前炉次无法调整，请重新选择可转移的源炉次')
-        if (weight == null || weight <= 0 || material == null || material < 0)
-          throw new Error('请填写有效的出钢重量和物耗')
-        sourceRows.value = sourceRows.value.map(row =>
-          row.id === id ? { ...row, weight, material } : row
-        )
-        overrides.clear()
-        message.success('原实绩已更新')
-      },
-    },
-    onError: error => {
-      message.warning(error.message)
-    },
-  })
+  const { editor: actualEditor, open: openActualEditor } = useFormModalEditor(
+    ({ id, weight, material }: Source) => {
+      if (active.value?.id !== id || active.value.status !== '可转移')
+        throw new Error('当前炉次无法调整，请重新选择可转移的源炉次')
+      if (weight == null || weight <= 0 || material == null || material < 0)
+        throw new Error('请填写有效的出钢重量和物耗')
+      sourceRows.value = sourceRows.value.map(row =>
+        row.id === id ? { ...row, weight, material } : row
+      )
+      overrides.clear()
+      message.success('原实绩已更新')
+    }
+  )
 
   /** 原实绩仅在未转移状态下开放修改。 */
   function reviseActual() {
     const row = active.value
-    if (row?.status === '可转移') actualEditor.openEdit(row)
+    if (row?.status === '可转移') openActualEditor(row, '调整原实绩')
     else message.warning(allocationHint.value)
   }
 
   /** 只有总物耗守恒且来源可转移时才登记履历。 */
-  async function confirm() {
+  function confirm() {
     const source = active.value
     if (!source || !canConfirm.value) return
     const rows = allocation.value
-    const explanation = reason.value.trim()
-    const accepted = await confirmAction({
+    dialog.warning({
+      ...BUSINESS_DIALOG_BUTTONS,
       title: '确认分摊',
       content: `确定将炉次 ${source.heat} 的钢水和物耗分摊至 ${rows.length} 个目标炉次吗？`,
-    })
-    if (!accepted) return
-    journal.value = [
-      {
-        id: crypto.randomUUID(),
-        sourceId: source.id,
-        plant: source.plant,
-        factory: source.factory,
-        heat: source.heat,
-        process: source.process,
-        count: rows.length,
-        targets: rows.map(row => row.heat).join('、'),
-        steel: source.weight,
-        material: source.material,
-        status: '已确认',
-        time: new Date().toLocaleString('sv-SE'),
-        reason: explanation,
-        cancellation: '',
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: () => {
+        journal.value = [
+          {
+            id: crypto.randomUUID(),
+            sourceId: source.id,
+            plant: source.plant,
+            factory: source.factory,
+            heat: source.heat,
+            process: source.process,
+            count: rows.length,
+            targets: rows.map(row => row.heat).join('、'),
+            steel: source.weight,
+            material: source.material,
+            status: '已确认',
+            time: new Date().toLocaleString('sv-SE'),
+            reason: reason.value.trim(),
+            cancellation: '',
+          },
+          ...journal.value,
+        ]
+        selectSource(source.id)
+        message.success('钢水转移及物料分摊已确认')
       },
-      ...journal.value,
-    ]
-    selectSource(source.id)
-    message.success('钢水转移及物料分摊已确认')
+    })
   }
 
   /** 取消履历后释放来源，保留取消原因及历史记录。 */
@@ -468,6 +460,7 @@ export function useSteelTransfer() {
   }
 
   const view = reactive({
+    initialQuery,
     search,
     source: {
       rows: sources,
@@ -481,16 +474,9 @@ export function useSteelTransfer() {
     },
     target: {
       rows: targets,
-      filter: targetFilter,
       hint: targetsHint,
       search: targetSearch,
-      apply: () => {
-        if (active.value?.status !== '可转移') {
-          message.warning(allocationHint.value)
-          return
-        }
-        targetKeyword.value = targetSearch.value.trim()
-      },
+      apply: filterTargets,
     },
     allocation: {
       rows: allocation,
@@ -523,5 +509,10 @@ export function useSteelTransfer() {
       },
     },
   })
-  return { view, initialQuery, actualEditor, targetTable }
+  return {
+    view,
+    actualEditor,
+    sourceTable,
+    targetTable,
+  }
 }

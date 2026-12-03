@@ -2,12 +2,23 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-02 18:08:38
+ * @LastEditTime: 2026-12-03 09:07:05
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\dispatch\index.scss
  * @Description: 调度页的双层列表与计划汇总
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 @use '../workbench';
+
+.replica-split-scroll .dispatch-details {
+  min-height: 11rem;
+}
+
+.dispatch-page .replica-heading small {
+  margin-left: 8px;
+  color: var(--replica-secondary);
+  font-size: 12px;
+  font-weight: 400;
+}
 
 .dispatch-selection {
   margin: 5px 0 0;
