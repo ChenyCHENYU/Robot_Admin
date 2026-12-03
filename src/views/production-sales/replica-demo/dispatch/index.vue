@@ -35,6 +35,7 @@
           >
             <MachTable
               v-bind="REPLICA_GRID"
+              :ref="table.ref"
               column-layout="auto"
               :row-data="view.ledger.rows"
               :column-defs="PLAN_COLUMNS"
@@ -47,7 +48,6 @@
               :select-on-row-click="false"
               row-drag
               @row-clicked="view.ledger.click"
-              @selection-changed="view.ledger.select"
               @row-drag-end="view.ledger.reorder"
             />
             <template #footer>
@@ -130,7 +130,7 @@
 
   const theme = s_themeStore()
   const colorMode = computed(() => (theme.isDark ? 'dark' : 'light'))
-  const view = useDispatchDemo()
+  const { table, page: view } = useDispatchDemo()
 </script>
 
 <style lang="scss" scoped>

@@ -12,11 +12,11 @@ import {
   defineVueColumns,
   dragColumn,
   selectionColumn,
+  useMachTable,
   type RowClickEvent,
   type RowDragEndEvent,
   type RowDragPolicy,
   type RowStyleRule,
-  type SelectionChangedEvent,
 } from '@agile-team/mach-table-vue'
 import { reorderRows } from '@agile-team/mach-table-vue/ordering'
 import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
@@ -222,9 +222,12 @@ export function useDispatchDemo() {
   const details = computed(() =>
     active.value ? createSlabs(active.value) : []
   )
-  const selectedIds = ref<string[]>([])
+  const table = useMachTable<Plan>({ selection: true })
+  const selectedIds = computed(
+    () => new Set(table.selectedRows.value.map(row => row.id))
+  )
   const selection = computed(() =>
-    rows.value.filter(row => selectedIds.value.includes(row.id))
+    rows.value.filter(row => selectedIds.value.has(row.id))
   )
   const workOrders = computed(() =>
     [
@@ -323,8 +326,14 @@ export function useDispatchDemo() {
 
   /** 应用当前查询并重新定位首条计划。 */
   function search(params: ReturnType<typeof emptyQuery>) {
+    const api = table.api.value
+    if (api && !api.isDestroyed()) {
+      api.selection.clear()
+      api.selection.clearRange()
+    }
     applied.value = params
     activeId.value = ''
+    api?.pagination.setPage(1)
   }
 
   /** 按主键更新计划，避免遗漏未勾选的明细关系。 */
@@ -407,7 +416,7 @@ export function useDispatchDemo() {
         row =>
           row.factory === source.factory &&
           row.cast === source.cast &&
-          !selectedIds.value.includes(row.id)
+          !selectedIds.value.has(row.id)
       )
     )
   })
@@ -586,7 +595,7 @@ export function useDispatchDemo() {
     message.success('顺序已更新')
   }
 
-  return reactive({
+  const page = reactive({
     query,
     search,
     searchFields,
@@ -621,9 +630,7 @@ export function useDispatchDemo() {
       click: (event: RowClickEvent<Plan>) => {
         activeId.value = event.rowNode.data?.id ?? ''
       },
-      select: (event: SelectionChangedEvent<Plan>) => {
-        selectedIds.value = event.selectedRows.map(row => row.id)
-      },
     },
   })
+  return { table, page }
 }
