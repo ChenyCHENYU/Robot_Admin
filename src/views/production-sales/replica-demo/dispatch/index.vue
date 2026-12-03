@@ -36,7 +36,7 @@
             <C_ActionBar
               class="replica-toolbar"
               :actions="view.toolbar"
-              :config="toolbarConfig"
+              :config="REPLICA_TOOLBAR"
             />
             <h2
               id="dispatch-plans"
@@ -127,7 +127,6 @@
 
   defineOptions({ name: 'ReplicaDispatch' })
 
-  const toolbarConfig = { ...REPLICA_TOOLBAR, size: 'tiny' } as const
   const theme = s_themeStore()
   const {
     table,
