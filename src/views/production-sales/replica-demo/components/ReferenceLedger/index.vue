@@ -56,6 +56,7 @@
         <MachTable
           ref="tableRef"
           v-bind="REPLICA_GRID"
+          column-layout="auto"
           :column-defs="view.columns"
           :row-data="view.rows"
           :pagination="REPLICA_PAGINATION"

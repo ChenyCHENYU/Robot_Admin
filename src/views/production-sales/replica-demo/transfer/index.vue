@@ -142,6 +142,7 @@
             >
               <MachTable
                 :key="view.source.active.id"
+                :ref="targetTable.ref"
                 v-bind="TRANSFER_GRID"
                 :row-data="view.target.rows"
                 :column-defs="TARGET_COLUMNS"
@@ -150,7 +151,6 @@
                 row-selection="multiple"
                 :row-number="false"
                 :max-body-height="180"
-                @selection-changed="view.target.select"
               >
                 <template #empty
                   ><NEmpty
@@ -349,7 +349,7 @@
 
   const theme = s_themeStore()
   const colorMode = computed(() => (theme.isDark ? 'dark' : 'light'))
-  const { view, initialQuery, actualEditor } = useSteelTransfer()
+  const { view, initialQuery, actualEditor, targetTable } = useSteelTransfer()
 </script>
 
 <style lang="scss" scoped>

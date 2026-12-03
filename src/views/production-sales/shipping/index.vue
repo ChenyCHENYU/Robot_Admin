@@ -374,8 +374,8 @@
               :row-selection="
                 view.tasks.current.status === 'waiting' ? 'multiple' : 'none'
               "
-              :theme="themeStore.isDark ? 'dark' : 'light'"
-              @selection-changed="view.inventory.sync" /></div
+              :select-on-row-click="false"
+              :theme="themeStore.isDark ? 'dark' : 'light'" /></div
           ><p class="ps-footnote">{{
             view.tasks.current.status === 'waiting'
               ? '仅匹配当前单据的钢种与质量放行库存；配载数量一致后可生成装车单。'

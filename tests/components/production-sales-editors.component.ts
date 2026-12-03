@@ -156,7 +156,7 @@ test('保存实际配载批次与车辆后，切任务和确认出厂均保留�
           rowKey: 'id',
           rowSelection:
             view.tasks.current?.status === 'waiting' ? 'multiple' : 'none',
-          onSelectionChanged: view.inventory.sync,
+          selectOnRowClick: false,
         }),
       ])
   )
@@ -167,13 +167,15 @@ test('保存实际配载批次与车辆后，切任务和确认出厂均保留�
     shipping.vehicle.data.gate = 'B-01'
     expect(shipping.schedule.conflictingOrders).toEqual([])
     const available = shipping.inventory.rows
-    available[0].batch = '实际放行批次'
-    available[0].weightKg -= 1
-    available[1].weightKg += 1
     const snapshot = available.map(lot => ({ ...lot }))
+    snapshot[0].batch = '实际放行批次'
+    snapshot[0].weightKg -= 1
+    snapshot[1].weightKg += 1
     shipping.inventory.recommend()
     expect(shipping.inventory.matchedCount).toBe(3)
     expect(shipping.inventory.matchedKg).toBe(22800)
+    shipping.inventory.grid.api.value?.rows.setData(snapshot)
+    expect(shipping.inventory.grid.selectedRows.value[0]).toBe(snapshot[0])
     await shipping.vehicle.assign()
     expect(shipping.tasks.current).toMatchObject({
       status: 'loading',
