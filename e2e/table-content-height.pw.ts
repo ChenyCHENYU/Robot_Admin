@@ -49,7 +49,7 @@ test('MachTable 使用内置分页，少量炉次随内容收起并保留底部�
   await expect(ledger.locator('.mach-pagination')).toBeVisible()
   await expect(ledger.locator('.mach-pagination-total')).toContainText('18')
   await ledger.locator('.mach-pagination-next').click()
-  await expect(ledger.locator('.mach-pagination-page')).toContainText('2 / 2')
+  await expect(ledger.locator('[aria-current="page"]')).toHaveText('2')
   await expect(
     ledger.locator('.mach-pane--center .mach-row[data-id="PLAN-11"]')
   ).toBeVisible()
@@ -62,7 +62,7 @@ test('MachTable 使用内置分页，少量炉次随内容收起并保留底部�
     ledger.locator('.mach-pane--center .mach-row[data-index="0"]')
   ).toHaveAttribute('data-id', 'PLAN-12')
   await expect(ledger.locator('.mach-pagination-total')).toContainText('18')
-  await ledger.locator('.mach-pagination-first').click()
+  await ledger.locator('.mach-pagination-numbers button').first().click()
   await expect(
     ledger.locator('.mach-pane--center .mach-row[data-index="0"]')
   ).toHaveAttribute('data-id', 'PLAN-1')
@@ -118,8 +118,8 @@ test('销售订单主表复用 MachTable 分页且详情弹窗不继承工作区
     timeout: 20_000,
   })
   await master.locator('.mach-pagination-next').click()
-  await expect(master.locator('.mach-pagination-page')).toContainText('2 / 2')
-  await master.locator('.mach-pagination-first').click()
+  await expect(master.locator('[aria-current="page"]')).toHaveText('2')
+  await master.locator('.mach-pagination-numbers button').first().click()
   await master
     .getByRole('button', { name: '查看SO-2026-001详情', exact: true })
     .click()

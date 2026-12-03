@@ -14,6 +14,7 @@ import {
   TABLE_GLOBAL_CONFIG_KEY,
 } from '@robot-admin/naive-ui-components/config'
 import { notification } from '@/plugins/discrete'
+import { TABLE_PAGINATION } from '@/config/table-pagination'
 import { s_languageStore } from '@/stores/language'
 import { s_userStore } from '@/stores/user'
 import { buildTablePreferenceScope } from '@/utils/d_tablePreferences'
@@ -33,7 +34,7 @@ export function setupNaiveUI(app: App) {
   app.provide(FORM_GLOBAL_CONFIG_KEY, { density: 'compact' })
   const user = s_userStore()
   app.provide(TABLE_GLOBAL_CONFIG_KEY, {
-    defaults: { density: 'compact' },
+    defaults: { density: 'compact', pagination: TABLE_PAGINATION },
     /** 表格包只接收通用命名空间；身份信息和登录生命周期由应用管理。 */
     get persistPrefix() {
       if (!user.token) return undefined
