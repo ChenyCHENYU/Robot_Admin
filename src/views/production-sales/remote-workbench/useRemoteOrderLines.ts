@@ -55,7 +55,16 @@ export function useRemoteOrderLines({
     pageSize: 4,
     pageSizeOptions: [4, 8],
     keepPreviousData: true,
-    request: async params => toDetailPage(await request(params)),
+    request: async params => {
+      if (!params.query.orderId)
+        return {
+          rows: [],
+          total: 0,
+          columns: [],
+          variant: params.query.variant,
+        }
+      return toDetailPage(await request(params))
+    },
     errorOverlay: () =>
       '明细加载失败，请点击上方“重试明细”；订单列表仍可使用。',
     onSuccess: ({ columns, variant }) => {
@@ -78,6 +87,8 @@ export function useRemoteOrderLines({
     query.clearSelection()
     query.rows.value = []
     query.total.value = 0
+    query.error.value = null
+    accepted.value = { variant: variant.value, columns: [] }
   }
   const columns = computed(() =>
     defineVueColumns<RemoteLine>([

@@ -6,6 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
+import { useValidationScope } from '@robot-admin/naive-ui-components/workflows'
 import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import {
   ACTUAL_SECTIONS,
@@ -52,6 +53,17 @@ export function useProductionActual() {
   const traceNodes = computed(() => heatTraceNodes(current.value))
   const activeSection = ref<ActualSectionKey>('charge')
   const forms = new Map<ActualSectionKey, FormInstance<ActualModel>>()
+  const validation = useValidationScope()
+  for (const { key } of ACTUAL_SECTIONS) {
+    validation.register({
+      id: key,
+      validate: () => {
+        const form = forms.get(key)
+        if (!form) throw new Error('录入区域尚未就绪')
+        return form.validate()
+      },
+    })
+  }
   const notice = ref('录入原始实绩并保存；成分偏差会保留并提示复核。')
   const saving = ref(false)
   const dirty = computed(() =>
@@ -110,13 +122,17 @@ export function useProductionActual() {
     activeSection.value = 'chemistry'
     await forms.get('chemistry')?.revealField(field)
   }
+  const clearValidation = () => {
+    validation.clear()
+    forms.forEach(form => form.clearValidation())
+  }
   const activate = (id: string) => {
     const index = HEATS.findIndex(heat => heat.id === id)
     if (index < 0) return
     activeHeatIndex.value = index
     model.value = { ...saved.value }
     traceRecord.value = 'shipment'
-    forms.forEach(form => form.clearValidation())
+    clearValidation()
   }
   const chooseHeat = (id: string) => {
     if (id === current.value.id || saving.value) return
@@ -136,29 +152,17 @@ export function useProductionActual() {
   const restore = () => {
     if (review.locked.value || saving.value) return
     model.value = { ...saved.value }
-    forms.forEach(form => form.clearValidation())
+    clearValidation()
     notice.value = '已恢复当前炉次最近一次保存的记录。'
-  }
-  const validateRegion = async (key: ActualSectionKey): Promise<boolean> => {
-    const form = forms.get(key)
-    if (!form) return false
-    try {
-      await form.validate()
-      return true
-    } catch {
-      return false
-    }
   }
   const save = async () => {
     if (saving.value || review.locked.value) return
     saving.value = true
     try {
-      const results = await Promise.all(
-        ACTUAL_SECTIONS.map(({ key }) => validateRegion(key))
-      )
-      const invalid = results.findIndex(result => !result)
-      if (invalid >= 0) {
-        navigate(ACTUAL_SECTIONS[invalid].key)
+      if (!(await validation.validate())) {
+        const source = validation.issues.value[0]?.source
+        const section = ACTUAL_SECTIONS.find(({ key }) => key === source)
+        if (section) navigate(section.key)
         notice.value = '请补齐表单中标记的实绩数据。'
         return
       }

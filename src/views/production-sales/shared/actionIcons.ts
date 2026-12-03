@@ -125,3 +125,10 @@ export const BUSINESS_DIALOG_BUTTONS = {
   negativeButtonProps: { renderIcon: actionIcons.close },
   positiveButtonProps: { renderIcon: actionIcons.check },
 }
+
+/** 确认框从中心进入，连续点击触发按钮时由用户显式取消。 */
+export const BUSINESS_CONFIRM_DIALOG = {
+  ...BUSINESS_DIALOG_BUTTONS,
+  transformOrigin: 'center',
+  maskClosable: false,
+} as const

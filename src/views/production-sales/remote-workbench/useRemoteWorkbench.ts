@@ -48,7 +48,7 @@ import {
   recordLink,
   statusTag,
 } from '../shared/presentation'
-import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
+import { BUSINESS_CONFIRM_DIALOG } from '../shared/actionIcons'
 import { isAbortError } from '@/utils/abort'
 import { DRAFT_FIELDS } from './data'
 import { useRemoteOrderDraft } from './useRemoteOrderDraft'
@@ -70,7 +70,20 @@ export function useRemoteWorkbench() {
   const faults = reactive({ ...DEFAULT_FAULTS })
   const api = createRemoteOrderDemoApi(faults)
   const query = ref<OrderSearch>({ keyword: '', status: null, urgent: null })
-  const appliedQuery = shallowRef<OrderSearch>({ ...query.value })
+  const submittedQuery = shallowRef({
+    criteria: { ...query.value },
+    revision: 0,
+  })
+  let requestRevision = 0
+  let pendingSearch:
+    { revision: number; resolve: (applied: boolean) => void } | undefined
+  /** 只结算对应的搜索条件，忽略已被替换的请求结果。 */
+  function settleSearch(revision: number, applied: boolean) {
+    if (pendingSearch?.revision !== revision) return
+    const { resolve } = pendingSearch
+    pendingSearch = undefined
+    resolve(applied)
+  }
   const removingId = ref<string | null>(null)
   const confirming = ref(false)
   let confirmation: DialogReactive | null = null
@@ -120,25 +133,38 @@ export function useRemoteWorkbench() {
     urgentLabel: urgent.label,
     statusCell,
   })
-  const orders = useMachTableQuery<RemoteOrder, OrderSearch>({
+  const orders = useMachTableQuery({
     rowKey: 'id',
-    query: appliedQuery,
+    query: submittedQuery,
     pageSize: 6,
     pageSizeOptions: [6, 12],
     showPageJump: true,
     keepPreviousData: true,
-    request: async params =>
-      toOrderPage(
-        await (remote ? getRemoteOrdersApi(params) : api.getOrdersApi(params))
-      ),
+    request: async ({ query: { criteria, revision }, ...page }) => {
+      requestRevision = revision
+      const params = { ...page, query: criteria }
+      try {
+        const result = toOrderPage(
+          await (remote ? getRemoteOrdersApi(params) : api.getOrdersApi(params))
+        )
+        return { ...result, revision }
+      } catch (error) {
+        // 查询控制器忽略取消错误；只有传输主动取消才直接结束当前搜索。
+        if (!params.signal.aborted && isAbortError(error))
+          settleSearch(revision, false)
+        throw error
+      }
+    },
     errorOverlay: () => '订单查询暂不可用，请点击上方“重试订单”。',
     onSuccess: result => {
+      settleSearch(result.revision, true)
       if (!activeOrder.value && result.rows[0]) activateOrder(result.rows[0])
       const refreshed = result.rows.find(
         row => row.id === activeOrder.value?.id
       )
       if (refreshed) editing.refresh(refreshed)
     },
+    onError: () => settleSearch(requestRevision, false),
   })
   useDictionaryRefresh([statusSource, urgentSource], () => {
     masterGrid.api.value?.view.refreshCells()
@@ -155,6 +181,7 @@ export function useRemoteWorkbench() {
       !orders.rows.value.some(row => row.id === activeOrder.value?.id)
   )
   onScopeDispose(() => {
+    settleSearch(submittedQuery.value.revision, false)
     removeController.abort()
     confirmation?.destroy()
     confirmation = null
@@ -171,7 +198,7 @@ export function useRemoteWorkbench() {
   ) {
     confirming.value = true
     const active = dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
+      ...BUSINESS_CONFIRM_DIALOG,
       ...options,
       onPositiveClick: () => {
         if (confirmation === active && !removeController.signal.aborted)
@@ -217,10 +244,15 @@ export function useRemoteWorkbench() {
     detailVisible.value = true
   }
 
-  /** 查询条件先提交快照；分页和排序沿用 hook 自己的服务端协议。 */
-  async function search(values: OrderSearch) {
-    appliedQuery.value = { ...values }
-    await nextTick()
+  /** 由表格自动发起查询，搜索框只等待同一条件的已接受结果。 */
+  function search(values: OrderSearch): Promise<boolean> {
+    const previous = submittedQuery.value.revision
+    settleSearch(previous, false)
+    return new Promise(resolve => {
+      const revision = previous + 1
+      pendingSearch = { revision, resolve }
+      submittedQuery.value = { criteria: { ...values }, revision }
+    })
   }
 
   /** 删除当前单据后清空工作区，下一次有效主表响应再选中首项。 */

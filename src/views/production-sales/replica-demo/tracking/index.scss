@@ -1,0 +1,191 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:02:24
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 18:08:38
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\tracking\index.scss
+ * @Description: 炉次摘要、成分网格和二十四小时时间轴
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use '../workbench';
+
+.tracking-page {
+  height: auto;
+  min-height: 100%;
+}
+
+.tracking-query {
+  flex: none;
+}
+
+.tracking-actions {
+  margin: 8px 0 0;
+  padding-top: 8px;
+  border-top: 1px solid var(--replica-border);
+}
+
+.tracking-summary {
+  flex: none;
+  padding: 12px 14px 10px;
+}
+
+.tracking-context {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(180px, 1fr));
+  gap: 8px 12px;
+  margin-bottom: 10px;
+  padding: 10px 12px;
+  border: 1px solid
+    color-mix(in srgb, var(--replica-blue) 20%, var(--replica-surface));
+  border-radius: 8px;
+  background: linear-gradient(
+    135deg,
+    color-mix(in srgb, var(--replica-blue) 10%, var(--replica-surface)),
+    var(--replica-surface)
+  );
+
+  > div {
+    display: grid;
+    gap: 3px;
+  }
+
+  span,
+  p {
+    color: var(--replica-secondary);
+    font-size: 11px;
+  }
+
+  strong {
+    font-size: 13px;
+    font-weight: 650;
+  }
+
+  p {
+    grid-column: 1 / -1;
+    margin: 0;
+  }
+}
+
+.tracking-values {
+  margin: 0;
+
+  dt {
+    color: var(--replica-secondary);
+    text-align: right;
+  }
+
+  dd {
+    min-height: 28px;
+    margin: 0;
+    padding: 5px 10px;
+    overflow: hidden;
+    border: 1px solid var(--replica-border);
+    border-radius: 4px;
+    color: var(--replica-secondary);
+    background: var(--replica-bg);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+}
+
+.tracking-chemistry {
+  flex: none;
+  height: 480px;
+  padding: 0;
+  overflow: hidden;
+}
+
+.chemistry-group {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-height: 0;
+
+  &:first-child {
+    flex: 0 0 222px;
+    border-bottom: 1px solid var(--replica-border);
+  }
+
+  h2 {
+    display: flex;
+    align-items: center;
+    height: 38px;
+    margin: 0;
+    padding-inline: 14px;
+    border-bottom: 1px solid var(--replica-border);
+    color: var(--replica-blue);
+    font-size: 13px;
+    font-weight: 650;
+  }
+}
+
+.tracking-timeline {
+  flex: none;
+  padding: 0;
+  overflow: hidden;
+}
+
+.tracking-legend,
+.tracking-legend span {
+  display: flex;
+  gap: 8px;
+  align-items: center;
+}
+
+.tracking-legend {
+  flex-wrap: wrap;
+  min-height: 38px;
+  padding: 6px 14px;
+  border-bottom: 1px solid var(--replica-border);
+  font-size: 12px;
+
+  i {
+    width: 10px;
+    height: 10px;
+    border-radius: 50%;
+  }
+}
+
+[data-status='normal'] {
+  background-color: var(--c-success, var(--c-theme-success, #2d8e82));
+}
+[data-status='planned'] {
+  background-color: var(--c-text-3, var(--c-theme-text-3, #677287));
+}
+[data-status='waiting'] {
+  background-color: var(--c-warning, var(--c-theme-warning, #a46b12));
+}
+[data-status='accident'] {
+  background-color: var(--c-error, var(--c-theme-error, #c84d35));
+}
+[data-status='device'] {
+  background-color: var(--c-info, var(--c-theme-info, #2d7caa));
+}
+
+.tracking-schedule {
+  --c-schedule-label-width: 110px;
+  --c-schedule-tick-width: 46px;
+  --c-schedule-viewport-max: 520px;
+
+  padding: 10px 14px 14px;
+}
+
+.tracking-exception-marker {
+  position: absolute;
+  inset-block-start: 3px;
+  inset-inline-end: 3px;
+  inline-size: 6px;
+  block-size: 6px;
+  border-radius: 50%;
+  background: var(--c-error, #c84d35);
+}
+
+.tracking-empty {
+  min-height: 280px;
+  justify-content: center;
+}
+
+.tracking-exception-grid {
+  height: 300px;
+  margin-top: 12px;
+}
