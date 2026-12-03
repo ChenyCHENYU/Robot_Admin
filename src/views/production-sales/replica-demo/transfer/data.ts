@@ -12,10 +12,10 @@ import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSear
 import {
   defineVueColumns,
   selectionColumn,
+  useMachTable,
   type AdvancedFilterModel,
   type CellValueChangedEvent,
   type RowClickEvent,
-  type SelectionChangedEvent,
 } from '@agile-team/mach-table-vue'
 import { FACTORIES, REPLICA_GRID } from '../presentation'
 import { useReplicaConfirm } from '../useReplicaConfirm'
@@ -201,6 +201,7 @@ function share(total: number, size: number, index: number) {
 export function useSteelTransfer() {
   const message = useMessage()
   const confirmAction = useReplicaConfirm()
+  const targetTable = useMachTable<Target>({ selection: true })
   const sourceRows = ref(seedSources())
   const initialQuery = defaults()
   const applied = ref(initialQuery)
@@ -209,7 +210,11 @@ export function useSteelTransfer() {
   const lastHistoryId = ref('')
   const targetSearch = ref('')
   const targetKeyword = ref('')
-  const chosen = ref<Target[]>([])
+  const chosen = computed(() =>
+    [...targetTable.selectedRows.value].sort((a, b) =>
+      a.heat.localeCompare(b.heat)
+    )
+  )
   const overrides = reactive(new Map<string, number>())
   const editing = ref(false)
   const reason = ref('')
@@ -340,8 +345,12 @@ export function useSteelTransfer() {
 
   /** 改换源炉次时一起清掉目标、手调和原因草稿。 */
   function selectSource(id: string) {
+    const api = targetTable.api.value
+    if (api && !api.isDestroyed()) {
+      api.selection.clear()
+      api.selection.clearRange()
+    }
     activeId.value = id
-    chosen.value = []
     targetSearch.value = ''
     targetKeyword.value = ''
     overrides.clear()
@@ -368,16 +377,17 @@ export function useSteelTransfer() {
   }
 
   /** 仅丢弃明确取消勾选的手调份额。 */
-  function selectTargets({ selectedRows }: SelectionChangedEvent<Target>) {
-    chosen.value = [...selectedRows].sort((a, b) =>
-      a.heat.localeCompare(b.heat)
-    )
-    if (!selectedRows.length) editing.value = false
-    const selectedIds = new Set(selectedRows.map(row => row.id))
-    for (const id of overrides.keys()) {
-      if (!selectedIds.has(id)) overrides.delete(id)
-    }
-  }
+  watch(
+    chosen,
+    selectedRows => {
+      if (!selectedRows.length) editing.value = false
+      const selectedIds = new Set(selectedRows.map(row => row.id))
+      for (const id of overrides.keys()) {
+        if (!selectedIds.has(id)) overrides.delete(id)
+      }
+    },
+    { flush: 'sync' }
+  )
 
   const actualEditor = useReplicaEditor<Source>({
     editor: { editTitle: '调整原实绩' },
@@ -474,7 +484,6 @@ export function useSteelTransfer() {
       filter: targetFilter,
       hint: targetsHint,
       search: targetSearch,
-      select: selectTargets,
       apply: () => {
         if (active.value?.status !== '可转移') {
           message.warning(allocationHint.value)
@@ -514,5 +523,5 @@ export function useSteelTransfer() {
       },
     },
   })
-  return { view, initialQuery, actualEditor }
+  return { view, initialQuery, actualEditor, targetTable }
 }

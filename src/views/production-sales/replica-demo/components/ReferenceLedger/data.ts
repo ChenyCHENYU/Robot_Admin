@@ -152,7 +152,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       .map(field => ({
         field: field.key,
         headerName: field.tableLabel ?? field.label,
-        width: field.width ?? 116,
+        width: field.width,
         ...(field.tag && {
           render: (row: ReferenceRow) => {
             const value = row[field.key]

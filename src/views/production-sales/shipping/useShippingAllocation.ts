@@ -59,8 +59,7 @@ export function useShippingAllocation({
 }: ShippingAllocationOptions) {
   const form = ref<FormInstance<VehicleForm> | null>(null)
   const vehicle = ref<VehicleForm>({ ...defaultVehicle })
-  const stock = useMachTable<CargoLot>()
-  const selectedLotIds = ref<string[]>([])
+  const stock = useMachTable<CargoLot>({ selection: true })
   const busy = ref(false)
   let alive = true
   onScopeDispose(() => {
@@ -74,9 +73,7 @@ export function useShippingAllocation({
       : (task.cargoLots ?? [])
   })
   const matchedLots = computed(() =>
-    current.value?.status === 'waiting'
-      ? lots.value.filter(row => selectedLotIds.value.includes(row.id))
-      : lots.value
+    current.value?.status === 'waiting' ? stock.selectedRows.value : lots.value
   )
   const availableKg = computed(() =>
     lots.value.reduce((sum, lot) => sum + lot.weightKg, 0)
@@ -121,21 +118,27 @@ export function useShippingAllocation({
       render: row => statusTag(row.quality, 'success'),
     },
   ])
-  const syncLots = () => {
-    selectedLotIds.value = stock.api.value?.selection.getIds() ?? []
-  }
   const recommend = () => {
-    if (!lots.value.length || current.value?.status !== 'waiting') return
-    stock.api.value?.selection.selectAll()
-    syncLots()
+    const api = stock.api.value
+    if (
+      !api ||
+      api.isDestroyed() ||
+      !lots.value.length ||
+      current.value?.status !== 'waiting'
+    )
+      return
+    api.selection.selectAll(false)
     const total = weightCodec.format(matchedKg.value / 1000)
     notice.value = missingStockKg.value
       ? `已选全部可用库存 ${total} t，仍缺 ${weightCodec.format(missingStockKg.value / 1000)} t。`
       : `已匹配 ${lots.value.length} 个可追溯批次，共 ${total} t。`
   }
   const restore = (row: Shipment) => {
-    stock.api.value?.selection.clear()
-    selectedLotIds.value = []
+    const api = stock.api.value
+    if (api && !api.isDestroyed()) {
+      api.selection.clear()
+      api.selection.clearRange()
+    }
     const fallback = row.status === 'waiting' ? defaultVehicle : emptyVehicle
     vehicle.value = row.vehicle
       ? { ...row.vehicle }
@@ -211,7 +214,6 @@ export function useShippingAllocation({
       overloaded,
       matchedCount: computed(() => matchedLots.value.length),
       matchedKg,
-      sync: syncLots,
       recommend,
     }),
   }
