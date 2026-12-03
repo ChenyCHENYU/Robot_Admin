@@ -296,33 +296,14 @@
                   aria-label="订单明细"
                   :aria-busy="page.lines.resource.loading.value"
                 >
-                  <header
-                    ><NTabs
-                      v-model:value="page.layout.tab"
-                      role="tablist"
+                  <header>
+                    <C_Tabs
+                      v-model="page.layout.tab"
+                      :items="DETAIL_TABS"
                       aria-label="订单明细分类"
-                      size="small"
-                      type="line"
-                      ><NTab
-                        id="workbench-tab-lines"
-                        name="lines"
-                        role="tab"
-                        aria-controls="workbench-lines-panel"
-                        :aria-selected="page.layout.tab === 'lines'"
-                        :tabindex="page.layout.tab === 'lines' ? 0 : -1"
-                        @keydown="page.layout.onDetailTabKeydown"
-                        >商品明细</NTab
-                      ><NTab
-                        id="workbench-tab-payments"
-                        name="payments"
-                        role="tab"
-                        aria-controls="workbench-payments-panel"
-                        :aria-selected="page.layout.tab === 'payments'"
-                        :tabindex="page.layout.tab === 'payments' ? 0 : -1"
-                        @keydown="page.layout.onDetailTabKeydown"
-                        >收款安排</NTab
-                      ></NTabs
-                    ><NButton
+                      tabs-only
+                    />
+                    <NButton
                       size="tiny"
                       @click="page.layout.toggleFullscreen"
                       :render-icon="
@@ -786,6 +767,20 @@
   const controller = useBusinessWorkbench()
   const page = proxyRefs(controller)
   const { container, form } = controller
+  const DETAIL_TABS = [
+    {
+      key: 'lines',
+      label: '商品明细',
+      tabId: 'workbench-tab-lines',
+      panelId: 'workbench-lines-panel',
+    },
+    {
+      key: 'payments',
+      label: '收款安排',
+      tabId: 'workbench-tab-payments',
+      panelId: 'workbench-payments-panel',
+    },
+  ] as const
 
   const contractReviewHeading = ref<HTMLElement | null>(null)
   const contractReviewTrigger = ref<HTMLElement | null>(null)

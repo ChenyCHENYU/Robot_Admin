@@ -148,6 +148,128 @@
             "keepAlive": true,
             "full": false
           }
+        },
+        {
+          "path": "replica-demo",
+          "name": "production-sales-replica-demo",
+          "redirect": "/production-sales/replica-demo/ladle",
+          "meta": {
+            "title": "复刻 Demo",
+            "icon": "mdi:view-grid-outline",
+            "hidden": false,
+            "keepAlive": false
+          },
+          "children": [
+            {
+              "path": "ladle",
+              "name": "production-sales-replica-ladle",
+              "component": "/production-sales/replica-demo/ladle/index",
+              "meta": {
+                "title": "钢包管理",
+                "icon": "mdi:table",
+                "hidden": false,
+                "keepAlive": true,
+                "full": false
+              }
+            },
+            {
+              "path": "dispatch",
+              "name": "production-sales-replica-dispatch",
+              "component": "/production-sales/replica-demo/dispatch/index",
+              "meta": {
+                "title": "炼钢计划调度管理",
+                "icon": "mdi:table-large",
+                "hidden": false,
+                "keepAlive": true,
+                "full": false
+              }
+            },
+            {
+              "path": "tracking",
+              "name": "production-sales-replica-tracking",
+              "component": "/production-sales/replica-demo/tracking/index",
+              "meta": {
+                "title": "生产作业进程跟踪",
+                "icon": "mdi:chart-timeline",
+                "hidden": false,
+                "keepAlive": true,
+                "full": false
+              }
+            },
+            {
+              "path": "heat-confirm",
+              "name": "production-sales-replica-heat-confirm",
+              "component": "/production-sales/replica-demo/heat-confirm/index",
+              "meta": {
+                "title": "炉次确认管理",
+                "icon": "mdi:clipboard-check-outline",
+                "hidden": false,
+                "keepAlive": true,
+                "full": false
+              }
+            },
+            {
+              "path": "transfer",
+              "name": "production-sales-replica-transfer",
+              "component": "/production-sales/replica-demo/transfer/index",
+              "meta": {
+                "title": "钢水转移实绩",
+                "icon": "mdi:swap-horizontal",
+                "hidden": false,
+                "keepAlive": true,
+                "full": false
+              }
+            },
+            {
+              "path": "base-data",
+              "name": "production-sales-replica-base-data",
+              "redirect": "/production-sales/replica-demo/base-data/base-master",
+              "meta": {
+                "title": "基础数据",
+                "icon": "mdi:database-outline",
+                "hidden": false,
+                "keepAlive": false
+              },
+              "children": [
+                {
+                  "path": "base-master",
+                  "name": "production-sales-replica-base-master",
+                  "component": "/production-sales/replica-demo/base-master/index",
+                  "meta": {
+                    "title": "基础资料维护",
+                    "icon": "mdi:table",
+                    "hidden": false,
+                    "keepAlive": true,
+                    "full": false
+                  }
+                },
+                {
+                  "path": "material-source",
+                  "name": "production-sales-replica-material-source",
+                  "component": "/production-sales/replica-demo/material-source/index",
+                  "meta": {
+                    "title": "ID料源定义",
+                    "icon": "mdi:package-variant",
+                    "hidden": false,
+                    "keepAlive": true,
+                    "full": false
+                  }
+                },
+                {
+                  "path": "smelting-time",
+                  "name": "production-sales-replica-smelting-time",
+                  "component": "/production-sales/replica-demo/smelting-time/index",
+                  "meta": {
+                    "title": "冶炼时间维护",
+                    "icon": "mdi:clock-outline",
+                    "hidden": false,
+                    "keepAlive": true,
+                    "full": false
+                  }
+                }
+              ]
+            }
+          ]
         }
       ]
     },

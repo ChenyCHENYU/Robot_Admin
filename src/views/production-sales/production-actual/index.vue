@@ -249,18 +249,11 @@
         :mask-closable="false"
         create-text="提交复核"
       />
-      <NModal
+      <DetailDialog
         v-model:show="review.historyVisible"
-        preset="card"
         title="炉次复核记录"
-        size="small"
-        :bordered="false"
-        :style="{
-          width: 'min(720px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
-        class="ps-detail-modal"
+        :width="720"
+        close-text="关闭记录"
       >
         <NDescriptions
           v-bind="BUSINESS_DETAIL"
@@ -286,27 +279,12 @@
           v-else
           description="当前炉次暂无本地复核记录"
         />
-        <template #footer
-          ><NButton
-            size="small"
-            @click="review.historyVisible = false"
-            :render-icon="actionIcons.close"
-            >关闭记录</NButton
-          ></template
-        >
-      </NModal>
-      <NModal
+      </DetailDialog>
+      <DetailDialog
         v-model:show="comparison.visible"
-        preset="card"
         title="上一炉实绩参考"
-        size="small"
-        :bordered="false"
-        :style="{
-          width: 'min(900px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
-        class="ps-detail-modal"
+        :width="900"
+        close-text="关闭参考"
       >
         <NAlert
           type="info"
@@ -323,28 +301,17 @@
             :column-defs="comparison.columns"
             :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
-        <template #footer
-          ><NButton
-            size="small"
-            @click="comparison.visible = false"
-            :render-icon="actionIcons.close"
-            >关闭参考</NButton
-          ></template
-        >
-      </NModal>
+      </DetailDialog>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
+  import DetailDialog from '../components/DetailDialog.vue'
   import { actionIcons } from '../shared/actionIcons'
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { s_themeStore } from '@/stores/theme'
-  import {
-    BUSINESS_FORM,
-    BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
-  } from '../shared/presentation'
+  import { BUSINESS_FORM, BUSINESS_DETAIL } from '../shared/presentation'
   import { useProductionActual } from './useProductionActual'
   import PageHeading from '../components/PageHeading/index.vue'
   import ProcessTrace from './components/ProcessTrace/index.vue'

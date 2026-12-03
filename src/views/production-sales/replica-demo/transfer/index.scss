@@ -1,0 +1,141 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:17:00
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 22:11:19
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\transfer\index.scss
+ * @Description: 钢水转移双栏工作区与分摊履历
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use '../workbench';
+
+.transfer-page {
+  height: auto;
+  min-height: 100%;
+}
+
+.transfer-tabs {
+  padding: 0 12px 12px;
+  border: 1px solid var(--replica-border);
+  border-radius: 8px;
+  background: var(--replica-surface);
+}
+
+.transfer-card {
+  margin-bottom: 10px;
+}
+.transfer-empty {
+  min-height: 64px;
+  justify-content: center;
+  padding: 10px 12px;
+  border: 1px dashed var(--replica-border);
+  border-radius: 6px;
+  background: var(--replica-bg);
+
+  :deep(.n-empty__description) {
+    color: var(--replica-secondary);
+  }
+}
+
+.transfer-pair {
+  display: grid;
+  grid-template-columns: minmax(0, 1.15fr) minmax(0, 0.85fr);
+  gap: 10px;
+}
+
+.transfer-heading,
+.transfer-filter,
+.transfer-source-actions,
+.transfer-submit,
+.transfer-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 12px;
+  align-items: center;
+}
+
+.transfer-heading {
+  min-height: 34px;
+  margin-bottom: 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--replica-border);
+
+  h2 {
+    margin: 0;
+    font-size: 14px;
+    font-weight: 650;
+  }
+  > :last-child:not(h2) {
+    margin-inline-start: auto;
+  }
+}
+
+.transfer-page small,
+.transfer-source-actions {
+  color: var(--replica-secondary);
+  font-size: 12px;
+}
+
+.transfer-context {
+  margin-bottom: 8px;
+  padding: 8px 12px;
+  border: 1px solid var(--replica-border);
+  border-radius: 6px;
+  color: var(--replica-secondary);
+  background: var(--replica-bg);
+  font-size: 12px;
+
+  b {
+    margin-left: 4px;
+    color: var(--replica-text);
+  }
+}
+
+.transfer-allocation-error {
+  color: var(--error-color, #c33b40);
+  font-weight: 600;
+}
+
+.transfer-current {
+  min-height: 36px;
+
+  &.has-source {
+    border-color: transparent;
+    color: #e0edff;
+    background: var(--info-color, #2071c5);
+
+    b {
+      color: #fff;
+    }
+  }
+}
+
+.transfer-submit,
+.transfer-source-actions {
+  justify-content: flex-end;
+  margin: 8px 0;
+
+  > :first-child {
+    margin-inline-end: auto;
+  }
+}
+
+.transfer-filter {
+  flex-wrap: nowrap;
+
+  label {
+    white-space: nowrap;
+    font-size: 12px;
+  }
+}
+
+.transfer-submit :deep(.n-input),
+.transfer-filter :deep(.n-input) {
+  width: min(210px, 100%);
+}
+
+@media (max-width: 900px) {
+  .transfer-pair {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}

@@ -1,0 +1,49 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:18:00
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 18:08:38
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\components\ReferenceLedger\index.scss
+ * @Description: 基础资料台账和选料布局
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use '../../workbench';
+
+.reference-ledger {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  gap: 10px;
+  min-height: 490px;
+}
+
+.reference-card {
+  min-height: 335px;
+}
+
+.reference-picker,
+.reference-preview {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 16px;
+  align-items: center;
+  margin-bottom: 8px;
+  color: var(--replica-secondary);
+  font-size: 12px;
+}
+
+.reference-picker :deep(.n-select) {
+  width: min(340px, 100%);
+}
+
+.reference-preview {
+  padding: 8px;
+  border: 1px solid var(--replica-border);
+  border-radius: 4px;
+  background: var(--replica-bg);
+
+  b {
+    margin-left: 4px;
+    color: var(--replica-text);
+  }
+}

@@ -19,10 +19,7 @@ import {
   type ModelUpdatedEvent,
 } from '@agile-team/mach-table-vue'
 import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
-import {
-  createLocalDataPickerSource,
-  type DataPickerSourceInput,
-} from '@robot-admin/naive-ui-components/C_DataPicker'
+import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/C_DataPicker'
 import { recordLink, weightCodec } from '../shared/presentation'
 import { DEMO_HANDOFF_HEAT } from '../shared/d_heatHandoff'
 import { usePlanOperations } from './operations'
@@ -36,6 +33,7 @@ import {
   createHeatSchedule,
   emptyPlanQuery,
   filterProductionPlans,
+  matchesProductionPlan,
   canReorderProductionPlan,
   type PlanQuery,
   type PlanPickerQuery,
@@ -54,8 +52,8 @@ export function useProductionPlan() {
   const expandedLines = ref<Array<string | number>>(['all'])
   const currentId = ref('PLAN-1')
   const locatedId = ref<string>()
-  const displayedCount = ref<number>()
-  const columnMatchIds = shallowRef<ReadonlySet<string>>()
+  const displayedIds = shallowRef<string[]>()
+  const columnFiltering = ref(false)
   const selectedIds = ref<string[]>([])
   const tab = ref('heats')
   const notice = ref('先选择计划查看炉次；待下达计划可勾选后批量下达。')
@@ -70,21 +68,19 @@ export function useProductionPlan() {
   const visibleRows = computed(() =>
     filterProductionPlans(rows.value, applied.value, line.value)
   )
-  const displayedPlans = computed(() =>
-    Math.min(
-      displayedCount.value ?? visibleRows.value.length,
-      visibleRows.value.length
-    )
-  )
   const locatedPlan = computed(() =>
     rows.value.find(row => row.id === locatedId.value)
   )
   const ledgerRows = computed(() => {
-    const matches = columnMatchIds.value
-    return matches
-      ? visibleRows.value.filter(row => matches.has(row.id))
-      : visibleRows.value
+    const ids = displayedIds.value
+    if (!ids) return visibleRows.value
+    const visibleById = new Map(visibleRows.value.map(row => [row.id, row]))
+    return ids.flatMap(id => {
+      const row = visibleById.get(id)
+      return row ? [row] : []
+    })
   })
+  const displayedPlans = computed(() => ledgerRows.value.length)
   const current = computed(() => {
     if (locatedPlan.value) return locatedPlan.value
     if (!displayedPlans.value) return undefined
@@ -111,33 +107,37 @@ export function useProductionPlan() {
       : '新增计划后可继续编排炉次',
   }))
   const onLedgerModelUpdated = (event: ModelUpdatedEvent<ProductionPlan>) => {
-    displayedCount.value = event.rowCount
-    if (!event.api.filtering.isPresent()) {
-      columnMatchIds.value = undefined
-      return
-    }
-    const matches = new Set<string>()
+    columnFiltering.value = event.api.filtering.isPresent()
+    const ids: string[] = []
     event.api.rows.forEachDisplayed(node => {
-      if (node.data) matches.add(node.data.id)
+      if (node.data) ids.push(node.data.id)
     })
-    columnMatchIds.value = matches
+    const previous = displayedIds.value
+    if (
+      previous?.length === ids.length &&
+      ids.every((id, index) => id === previous[index])
+    )
+      return
+    displayedIds.value = ids
   }
-  watch([currentId, () => visibleRows.value.length], () => {
+  watch(currentId, () => {
     if (locatedId.value && locatedId.value !== currentId.value)
       locatedId.value = undefined
-    void nextTick(() => {
-      const api = table.api.value
-      if (!api) return
-      let index = -1
-      api.rows.forEachDisplayed((node, position) => {
-        if (node.data?.id === currentId.value) index = position
-      })
-      if (index < 0) return
+  })
+  const ledgerPosition = computed(() =>
+    ledgerRows.value.findIndex(row => row.id === current.value?.id)
+  )
+  watch(
+    [() => current.value?.id, ledgerPosition, table.api],
+    ([, index, api]) => {
+      if (index < 0 || !api) return
+      // 使用网格接纳后的完整排序，翻页本身不会重定位。
       const pageSize = api.pagination.getPageSize()
       api.pagination.setPage(Math.floor(index / pageSize) + 1)
       api.view.scrollToRow(index % pageSize, 'nearest')
-    })
-  })
+    },
+    { flush: 'post' }
+  )
   const pending = computed(
     () => rows.value.filter(row => row.status === 'draft').length
   )
@@ -189,31 +189,26 @@ export function useProductionPlan() {
     grade: null,
     status: null,
   }))
-  const planPickerSource: DataPickerSourceInput<
-    ProductionPlan,
-    PlanPickerQuery
-  > = {
-    rowKey: 'id',
-    label: row => row.planNo,
-    request: async ({
-      filters = planPickerInitial.value,
-      page,
-      pageSize,
-      search,
-      signal,
-    }) => {
-      signal.throwIfAborted()
-      const candidates = filterProductionPlans(
-        rows.value,
-        { ...filters, keyword: search || filters.keyword, shift: null },
-        filters.line
-      ).filter(row => row.cast.includes(filters.cast.trim()))
-      return {
-        rows: candidates.slice((page - 1) * pageSize, page * pageSize),
-        total: candidates.length,
-      }
-    },
-  }
+  const planPickerSource = computed(() =>
+    createLocalDataPickerSource({
+      rows: rows.value,
+      rowKey: 'id',
+      label: row => row.planNo,
+      searchText: false,
+      filter: (row, filters: PlanPickerQuery | undefined, { search }) => {
+        const criteria = filters ?? planPickerInitial.value
+        // 保留原入口：外层关键词有值时覆盖弹窗内的关键词，产线与浇次条件仍生效。
+        return (
+          matchesProductionPlan(
+            row,
+            criteria,
+            criteria.line,
+            (search || criteria.keyword).trim()
+          ) && row.cast.includes(criteria.cast.trim())
+        )
+      },
+    })
+  )
   const batchPlanSource = computed(() =>
     createLocalDataPickerSource({
       rows: rows.value,
@@ -413,7 +408,7 @@ export function useProductionPlan() {
     () =>
       line.value === 'all' &&
       !Object.values(applied.value).some(Boolean) &&
-      !columnMatchIds.value
+      !columnFiltering.value
   )
   const dragPolicy: RowDragPolicy<ProductionPlan> = {
     canDrag: ({ node }) =>

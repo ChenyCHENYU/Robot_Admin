@@ -176,6 +176,8 @@
             :data="view.tasks.rows"
             :row-props="view.tasks.rowProps"
             :config="view.tasks.config"
+            :active-row-key="view.tasks.current?.id ?? null"
+            @row-activate="view.tasks.activateRow"
             @pagination-change="view.tasks.syncPagination"
           >
             <template #empty>
@@ -397,19 +399,11 @@
         :mask-closable="false"
         create-text="建立任务"
       />
-      <NModal
-        v-model:show="view.inspection.visible"
+      <DetailDialog
         v-if="view.inspection.shipment"
-        preset="card"
+        v-model:show="view.inspection.visible"
         title="发运单详情"
-        size="small"
-        :bordered="false"
-        :style="{
-          width: 'min(800px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
-        class="ps-detail-modal"
+        :width="800"
       >
         <NDescriptions
           v-bind="BUSINESS_DETAIL"
@@ -478,26 +472,18 @@
           ]"
           size="small"
         />
-        <template #footer
-          ><NButton
-            size="small"
-            @click="view.inspection.visible = false"
-            :render-icon="actionIcons.close"
-            >关闭详情</NButton
-          ></template
-        >
-      </NModal>
+      </DetailDialog>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
+  import DetailDialog from '../components/DetailDialog.vue'
   import { actionIcons } from '../shared/actionIcons'
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { s_themeStore } from '@/stores/theme'
   import {
     BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
     BUSINESS_CONTENT_GRID,
     BUSINESS_FORM,
     weightCodec,

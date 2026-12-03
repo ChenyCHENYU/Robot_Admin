@@ -367,17 +367,13 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
     )
     .getByRole('button', { name: '删除订单', exact: true })
   await expect(row).toBeVisible()
-  await remove.click()
-  await page
-    .locator('.n-dialog')
-    .getByRole('button', { name: '取消', exact: true })
-    .click()
+  const dialog = page.getByRole('dialog')
+  await remove.dblclick()
+  await dialog.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(dialog).toBeHidden()
   await expect(row).toBeVisible()
   await remove.click()
-  await page
-    .locator('.n-dialog')
-    .getByRole('button', { name: '确认删除', exact: true })
-    .click()
+  await dialog.getByRole('button', { name: '确认删除', exact: true }).click()
   await expect(
     master.locator('.mach-pane--center .mach-row[data-id="RO-7"]')
   ).toBeVisible()
