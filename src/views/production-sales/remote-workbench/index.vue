@@ -281,7 +281,7 @@
                     :ref="view.details.grid.ref"
                     v-bind="{
                       ...GRID_CONFIG,
-                      ...view.details.query.bindings.value,
+                      ...view.details.bindings,
                     }"
                     :column-defs="view.details.columns"
                     row-selection="multiple"

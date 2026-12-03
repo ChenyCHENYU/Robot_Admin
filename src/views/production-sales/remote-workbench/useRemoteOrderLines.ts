@@ -12,6 +12,7 @@ import {
   useMachTable,
 } from '@agile-team/mach-table-vue'
 import { useMachTableQuery } from '@agile-team/mach-table-vue/workflows'
+import { COMPACT_TABLE_PAGINATION } from '@/config/table-pagination'
 import { weightCodec } from '../shared/presentation'
 import {
   toDetailPage,
@@ -112,9 +113,19 @@ export function useRemoteOrderLines({
       })),
     ])
   )
+  const bindings = computed(() => {
+    const options = query.bindings.value
+    const { pagination } = options
+    if (typeof pagination !== 'object') return options
+    return {
+      ...options,
+      pagination: { ...pagination, ...COMPACT_TABLE_PAGINATION },
+    }
+  })
   return proxyRefs({
     grid,
     query,
+    bindings,
     variant,
     columns,
     clearRows,

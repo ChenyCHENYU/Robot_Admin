@@ -99,7 +99,15 @@ test('账户记录分页和筛选继续使用同一状态', async ({ page }) => 
   await page.goto('/#/account/activity-log')
   const table = page.locator('.c-table-wrapper')
   await expect(table.locator('tbody tr')).toHaveCount(10)
-  await table.locator('.n-pagination-item').filter({ hasText: /^2$/ }).click()
+  // 演示记录会先预填；请求完成前 Naive 用 div 的禁用类拦截分页，不能只等行数。
+  await expect(
+    table.getByText('正在加载操作记录', { exact: true })
+  ).toBeHidden()
+  const secondPage = table
+    .locator('.n-pagination-item')
+    .filter({ hasText: /^2$/ })
+  await expect(secondPage).not.toHaveClass(/n-pagination-item--disabled/)
+  await secondPage.click()
   await expect(table.locator('.n-pagination-item--active')).toHaveText('2')
   await expect(
     table.locator('tbody tr').first().locator('td[data-col-key="_index"]')
@@ -120,6 +128,26 @@ test('账户记录分页和筛选继续使用同一状态', async ({ page }) => 
   await expect(table.locator('.n-pagination-item--active')).toHaveText('1')
   await expect(table.locator('tbody')).toContainText('用户登录系统')
   await expectCenteredTable(table)
+})
+
+test('超级表格继承全局数字分页，翻页仍保留绝对序号', async ({ page }) => {
+  await page.goto('/#/demo/table-manage/table')
+  const table = page.locator('.c-table-wrapper').first()
+  const pagination = table.locator('.pagination-wrapper')
+  await expect(pagination).toBeVisible()
+  await expect(pagination.locator('.n-pagination-prefix')).toContainText('36')
+  await expect(pagination.locator('.n-pagination-suffix')).toHaveCount(0)
+  const firstPageRows = await table.locator('tbody tr').count()
+  await pagination
+    .locator('.n-pagination-item')
+    .filter({ hasText: /^2$/ })
+    .click()
+  await expect(pagination.locator('.n-pagination-item--active')).toHaveText('2')
+  await expect(
+    table.locator('tbody tr').first().locator('td[data-col-key="_index"]')
+  ).toHaveText(String(firstPageRows + 1))
+  await pagination.scrollIntoViewIfNeeded()
+  await expect(pagination).toBeInViewport({ ratio: 1 })
 })
 
 test('关于页末页与筛选后分页器位置保持一致', async ({ page }) => {

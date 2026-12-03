@@ -52,7 +52,7 @@ export async function expectFirstPagerUsable(pagination: Locator) {
     ...(await pagination.getByRole('button').all()),
     ...(await pagination.getByRole('combobox').all()),
   ]
-  expect(controls.length).toBeGreaterThanOrEqual(5)
+  expect(controls.length).toBeGreaterThanOrEqual(3)
   await Promise.all(
     controls.map(control => expect(control).toBeInViewport({ ratio: 1 }))
   )
@@ -63,9 +63,11 @@ export async function expectFirstPagerUsable(pagination: Locator) {
   await pagination
     .getByRole('button', { name: '下一页', exact: true })
     .click({ trial: true })
-  await pagination
-    .getByRole('button', { name: '末页', exact: true })
-    .click({ trial: true })
+  const numbered = pagination.locator('.mach-pagination-numbers:visible')
+  const last = (await numbered.count())
+    ? numbered.getByRole('button').last()
+    : pagination.getByRole('button', { name: '末页', exact: true })
+  await last.click({ trial: true })
   await pagination
     .getByRole('combobox', { name: 'page size', exact: true })
     .click({ trial: true })
