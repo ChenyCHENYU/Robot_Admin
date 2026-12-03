@@ -13,7 +13,6 @@ import type {
   DeptData,
   DeptTreeOption,
   SearchForm,
-  UserType,
   RoleData,
 } from '@/api/user-manage.contract'
 import {
@@ -29,12 +28,14 @@ import { createUserActions, createUserColumns } from './d_columns'
 import { createUserRoleOptions } from './d_roleOptions'
 import { useUserPasswordReset } from './useUserPasswordReset'
 import {
-  type FormInstance,
   type FormOption,
   type FormConfig,
   type FormRenderer,
-  type SubmitEventPayload,
 } from '@robot-admin/naive-ui-components/C_Form'
+import {
+  useFormModalEditor,
+  type FormModalMode,
+} from '@robot-admin/naive-ui-components/C_FormModal'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -67,10 +68,8 @@ export function useUserManagement() {
   const dialog = useDialog()
   const mockMode = isMockDataMode()
   const userStore = s_userStore()
-  const passwordReset = useUserPasswordReset(
-    () => userStore.activeContext?.id,
-    () => loadUsers()
-  )
+  const contextId = () => userStore.activeContext?.id
+  const passwordReset = useUserPasswordReset(contextId, () => loadUsers())
   const companyOptions = getMockCompanies().map(company => ({
     label: `${company.tenantName} · ${company.companyName}`,
     value: company.id,
@@ -83,42 +82,72 @@ export function useUserManagement() {
     companyOptions.find(item => item.value === contextId)?.label ?? contextId
   const getCompanyRoleName = (roleId: string) =>
     companyRoleOptions.find(item => item.value === roleId)?.label ?? roleId
+  const { editor, open } = useFormModalEditor<UserFormData>(handleSaveUser)
+  const { model: formData, mode: modalMode } = editor
+  let editorContext: string | undefined
+  const userType = computed(() => formData.value?.userType ?? 'internal')
+  const memberships = computed(() => formData.value?.memberships ?? [])
+
+  watch(contextId, editor.close, { flush: 'sync' })
+
   const getUserMemberships = (username: string) =>
     getMockDirectoryUser(username)?.memberships ?? []
   const getCompanyOptions = (currentId: string) =>
     companyOptions.filter(
       option =>
         option.value === currentId ||
-        !formData.memberships.some(item => item.contextId === option.value)
+        !memberships.value.some(item => item.contextId === option.value)
     )
-  const setPrimaryMembership = (index: number) =>
-    formData.memberships.forEach((item, itemIndex) => {
-      item.isPrimary = itemIndex === index
-    })
-  const removeCompanyMembership = (index: number) => {
-    const wasPrimary = formData.memberships[index]?.isPrimary
-    formData.memberships.splice(index, 1)
-    if (wasPrimary && formData.memberships.length) setPrimaryMembership(0)
+  const updateMembership = (
+    contextId: string,
+    patch: Partial<UserFormData['memberships'][number]>
+  ) => ({
+    memberships: memberships.value.map(item =>
+      item.contextId === contextId ? { ...item, ...patch } : item
+    ),
+  })
+  const setPrimaryMembership = (contextId: string) => ({
+    memberships: memberships.value.map(item => ({
+      ...item,
+      isPrimary: item.contextId === contextId,
+    })),
+  })
+  /** 删除主公司后由首个剩余公司继任，继续满足唯一主公司的约束。 */
+  const removeCompanyMembership = (contextId: string) => {
+    const removed = memberships.value.find(item => item.contextId === contextId)
+    const remaining = memberships.value.filter(
+      item => item.contextId !== contextId
+    )
+    return {
+      memberships: removed?.isPrimary
+        ? remaining.map((item, itemIndex) => ({
+            ...item,
+            isPrimary: itemIndex === 0,
+          }))
+        : remaining,
+    }
   }
-  const addCompanyMembership = () => {
+  const addCompanyMembership = (): Pick<UserFormData, 'memberships'> => {
     const available = companyOptions.find(
-      option =>
-        !formData.memberships.some(item => item.contextId === option.value)
+      option => !memberships.value.some(item => item.contextId === option.value)
     )
-    if (!available) return
-    formData.memberships.push({
-      contextId: available.value,
-      isPrimary: !formData.memberships.length,
-      roleId: 'auditor',
-    })
+    return {
+      memberships: available
+        ? [
+            ...memberships.value,
+            {
+              contextId: available.value,
+              isPrimary: !memberships.value.length,
+              roleId: 'auditor',
+            },
+          ]
+        : memberships.value,
+    }
   }
 
   // ==================== 响应式数据 ====================
   const { loading, run: runLatestUserRequest } = useLatestRequest()
-  const showModal = ref(false)
   const showUserDetail = ref(false)
-  const modalMode = ref<'add' | 'edit'>('add')
-  const formRef = ref<FormInstance<UserFormData> | null>(null)
   const userTableRef = ref<TableInstance<UserData> | null>(null)
   const deptTreeRef = ref<TreeExpose<DeptData> | null>(null)
   const expandedDeptKeys = ref<string[]>([])
@@ -132,7 +161,6 @@ export function useUserManagement() {
   const userRoles = ref<RoleData[]>([])
   const userRoleOptions = computed(() => createUserRoleOptions(userRoles.value))
 
-  const formData = reactive<UserFormData>({ ...DEFAULT_USER_FORM_DATA })
   const searchForm = reactive<SearchForm>({
     keyword: '',
     status: null,
@@ -151,10 +179,6 @@ export function useUserManagement() {
   })
 
   // ==================== 计算属性 ====================
-  const modalTitle = computed(() =>
-    modalMode.value === 'add' ? '新增用户' : '编辑用户'
-  )
-
   // 展开按钮的文案由部门树状态决定；通用操作沿用语义预设。
   const toolbarActions = computed<ActionItem[]>(() => [
     {
@@ -199,7 +223,7 @@ export function useUserManagement() {
   }))
 
   const filteredRoleOptions = computed(() =>
-    createUserRoleOptions(userRoles.value, formData.userType)
+    createUserRoleOptions(userRoles.value, userType.value)
   )
 
   const deptTreeOptions = computed((): DeptTreeOption[] =>
@@ -313,152 +337,156 @@ export function useUserManagement() {
   ]
 
   // ==================== 表单字段配置 ====================
-  const formOptions = computed<FormOption<UserFormData>[]>(() => {
-    const options: FormOption<UserFormData>[] = [
-      {
-        prop: 'userType',
-        show: mockMode,
-        rules: USER_FORM_RULES.userType,
-        label: '用户类型',
-        type: 'select',
-        children: UI_CONFIG.userType,
-        placeholder: '请选择用户类型',
+  const formOptions = computed<FormOption<UserFormData>[]>(() => [
+    {
+      prop: 'userType',
+      show: mockMode,
+      rules: USER_FORM_RULES.userType,
+      label: '用户类型',
+      type: 'select',
+      children: UI_CONFIG.userType,
+      placeholder: '请选择用户类型',
+    },
+    {
+      prop: 'username',
+      rules: USER_FORM_RULES.username,
+      label: '用户名',
+      type: 'input',
+      disabled: modalMode.value === 'edit',
+      help:
+        modalMode.value === 'edit'
+          ? '用户名作为登录凭证，创建后不可修改'
+          : undefined,
+      attrs: {
+        placeholder: '请输入用户名',
       },
-      {
-        prop: 'username',
-        rules: USER_FORM_RULES.username,
-        label: '用户名',
-        type: 'input',
-        disabled: modalMode.value === 'edit',
-        help:
-          modalMode.value === 'edit'
-            ? '用户名作为登录凭证，创建后不可修改'
-            : undefined,
-        attrs: {
-          placeholder: '请输入用户名',
-        },
+    },
+    {
+      prop: 'nickname',
+      rules: USER_FORM_RULES.nickname,
+      label: '昵称',
+      type: 'input',
+      attrs: { placeholder: '请输入昵称' },
+    },
+    {
+      prop: 'email',
+      rules: USER_FORM_RULES.email,
+      label: '邮箱',
+      type: 'input',
+      attrs: { placeholder: '请输入邮箱' },
+    },
+    {
+      prop: 'phone',
+      rules: USER_FORM_RULES.phone,
+      label: '手机号',
+      type: 'input',
+      attrs: { placeholder: '请输入手机号' },
+    },
+    {
+      prop: 'deptId',
+      rules: USER_FORM_RULES.deptId,
+      label: '公司主部门',
+      help: '仅维护当前公司成员的主部门，其他公司独立保存',
+      type: 'treeSelect',
+      attrs: {
+        options: deptTreeOptions.value,
+        placeholder: '请选择部门',
+        clearable: true,
+        checkStrategy: 'child',
+        keyField: 'id',
+        labelField: 'name',
+        childrenField: 'children',
       },
-      {
-        prop: 'nickname',
-        rules: USER_FORM_RULES.nickname,
-        label: '昵称',
-        type: 'input',
-        attrs: { placeholder: '请输入昵称' },
+      show: !mockMode || userType.value === 'internal',
+    },
+    {
+      prop: 'companyName',
+      rules: USER_FORM_RULES.companyName,
+      label: '公司名称',
+      type: 'input',
+      attrs: { placeholder: '请输入公司名称' },
+      show: mockMode && userType.value === 'external',
+    },
+    {
+      prop: 'contactPerson',
+      rules: USER_FORM_RULES.contactPerson,
+      label: '联系人',
+      type: 'input',
+      attrs: { placeholder: '请输入联系人' },
+      show: mockMode && userType.value === 'external',
+    },
+    {
+      prop: 'roleIds',
+      rules: USER_FORM_RULES.roleIds,
+      label: '用户角色',
+      type: 'select',
+      children: filteredRoleOptions.value,
+      placeholder: '请选择角色',
+      attrs: {
+        multiple: true,
+        clearable: true,
       },
-      {
-        prop: 'email',
-        rules: USER_FORM_RULES.email,
-        label: '邮箱',
-        type: 'input',
-        attrs: { placeholder: '请输入邮箱' },
+    },
+    {
+      prop: 'password',
+      rules: USER_FORM_RULES.password,
+      label: '初始密码',
+      type: 'input',
+      attrs: {
+        type: 'password',
+        placeholder: '请输入初始密码',
+        showPasswordOn: 'click',
       },
-      {
-        prop: 'phone',
-        rules: USER_FORM_RULES.phone,
-        label: '手机号',
-        type: 'input',
-        attrs: { placeholder: '请输入手机号' },
+      show: modalMode.value === 'create',
+    },
+    {
+      prop: 'status',
+      rules: USER_FORM_RULES.status,
+      label: '本公司成员状态',
+      type: 'userStatus',
+      attrs: {
+        checkedValue: 1,
+        uncheckedValue: 0,
       },
-      {
-        prop: 'deptId',
-        rules: USER_FORM_RULES.deptId,
-        label: '公司主部门',
-        help: '仅维护当前公司成员的主部门，其他公司独立保存',
-        type: 'treeSelect',
-        attrs: {
-          options: deptTreeOptions.value,
-          placeholder: '请选择部门',
-          clearable: true,
-          checkStrategy: 'child',
-          keyField: 'id',
-          labelField: 'name',
-          childrenField: 'children',
-        },
-        show: !mockMode || formData.userType === 'internal',
-      },
-      {
-        prop: 'companyName',
-        rules: USER_FORM_RULES.companyName,
-        label: '公司名称',
-        type: 'input',
-        attrs: { placeholder: '请输入公司名称' },
-        show: mockMode && formData.userType === 'external',
-      },
-      {
-        prop: 'contactPerson',
-        rules: USER_FORM_RULES.contactPerson,
-        label: '联系人',
-        type: 'input',
-        attrs: { placeholder: '请输入联系人' },
-        show: mockMode && formData.userType === 'external',
-      },
-      {
-        prop: 'roleIds',
-        rules: USER_FORM_RULES.roleIds,
-        label: '用户角色',
-        type: 'select',
-        children: filteredRoleOptions.value,
-        placeholder: '请选择角色',
-        attrs: {
-          multiple: true,
-          clearable: true,
-        },
-      },
-      {
-        prop: 'password',
-        rules: USER_FORM_RULES.password,
-        label: '初始密码',
-        type: 'input',
-        attrs: {
-          type: 'password',
-          placeholder: '请输入初始密码',
-          showPasswordOn: 'click',
-        },
-        show: modalMode.value === 'add',
-      },
-      {
-        prop: 'status',
-        rules: USER_FORM_RULES.status,
-        label: '本公司成员状态',
-        type: 'userStatus',
-        attrs: {
-          checkedValue: 1,
-          uncheckedValue: 0,
-        },
-      },
-      {
-        prop: 'remark',
-        label: '备注',
-        type: 'textarea',
-        placeholder: '请输入备注信息',
-        attrs: { rows: 3 },
-        layout: { span: 2 },
-      },
-    ]
-    return options.map(option => ({
-      ...option,
-      disabled: !!formRef.value?.isSubmitting || option.disabled,
-    }))
-  })
+    },
+    {
+      prop: 'remark',
+      label: '备注',
+      type: 'textarea',
+      placeholder: '请输入备注信息',
+      attrs: { rows: 3 },
+      layout: { span: 2 },
+    },
+  ])
   const formRenderers: Record<string, FormRenderer> = {
     treeSelect: props => h(NTreeSelect, props),
     userStatus: props =>
       h(NSwitch, props, { checked: () => '正常', unchecked: () => '禁用' }),
   }
-  const formConfig = computed<FormConfig<UserFormData>>(() => ({
+  const formConfig: FormConfig<UserFormData> = {
     layout: 'grid',
     grid: { cols: 2, gutter: 16 },
     labelPlacement: 'left',
     labelWidth: 100,
     showActions: false,
     preserveRemovedFields: true,
-    onSubmit: handleSaveUser,
-  }))
-  /** 先同步模型再处理类型联动，避免旧字段覆盖部门和角色的清理。 */
-  function updateUserForm(model: UserFormData) {
-    const typeChanged = model.userType !== formData.userType
-    Object.assign(formData, model)
-    if (typeChanged) handleUserTypeChange(model.userType)
+  }
+  const editorState = {
+    ...editor,
+    /** 类型切换时同步重置依赖字段，旧草稿中的角色和部门不带入新类型。 */
+    setModel(model: UserFormData) {
+      if (model.userType === userType.value) {
+        editor.setModel(model)
+        return
+      }
+      editor.setModel({
+        ...model,
+        ...(model.userType === 'external'
+          ? { deptId: findDeptByType(deptList, 'external')?.id ?? null }
+          : { deptId: null, companyName: '', contactPerson: '' }),
+        roleIds: [],
+      })
+    },
   }
 
   let batchRunning = false
@@ -536,19 +564,6 @@ export function useUserManagement() {
       },
     })
   }
-  const handleAddUserData = async (draft: UserFormData) => {
-    await createUserApi({ ...draft, contextId: userStore.activeContext?.id })
-    message.success('添加成功')
-  }
-  const handleUpdateUserData = async (draft: UserFormData) => {
-    if (!draft.id) throw new Error('用户ID不存在')
-    await updateUserApi(draft.id, {
-      ...draft,
-      contextId: userStore.activeContext?.id,
-    })
-    message.success('修改成功')
-  }
-
   // ==================== 事件处理函数 ====================
   const handleDeptSelect = (_node: unknown, keys: (string | number)[]) => {
     selectedDeptKeys.value = keys.map(k => String(k))
@@ -587,58 +602,55 @@ export function useUserManagement() {
     message.success('刷新成功')
   }
 
-  const handleUserTypeChange = (type: UserType) => {
-    if (type === 'external') {
-      formData.deptId = findDeptByType(deptList, 'external')?.id ?? null
-    } else if (type === 'internal') {
-      formData.companyName = ''
-      formData.contactPerson = ''
-      formData.deptId = null
-    }
-    formData.roleIds = []
-  }
-
   const handleAddUserModal = (deptId?: string) => {
-    modalMode.value = 'add'
-    delete formData.id
-    delete formData.revision
-    delete formData.membershipRevision
-    Object.assign(formData, DEFAULT_USER_FORM_DATA)
-    formData.memberships = [
-      {
-        contextId: userStore.activeContext?.id ?? companyOptions[0].value,
-        isPrimary: true,
-        roleId: 'auditor',
-      },
-    ]
+    editorContext = contextId()
     const department = deptId
       ? findDeptById(deptList, deptId)
       : selectedDept.value
-    formData.deptId = deptId ?? department?.id ?? null
-    if (department?.type === 'external') formData.userType = 'external'
-    showModal.value = true
+    open(
+      {
+        ...DEFAULT_USER_FORM_DATA,
+        deptId: deptId ?? department?.id ?? null,
+        userType: department?.type === 'external' ? 'external' : 'internal',
+        memberships: [
+          {
+            contextId: editorContext ?? companyOptions[0].value,
+            isPrimary: true,
+            roleId: 'auditor',
+          },
+        ],
+      },
+      '新增用户',
+      'create'
+    )
   }
 
   const handleEditUser = (user: UserData) => {
-    modalMode.value = 'edit'
-    Object.assign(formData, {
-      id: user.id,
-      revision: user.revision,
-      membershipRevision: user.membershipRevision,
-      username: user.username,
-      nickname: user.nickname,
-      email: user.email || '',
-      phone: user.phone || '',
-      userType: user.userType ?? 'internal',
-      deptId: user.deptId ?? null,
-      roleIds: user.roleIds || [],
-      status: user.status,
-      remark: user.remark || '',
-      companyName: user.companyName || '',
-      contactPerson: user.contactPerson || '',
-      memberships: getUserMemberships(user.username).map(item => ({ ...item })),
-    })
-    showModal.value = true
+    editorContext = contextId()
+    open(
+      {
+        ...DEFAULT_USER_FORM_DATA,
+        id: user.id,
+        revision: user.revision,
+        membershipRevision: user.membershipRevision,
+        username: user.username,
+        nickname: user.nickname,
+        email: user.email || '',
+        phone: user.phone || '',
+        userType: user.userType ?? 'internal',
+        deptId: user.deptId ?? null,
+        roleIds: user.roleIds || [],
+        status: user.status,
+        remark: user.remark || '',
+        companyName: user.companyName || '',
+        contactPerson: user.contactPerson || '',
+        memberships: getUserMemberships(user.username).map(item => ({
+          ...item,
+        })),
+      },
+      '编辑用户',
+      'edit'
+    )
   }
 
   const handleViewUser = (user: UserData) => {
@@ -682,31 +694,41 @@ export function useUserManagement() {
     }
   }
 
-  /** 提交用户快照，校验企业归属并刷新用户列表。 */
-  async function handleSaveUser({
-    model,
-  }: SubmitEventPayload<UserFormData>): Promise<void> {
-    try {
-      if (mockMode) validateMockMemberships(model.memberships)
-      await (modalMode.value === 'add'
-        ? handleAddUserData(model)
-        : handleUpdateUserData(model))
-
-      await loadUsers()
-      if (currentUser.value?.id === model.id) {
-        const updated = userList.find(user => user.id === model.id)
-        if (updated) currentUser.value = { ...updated }
-      }
-    } catch (error) {
-      throw error instanceof Error ? error : new Error('保存失败')
-    }
+  /** 弹窗关闭或换公司后，旧请求不再刷新新会话。 */
+  const captureEditorSession = () => {
+    const session = editor.sessionKey?.value
+    const context = editorContext
+    return () =>
+      editor.visible.value &&
+      editor.sessionKey?.value === session &&
+      contextId() === context
   }
 
-  const handleCancelModal = () => {
-    showModal.value = false
-    delete formData.id
-    Object.assign(formData, DEFAULT_USER_FORM_DATA)
-    formData.memberships = []
+  /** 修改必须带用户标识，两种操作都使用打开时的公司。 */
+  function writeUser(model: UserFormData, mode: FormModalMode) {
+    const draft = { ...model, contextId: editorContext }
+    if (mode === 'create') return createUserApi(draft)
+    if (!draft.id) throw new Error('用户ID不存在')
+    return updateUserApi(draft.id, draft)
+  }
+
+  /** 提交已校验的用户与公司归属快照。 */
+  async function handleSaveUser(
+    model: UserFormData,
+    mode: FormModalMode
+  ): Promise<boolean> {
+    const current = captureEditorSession()
+    if (!current()) return false
+    if (mockMode) validateMockMemberships(model.memberships)
+    await writeUser(model, mode)
+    if (!current()) return false
+    message.success(mode === 'create' ? '添加成功' : '修改成功')
+    await loadUsers()
+    if (current() && currentUser.value?.id === model.id) {
+      const updated = userList.find(user => user.id === model.id)
+      if (updated) currentUser.value = { ...updated }
+    }
+    return current()
   }
 
   // ==================== 数据加载 ====================
@@ -758,7 +780,6 @@ export function useUserManagement() {
 
   return {
     mockMode,
-    formRef,
     resetPasswordFormRef: passwordReset.form,
     userTableRef,
     deptTreeRef,
@@ -771,6 +792,7 @@ export function useUserManagement() {
       getCompanyRoleName,
       getUserMemberships,
       getCompanyOptions,
+      updateMembership,
       setPrimaryMembership,
       removeCompanyMembership,
       addCompanyMembership,
@@ -800,15 +822,10 @@ export function useUserManagement() {
       select: handleDeptSelect,
     }),
     editor: proxyRefs({
-      visible: showModal,
-      mode: modalMode,
-      model: formData,
-      title: modalTitle,
+      state: editorState,
       options: formOptions,
       renderers: formRenderers,
       config: formConfig,
-      update: updateUserForm,
-      cancel: handleCancelModal,
     }),
     inspection: proxyRefs({
       visible: showUserDetail,
