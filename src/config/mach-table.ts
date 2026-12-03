@@ -6,11 +6,13 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { MachTableRuntimeConfig } from '@agile-team/mach-table-vue'
+import { TABLE_PAGINATION } from './table-pagination'
 
 export default {
   defaults: {
     size: 'compact',
     stripedRows: true,
     showCellBorders: true,
+    pagination: TABLE_PAGINATION,
   },
 } satisfies MachTableRuntimeConfig

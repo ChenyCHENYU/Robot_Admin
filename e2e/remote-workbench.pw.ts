@@ -65,7 +65,7 @@ test('台账直接跳页，点击明细单元格保留批量勾选', async ({ pa
   const jump = orders.getByRole('textbox', { name: '跳至页码' })
   await jump.fill('3')
   await jump.press('Enter')
-  await expect(orders.locator('.mach-pagination-page')).toContainText('3 / 3')
+  await expect(orders.locator('[aria-current="page"]')).toHaveText('3')
   await expect(
     orders.getByText('SO-20261112-013', { exact: true })
   ).toBeVisible()
@@ -105,12 +105,13 @@ test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({
   expect(await size()).toBe(start)
 
   const verifyDrag = async (delta: number) => {
-    // 前一次拖动会移动手柄。先确认新位置可命中，再从已悬停的位置开始拖动。
+    // 矮窗口滚动和上一次拖动都可能改变手柄位置，重新对齐鼠标再按下。
     await grip.hover()
     const before = await size()
     const box = (await grip.boundingBox())!
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
     await page.mouse.down()
     await page.mouse.move(x, y + delta, { steps: 3 })
     await page.mouse.up()
@@ -130,6 +131,9 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   const orders = root.locator('[aria-label="远程订单列表"]')
   const document = root.locator('[aria-label="当前订单草稿"]')
   const details = root.locator('[aria-label="远程商品明细"]')
+  await expect(orders.locator('.mach-pagination-numbers')).toBeVisible()
+  await expect(details.locator('.mach-pagination-page')).toBeVisible()
+  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
   const outer = root.getByRole('separator', {
     name: '订单列表与单据协同分栏',
     exact: true,
@@ -194,6 +198,8 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
     details.locator('.mach-pane--center .mach-row[data-id="RO-1-L1"]')
   ).toHaveCount(1)
   await expectGridWithinPanel(details)
+  await expect(details.locator('.mach-pagination-page')).toBeVisible()
+  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
   expect(
     await root.evaluate(
       element => element.scrollWidth <= element.clientWidth + 1
@@ -359,7 +365,7 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
 }) => {
   await open(page)
   const master = page.locator('[aria-label="远程订单列表"]')
-  await master.locator('.mach-pagination-last').click()
+  await master.locator('.mach-pagination-numbers button').last().click()
   const row = master.locator('.mach-pane--center .mach-row[data-id="RO-13"]')
   const remove = master
     .locator(
