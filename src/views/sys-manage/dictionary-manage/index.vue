@@ -293,59 +293,35 @@
       </NCard>
     </div>
 
-    <NModal
-      :show="page.editor.visible"
+    <C_FormModal
       class="dictionary-editor"
-      preset="card"
-      :title="page.editor.title"
-      :closable="!page.editor.saving"
-      :mask-closable="!page.editor.saving"
-      :close-on-esc="!page.editor.saving"
-      style="width: min(600px, calc(100vw - 32px))"
-      @update:show="page.editor.cancel"
+      :editor="page.editor.state"
+      :options="formOptions"
+      :config="page.editor.config"
+      :renderers="formRenderers"
+      width="min(600px, calc(100vw - 32px))"
+      create-text="保存字典"
+      save-text="保存字典"
     >
-      <C_Form
-        v-if="page.editor.visible"
-        ref="formRef"
-        :model-value="page.editor.model"
-        @update:model-value="Object.assign(page.editor.model, $event)"
-        :options="formOptions"
-        :config="page.editor.config"
-        :renderers="formRenderers"
-        @submit="page.editor.visible = false"
-        class="dictionary-editor-form"
-      />
-      <div
-        v-if="page.editor.model.type === 'item'"
-        class="effective-preview"
-      >
-        <span>保存后生效预览</span>
-        <NTag
-          size="small"
-          :bordered="false"
-          :type="page.editor.itemState.effective ? 'success' : 'warning'"
-          >{{
-            page.editor.itemState.effective
-              ? '可生效'
-              : `不生效 · ${page.editor.itemState.reason}`
-          }}</NTag
+      <template #after-form="{ model }">
+        <div
+          v-if="model.type === 'item'"
+          class="effective-preview"
         >
-      </div>
-      <template #footer
-        ><NSpace justify="end"
-          ><NButton
-            :disabled="page.editor.saving"
-            @click="page.editor.cancel"
-            >取消</NButton
-          ><NButton
-            type="primary"
-            :loading="page.editor.saving"
-            @click="page.editor.save"
-            >保存字典</NButton
-          ></NSpace
-        ></template
-      >
-    </NModal>
+          <span>保存后生效预览</span>
+          <NTag
+            size="small"
+            :bordered="false"
+            :type="page.editor.itemState.effective ? 'success' : 'warning'"
+            >{{
+              page.editor.itemState.effective
+                ? '可生效'
+                : `不生效 · ${page.editor.itemState.reason}`
+            }}</NTag
+          >
+        </div>
+      </template>
+    </C_FormModal>
   </div>
 </template>
 
@@ -364,7 +340,7 @@
 
   const controller = useDictionaryManagement()
   const page = proxyRefs(controller)
-  const { treeRef, formRef } = controller
+  const { treeRef } = controller
   const actionsDisabled = computed(
     () =>
       controller.busy.value ||
