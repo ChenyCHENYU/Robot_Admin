@@ -366,90 +366,94 @@
     </NDrawer>
 
     <!-- 添加/编辑用户弹窗 -->
-    <NModal
-      v-model:show="view.editor.visible"
-      preset="dialog"
-      :title="view.editor.title"
-      :positive-text="view.editor.mode === 'add' ? '确认添加' : '确认修改'"
-      negative-text="取消"
-      @positive-click="() => view.formRef?.submit() ?? false"
-      :closable="!view.formRef?.isSubmitting"
-      :mask-closable="!view.formRef?.isSubmitting"
-      :close-on-esc="!view.formRef?.isSubmitting"
-      :negative-button-props="{ disabled: !!view.formRef?.isSubmitting }"
-      @negative-click="view.editor.cancel"
-      style="width: 800px"
+    <C_FormModal
+      class="user-editor"
+      :editor="view.editor.state"
+      :options="view.editor.options"
+      :config="view.editor.config"
+      :renderers="view.editor.renderers"
+      width="min(800px, calc(100vw - 32px))"
+      create-text="确认添加"
+      save-text="确认修改"
     >
-      <C_Form
-        v-if="view.editor.visible"
-        ref="formRef"
-        :model-value="view.editor.model"
-        @update:model-value="view.editor.update"
-        :options="view.editor.options"
-        :config="view.editor.config"
-        :renderers="view.editor.renderers"
-        @submit="view.editor.visible = false"
-      />
-      <NCard
-        v-if="view.mockMode"
-        title="企业归属与公司内角色"
-        size="small"
-        class="membership-editor"
-      >
-        <p
-          >登录默认进入主公司；兼任公司可在登录后切换。每个账号必须且只能有一个主公司。</p
+      <template #after-form="{ model, disabled, update }">
+        <NCard
+          v-if="view.mockMode"
+          title="企业归属与公司内角色"
+          size="small"
+          class="membership-editor"
         >
-        <div
-          v-for="(membership, index) in view.editor.model.memberships"
-          :key="index"
-          class="membership-editor__row"
-        >
-          <NSelect
-            :disabled="!!view.formRef?.isSubmitting"
-            :value="membership.contextId"
-            :options="view.membership.getCompanyOptions(membership.contextId)"
-            placeholder="选择公司"
-            @update:value="membership.contextId = $event"
-          />
-          <NSelect
-            :disabled="!!view.formRef?.isSubmitting"
-            :value="membership.roleId"
-            :options="view.membership.companyRoleOptions"
-            placeholder="公司内角色"
-            @update:value="membership.roleId = $event"
-          />
-          <NButton
-            size="small"
-            :type="membership.isPrimary ? 'primary' : 'default'"
-            :disabled="!!view.formRef?.isSubmitting"
-            @click="view.membership.setPrimaryMembership(index)"
+          <p
+            >登录默认进入主公司；兼任公司可在登录后切换。每个账号必须且只能有一个主公司。</p
           >
-            {{ membership.isPrimary ? '主公司' : '设为主公司' }}
-          </NButton>
+          <div
+            v-for="membership in model.memberships"
+            :key="membership.contextId"
+            class="membership-editor__row"
+          >
+            <NSelect
+              :disabled="disabled"
+              :value="membership.contextId"
+              :options="view.membership.getCompanyOptions(membership.contextId)"
+              placeholder="选择公司"
+              @update:value="
+                update(
+                  view.membership.updateMembership(membership.contextId, {
+                    contextId: $event,
+                  })
+                )
+              "
+            />
+            <NSelect
+              :disabled="disabled"
+              :value="membership.roleId"
+              :options="view.membership.companyRoleOptions"
+              placeholder="公司内角色"
+              @update:value="
+                update(
+                  view.membership.updateMembership(membership.contextId, {
+                    roleId: $event,
+                  })
+                )
+              "
+            />
+            <NButton
+              size="small"
+              :type="membership.isPrimary ? 'primary' : 'default'"
+              :disabled="disabled"
+              @click="
+                update(
+                  view.membership.setPrimaryMembership(membership.contextId)
+                )
+              "
+            >
+              {{ membership.isPrimary ? '主公司' : '设为主公司' }}
+            </NButton>
+            <NButton
+              size="small"
+              quaternary
+              :disabled="model.memberships.length === 1 || disabled"
+              @click="
+                update(
+                  view.membership.removeCompanyMembership(membership.contextId)
+                )
+              "
+              >移除</NButton
+            >
+          </div>
           <NButton
-            size="small"
-            quaternary
+            dashed
+            block
             :disabled="
-              view.editor.model.memberships.length === 1 ||
-              !!view.formRef?.isSubmitting
+              model.memberships.length >=
+                view.membership.companyOptions.length || disabled
             "
-            @click="view.membership.removeCompanyMembership(index)"
-            >移除</NButton
+            @click="update(view.membership.addCompanyMembership())"
+            >+ 添加兼任公司</NButton
           >
-        </div>
-        <NButton
-          dashed
-          block
-          :disabled="
-            view.editor.model.memberships.length >=
-              view.membership.companyOptions.length ||
-            !!view.formRef?.isSubmitting
-          "
-          @click="view.membership.addCompanyMembership"
-          >+ 添加兼任公司</NButton
-        >
-      </NCard>
-    </NModal>
+        </NCard>
+      </template>
+    </C_FormModal>
 
     <!-- 重置密码弹窗 -->
     <NModal
@@ -486,8 +490,7 @@
   defineOptions({ name: 'UserManage' })
   const controller = useUserManagement()
   const view = proxyRefs(controller)
-  const { deptTreeRef, userTableRef, formRef, resetPasswordFormRef } =
-    controller
+  const { deptTreeRef, userTableRef, resetPasswordFormRef } = controller
 </script>
 
 <style lang="scss" scoped>

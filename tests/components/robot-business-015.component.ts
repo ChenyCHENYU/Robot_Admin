@@ -38,6 +38,7 @@ import {
 import type { RoleFormData } from '@/api/role-manage.contract'
 import type { ResetPasswordForm, UserData } from '@/api/user-manage.contract'
 import {
+  createUserApi,
   getUserListApi,
   resetUserPasswordApi,
   updateUserStatusApi,
@@ -175,20 +176,55 @@ function mountController<T>(
   return { controller, wrapper, dialogs }
 }
 
+test('用户保存失败保留公司归属草稿，切换公司后拒绝继续写入', async () => {
+  activeCompanyId = 'jinheng-nanjing'
+  const { controller, wrapper } = mountController(useUserManagement)
+  try {
+    await flushPromises()
+    controller.ledger.toolbar[0].onClick?.()
+    const { state } = controller.editor
+    const model = state.model.value!
+    state.setModel({
+      ...model,
+      ...controller.membership.addCompanyMembership(),
+      username: 'draft-user',
+    })
+    const memberships = state.model.value?.memberships
+    expect(memberships).toHaveLength(2)
+
+    vi.mocked(createUserApi).mockRejectedValueOnce(
+      new Error('保存失败，请重试')
+    )
+    await expect(state.submit()).resolves.toBe(false)
+    expect(state.model.value?.memberships).toEqual(memberships)
+    expect(state.visible.value).toBe(true)
+
+    activeCompanyId = 'jinheng-xian'
+    await expect(state.submit()).resolves.toBe(false)
+    expect(createUserApi).toHaveBeenCalledTimes(1)
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('菜单与字典保存使用已校验模型，并保留领域归一化与公司上下文', async () => {
   const dictionary = mountController(useDictionaryManagement).controller
   const menu = mountController(useMenuManagement).controller
   await flushPromises()
-  dictionary.editor.model.name = '未校验的新输入'
+  dictionary.editor.add()
+  const { state } = dictionary.editor
+  state.setModel({ ...DEFAULT_DICT_FORM_DATA, name: '未校验的新输入' })
   menu.editor.model.name = '未校验的新输入'
 
-  await dictionary.editor.config.onSubmit?.({
-    model: {
-      ...DEFAULT_DICT_FORM_DATA,
-      name: ' 已校验字典 ',
-      typeCode: 'USER_STATUS',
-    },
-  } as SubmitEventPayload<typeof dictionary.editor.model>)
+  const validated = {
+    ...DEFAULT_DICT_FORM_DATA,
+    name: ' 已校验字典 ',
+    typeCode: 'USER_STATUS',
+  }
+  vi.mocked(addDictApi).mockRejectedValueOnce(new Error('字典暂时无法写入'))
+  await expect(state.submit(validated)).resolves.toBe(false)
+  expect(state.model.value?.name).toBe('未校验的新输入')
+  await expect(state.submit(validated)).resolves.toBe(true)
   await menu.editor.config.onSubmit?.({
     model: { ...DEFAULT_FORM_DATA, name: ' 已校验菜单 ', path: ' /saved ' },
   } as SubmitEventPayload<typeof menu.editor.model>)
@@ -212,7 +248,7 @@ test('菜单与字典保存使用已校验模型，并保留领域归一化与�
     expect.objectContaining({ id: 'menu-a', revision: 9, name: '已校验菜单' }),
     'company-a'
   )
-  expect(dictionary.editor.model.name).toBe('未校验的新输入')
+  expect(dictionary.editor.state.visible.value).toBe(false)
   expect(menu.editor.model.name).toBe('未校验的新输入')
 })
 
@@ -257,6 +293,7 @@ test('旧公司打开的菜单和字典确认在切公司后均不能写入', as
   const dictionary = mountController(useDictionaryManagement)
   try {
     await flushPromises()
+    dictionary.controller.editor.add()
     menu.controller.handleDeleteMenu({
       ...DEFAULT_FORM_DATA,
       id: 'menu-a',
@@ -275,6 +312,10 @@ test('旧公司打开的菜单和字典确认在切公司后均不能写入', as
     const event = new MouseEvent('click')
     await menu.dialogs.value[0].onPositiveClick?.(event)
     await dictionary.dialogs.value[0].onPositiveClick?.(event)
+    await expect(dictionary.controller.editor.state.submit()).resolves.toBe(
+      false
+    )
+    expect(addDictApi).not.toHaveBeenCalled()
     expect(deleteMenuApi).not.toHaveBeenCalled()
     expect(deleteDictApi).not.toHaveBeenCalled()
   } finally {

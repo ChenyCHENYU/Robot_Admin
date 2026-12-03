@@ -124,7 +124,7 @@ test('用户创建保留公司归属，表格详情编辑和重置密码按钮�
   page.on('pageerror', error => errors.push(error.message))
   await page.getByRole('button', { name: '新增用户', exact: true }).click()
   const modal = page
-    .locator('.n-dialog')
+    .locator('.user-editor')
     .filter({ has: page.locator('.membership-editor') })
   await modal.getByRole('button', { name: '确认添加', exact: true }).click()
   await expect(
@@ -135,7 +135,20 @@ test('用户创建保留公司归属，表格详情编辑和重置密码按钮�
   await field(modal, '初始密码')
     .getByPlaceholder('请输入初始密码')
     .fill('FormPassword123')
-  await expect(modal.locator('.membership-editor__row')).toHaveCount(1)
+  const memberships = modal.locator('.membership-editor__row')
+  await expect(memberships).toHaveCount(1)
+  await modal.getByRole('button', { name: /添加兼任公司/ }).click()
+  await expect(memberships).toHaveCount(2)
+  const second = memberships.nth(1)
+  await second.getByRole('button', { name: '设为主公司' }).click()
+  await expect(
+    second.getByRole('button', { name: '主公司', exact: true })
+  ).toBeVisible()
+  await second.getByRole('button', { name: '移除', exact: true }).click()
+  await expect(memberships).toHaveCount(1)
+  await expect(
+    memberships.first().getByRole('button', { name: '主公司', exact: true })
+  ).toBeVisible()
   await modal.getByRole('button', { name: '确认添加', exact: true }).click()
   await expect(modal).not.toBeVisible()
   const row = page
@@ -155,7 +168,7 @@ test('用户创建保留公司归属，表格详情编辑和重置密码按钮�
   await modal.getByRole('button', { name: '取消', exact: true }).click()
   await row.getByRole('button', { name: '更多操作', exact: true }).hover()
   await page.getByText('重置密码', { exact: true }).last().click()
-  const password = page.locator('.n-dialog').filter({ hasText: '确认重置' })
+  const password = page.getByRole('dialog').filter({ hasText: '确认重置' })
   await password
     .getByPlaceholder('请输入新密码', { exact: true })
     .fill('ResetPassword123')
@@ -171,7 +184,7 @@ test('用户类型联动清理部门和角色，外部字段按类型出现', as
   await page.goto('/#/sys-manage/user-manage')
   await page.getByRole('button', { name: '新增用户', exact: true }).click()
   const modal = page
-    .locator('.n-dialog')
+    .locator('.user-editor')
     .filter({ has: page.locator('.membership-editor') })
   await select(page, modal, '用户角色', '普通员工')
   await expect(field(modal, '用户角色')).toContainText('普通员工')
