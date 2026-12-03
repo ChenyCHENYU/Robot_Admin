@@ -15,9 +15,6 @@
     <C_Tabs
       class="reference-tabs"
       :items="MASTER_TABS"
-      type="line"
-      size="small"
-      display-directive="show:lazy"
     >
       <template #pane-material
         ><ReferenceLedger :definition="MATERIAL_MASTER"
@@ -25,13 +22,14 @@
       <template #pane-parameters>
         <C_Tabs
           class="parameter-tabs"
-          :items="PARAMETER_TABS.items"
-          type="line"
-          size="small"
-          display-directive="show:lazy"
+          :items="PARAMETER_TABS"
         >
-          <template #pane="{ item }">
-            <ReferenceLedger :definition="PARAMETER_TABS.ledgers[item.key]" />
+          <template
+            v-for="item in PARAMETER_TABS"
+            :key="item.key"
+            #[`pane-${item.key}`]
+          >
+            <ReferenceLedger :definition="item.definition" />
           </template>
         </C_Tabs>
       </template>

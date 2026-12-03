@@ -13,7 +13,6 @@ import {
 } from '../components/ReferenceLedger/data'
 
 export const MATERIAL_SOURCE = referenceDefinition(
-  'material-source',
   'ID料源定义',
   '料源定义列表',
   [

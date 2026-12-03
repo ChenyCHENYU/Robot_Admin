@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:16:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\heat-confirm\data.ts
  * @Description: 炉次确认、物件表检和本地回退规则
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -16,9 +16,8 @@ import {
   type VueColDef,
 } from '@agile-team/mach-table-vue'
 import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-import { actionIcons } from '../../shared/actionIcons'
+import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
-import { useReplicaConfirm } from '../useReplicaConfirm'
 
 type Inspection = '未申请' | '待处理' | '已提交'
 
@@ -196,11 +195,11 @@ function matchesHeat(row: Heat, query: ReturnType<typeof defaults>) {
 
 /** 确认按炉次更新，物件操作只更新各自的表检申请。 */
 export function useHeatConfirmation() {
-  const confirm = useReplicaConfirm()
+  const dialog = useDialog()
   const message = useMessage()
   const heats = ref(seedHeats())
   const initialQuery = defaults()
-  const filter = ref(defaults())
+  const filter = ref(initialQuery)
   const rows = computed(() =>
     heats.value.filter(row => matchesHeat(row, filter.value))
   )
@@ -210,6 +209,11 @@ export function useHeatConfirmation() {
   )
   const { ref: masterTable, api: masterApi } = useMachTable<Heat>()
   const { ref: detailTable, api: detailApi } = useMachTable<HeatItem>()
+  watch(
+    () => active.value?.id,
+    () => detailApi.value?.view.resetInteraction(),
+    { flush: 'post' }
+  )
   const inspections = reactive(new Map<string, Inspection>())
   const items = computed(() => {
     const heat = active.value
@@ -231,32 +235,36 @@ export function useHeatConfirmation() {
   function search(params: typeof initialQuery) {
     if (params.from && params.to && params.from > params.to) {
       message.warning('计划日期止不能早于计划日期起')
-      return false
+      return
     }
     filter.value = params
     activeId.value = ''
   }
 
   /** 两张表共用确认和完成提示，业务状态在各自操作中更新。 */
-  async function confirmAction(
+  function confirmAction(
     label: string,
     count: number,
     unit: '炉次' | '物件',
     apply: () => void
   ) {
-    const accepted = await confirm({
+    dialog.warning({
+      ...BUSINESS_DIALOG_BUTTONS,
       title: label,
       content: `确定对所选 ${count} 个${unit}执行「${label}」吗？`,
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: () => {
+        apply()
+        message.success(`已${label} ${count} 个${unit}`)
+      },
     })
-    if (!accepted) return
-    apply()
-    message.success(`已${label} ${count} 个${unit}`)
   }
 
   /** 确认状态按炉次更新，同时清理旧的物件表检覆盖值。 */
   function updateHeats(label: string, rows: Heat[], changes: Partial<Heat>) {
     const ids = new Set(rows.map(row => row.id))
-    return confirmAction(label, ids.size, '炉次', () => {
+    confirmAction(label, ids.size, '炉次', () => {
       heats.value = heats.value.map(row =>
         ids.has(row.id) ? { ...row, ...changes } : row
       )
@@ -268,8 +276,8 @@ export function useHeatConfirmation() {
   }
 
   /** 物件发起或回退表检，炉次的确认状态继续保留。 */
-  function updateItems(label: string, rows: Heat[], status: Inspection) {
-    return confirmAction(label, rows.length, '物件', () => {
+  function updateItems(label: string, rows: HeatItem[], status: Inspection) {
+    confirmAction(label, rows.length, '物件', () => {
       rows.forEach(row => inspections.set(row.id, status))
     })
   }
@@ -282,7 +290,7 @@ export function useHeatConfirmation() {
     selection: () => TRow[],
     isAllowed: (row: TRow) => boolean,
     hint: string,
-    run: (rows: TRow[]) => Promise<void>
+    run: (rows: TRow[]) => void
   ) {
     return () => {
       const rows = selection()
@@ -297,7 +305,7 @@ export function useHeatConfirmation() {
         )
         return
       }
-      return run(rows)
+      run(rows)
     }
   }
 

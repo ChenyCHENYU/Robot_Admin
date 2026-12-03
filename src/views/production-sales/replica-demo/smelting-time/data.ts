@@ -10,7 +10,6 @@
 import {
   PLANTS,
   WORKSHOP_OPTIONS,
-  defineReferenceTabs,
   optionsFor,
   referenceDefinition,
   type ReferenceField,
@@ -25,9 +24,8 @@ const plant: ReferenceField = {
 }
 const defaults = { plant: '烟台工厂' }
 
-export const SMELTING_TABS = defineReferenceTabs([
+export const SMELTING_PANES = [
   referenceDefinition(
-    'machine-process',
     '机台工艺时间查询',
     '机台工艺时间列表',
     [
@@ -92,7 +90,6 @@ export const SMELTING_TABS = defineReferenceTabs([
   ),
 
   referenceDefinition(
-    'machine-transfer',
     '机台传搁时间维护',
     '机台传搁时间列表',
     [
@@ -131,7 +128,6 @@ export const SMELTING_TABS = defineReferenceTabs([
   ),
 
   referenceDefinition(
-    'continuous-casting',
     '连铸机台标准时间维护',
     '连铸机台标准时间列表',
     [
@@ -165,7 +161,6 @@ export const SMELTING_TABS = defineReferenceTabs([
   ),
 
   referenceDefinition(
-    'casting-preparation',
     '浇铸整备时间维护',
     '浇铸整备时间列表',
     [
@@ -188,4 +183,8 @@ export const SMELTING_TABS = defineReferenceTabs([
     ],
     { defaults }
   ),
-])
+].map(definition => ({
+  key: definition.title,
+  label: definition.title,
+  definition,
+}))

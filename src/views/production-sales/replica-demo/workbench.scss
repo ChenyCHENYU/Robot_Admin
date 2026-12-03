@@ -7,10 +7,6 @@
  * @Description: 复刻页面共用的紧凑查询区、结果面板和表格尺寸
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use './tablePanel';
-
-@include tablePanel.layout;
-
 .replica-page {
   --replica-bg: #f7f8fa;
   --replica-surface: #fff;
@@ -51,6 +47,25 @@
   min-height: 0;
   overflow: hidden auto;
   overscroll-behavior-y: contain;
+
+  // 分栏贴合工作区，窄窗在各面板内滚动。为工具栏、分页和完整数据行预留空间。
+  .replica-panel {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 14rem;
+  }
+}
+
+.replica-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 14px 8px;
+  border: 1px solid var(--replica-border);
+  border-radius: 8px;
+  background: var(--replica-surface);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 5%);
 }
 
 .replica-search {
@@ -84,13 +99,37 @@
   }
 }
 
-.replica-actions {
+.replica-actions,
+.replica-toolbar {
   display: flex;
   flex-wrap: wrap;
   gap: 8px;
   align-items: center;
+}
+
+.replica-actions {
   justify-content: flex-end;
   margin-top: 10px;
+}
+
+.replica-toolbar {
+  margin-bottom: 6px;
+}
+
+.replica-heading {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--replica-border);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.replica-grid {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
 }
 
 @media (max-width: 1120px) {

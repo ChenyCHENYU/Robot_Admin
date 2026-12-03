@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\tracking\data.ts
  * @Description: 生产进程、炉次成分、异常和时间维护
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -13,7 +13,7 @@ import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSear
 import { defineVueColumns } from '@agile-team/mach-table-vue'
 import { actionIcons } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
-import { useReplicaEditor } from '../useReplicaEditor'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 
 const PROCESSES = [
   '电炉',
@@ -62,14 +62,6 @@ interface ProgressRecord {
 }
 
 export const TRACK_DATE = '2026-12-02'
-const MINUTE = 60_000
-const HOUR = 60 * MINUTE
-const dayStart = Date.parse(`${TRACK_DATE}T00:00:00+08:00`)
-export const TRACK_RANGE = [dayStart, dayStart + 24 * HOUR] as const
-export const TRACK_TICKS = Array.from(
-  { length: 24 },
-  (_, hour) => dayStart + hour * HOUR
-)
 
 const asTime = (minutes: number) =>
   [Math.floor(minutes / 60), minutes % 60]
@@ -279,29 +271,13 @@ const hasException = (row: ProgressRecord) =>
   row.status === 'device' ||
   row.status === 'accident'
 
-const TRACK_RESOURCES = PROCESSES.map(process => ({
-  key: process,
-  label: process,
-}))
-const toBooking = (row: ProgressRecord) => ({
-  key: row.id,
-  resourceKey: row.process,
-  label: row.heat,
-  start: dayStart + asMinutes(row.start) * MINUTE,
-  end: dayStart + asMinutes(row.end) * MINUTE,
-  row,
-})
-type TrackingBooking = ReturnType<typeof toBooking>
-const trackTones = {
-  normal: 'success',
-  planned: 'neutral',
-  waiting: 'warning',
-  accident: 'error',
-  device: 'info',
-} as const
+export const timeBlockLabel = (row: ProgressRecord) =>
+  `${row.heat} · ${row.process} · ${row.start}–${row.end} · ${TRACK_STATUS[row.status]}`
 
-export const formatTrackTick = (time: number) =>
-  `${(time - dayStart) / HOUR}:00`
+export const timeBlockStyle = (row: ProgressRecord) => ({
+  left: `${asMinutes(row.start) / 14.4}%`,
+  width: `${elapsed(row) / 14.4}%`,
+})
 
 /** 同一炉次在时间轴、摘要和成分表中共享选择，维护弹窗保留独立草稿。 */
 export function useTrackingDemo() {
@@ -324,7 +300,14 @@ export function useTrackingDemo() {
       matches.value.find(row => row.id === activeId.value) ?? matches.value[0]
   )
 
-  const bookings = computed(() => matches.value.map(toBooking))
+  const lanes = computed(() =>
+    matches.value.length
+      ? PROCESSES.map(process => ({
+          process,
+          rows: matches.value.filter(row => row.process === process),
+        }))
+      : []
+  )
 
   const summary = computed(() => {
     const row = active.value
@@ -388,28 +371,17 @@ export function useTrackingDemo() {
       }
     }),
   ])
-  const workEditor = useReplicaEditor<ProgressRecord>({
-    editor: {
-      editTitle: '作业时间维护',
-      prepareSubmit: record => {
-        if (!record.start || !record.end || record.start >= record.end)
-          throw new Error('实际结束时间必须晚于开始时间')
-        return record
-      },
-    },
-    mutations: {
-      update: async ({ id, start, end }) => {
-        records.value = records.value.map(row =>
-          row.id === id ? { ...row, start, end } : row
-        )
-        activeId.value = id
-        message.success('作业时间已保存')
-      },
-    },
-    onError: error => {
-      message.warning(error.message)
-    },
-  })
+  const { editor: workEditor, open: openWorkEditor } = useFormModalEditor(
+    ({ id, start, end }: ProgressRecord) => {
+      if (!start || !end || start >= end)
+        throw new Error('实际结束时间必须晚于开始时间')
+      records.value = records.value.map(row =>
+        row.id === id ? { ...row, start, end } : row
+      )
+      activeId.value = id
+      message.success('作业时间已保存')
+    }
+  )
   watch(
     () => workEditor.model.value?.id,
     id => {
@@ -451,7 +423,7 @@ export function useTrackingDemo() {
       disabled: () => !active.value,
       buttonProps: { secondary: true, renderIcon: actionIcons.pencilOutline },
       onClick: () => {
-        if (active.value) workEditor.openEdit(active.value)
+        if (active.value) openWorkEditor(active.value, '作业时间维护')
       },
     },
     {
@@ -464,23 +436,23 @@ export function useTrackingDemo() {
   ]
 
   const view = reactive({
+    initialQuery,
     search,
     timeline: {
-      resources: TRACK_RESOURCES,
-      bookings,
+      lanes,
       active,
       statusLabel: computed(() =>
         active.value
           ? `${TRACK_STATUS[active.value.status]} / ${elapsed(active.value)} min`
           : '—'
       ),
-      activatable: (booking: TrackingBooking) => hasException(booking.row),
-      tone: (booking: TrackingBooking) => trackTones[booking.row.status],
-      label: ({ row }: TrackingBooking) =>
-        `${row.heat} · ${row.process} · ${row.start}–${row.end} · ${TRACK_STATUS[row.status]}`,
-      activate: ({ row }: TrackingBooking) => openExceptions(row),
-      select: (key: string) => {
-        activeId.value = key
+      hasException,
+      activate: (row: ProgressRecord) => {
+        activeId.value = row.id
+        openExceptions(row)
+      },
+      select: (id: string) => {
+        activeId.value = id
       },
     },
     chemistry: { limits, samples },
@@ -492,5 +464,5 @@ export function useTrackingDemo() {
       show: openExceptions,
     },
   })
-  return { view, initialQuery, workEditor, workFields }
+  return { view, workEditor, workFields }
 }

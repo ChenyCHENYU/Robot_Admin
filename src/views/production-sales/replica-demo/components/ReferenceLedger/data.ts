@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:18:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\components\ReferenceLedger\data.ts
  * @Description: 炼钢基础资料的通用查询和维护台账
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -10,7 +10,10 @@
 import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
 import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
 import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
-import { actionIcons } from '../../../shared/actionIcons'
+import {
+  actionIcons,
+  BUSINESS_DIALOG_BUTTONS,
+} from '../../../shared/actionIcons'
 import {
   defineVueColumns,
   selectionColumn,
@@ -18,8 +21,7 @@ import {
   useMachTable,
 } from '@agile-team/mach-table-vue'
 import { statusTag } from '../../../shared/presentation'
-import { useReplicaConfirm } from '../../useReplicaConfirm'
-import { useReplicaEditor } from '../../useReplicaEditor'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 
 type Value = string | number | null
 type ReferenceRow = { id: string } & Record<string, Value>
@@ -39,7 +41,6 @@ export interface ReferenceField {
 }
 
 export interface ReferenceDefinition {
-  key: string
   title: string
   listTitle: string
   fields: ReferenceField[]
@@ -57,7 +58,6 @@ export const PLANTS = optionsFor(['烟台工厂', '演示二厂'])
 
 /** 将字段、样例和选项保持在同一页签配置中。 */
 export function referenceDefinition(
-  key: string,
   title: string,
   listTitle: string,
   fields: ReferenceField[],
@@ -65,7 +65,6 @@ export function referenceDefinition(
   settings: Pick<ReferenceDefinition, 'defaults' | 'toggles' | 'picker'> = {}
 ): ReferenceDefinition {
   return {
-    key,
     title,
     listTitle,
     fields,
@@ -79,21 +78,11 @@ export function referenceDefinition(
   }
 }
 
-/** 页签身份来自账册键，标题仅用于展示。 */
-export function defineReferenceTabs(
-  definitions: readonly ReferenceDefinition[]
-) {
-  return {
-    items: definitions.map(({ key, title }) => ({ key, label: title })),
-    ledgers: Object.fromEntries(definitions.map(item => [item.key, item])),
-  }
-}
-
 /** 每个页签持有独立表单和数据，切换时由缓存保留原输入。 */
 export function useReferenceLedger(definition: ReferenceDefinition) {
   const message = useMessage()
-  const confirm = useReplicaConfirm()
-  const records = ref(definition.rows.map(row => ({ ...row })))
+  const dialog = useDialog()
+  const records = ref([...definition.rows])
   const newRow = (): ReferenceRow => ({
     ...Object.fromEntries(
       definition.fields.map(field => [field.key, field.numeric ? null : ''])
@@ -124,7 +113,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
     },
   }))
   const initialQuery = newRow()
-  const applied = ref(newRow())
+  const applied = ref(initialQuery)
   const currentId = ref('')
   const picker = ref(null as string | null)
 
@@ -142,6 +131,27 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
   const current = computed(() =>
     records.value.find(row => row.id === currentId.value)
   )
+  const pickerOptions = computed(() => {
+    const { picker } = definition
+    return picker
+      ? records.value.map(row => ({
+          label: `${row[picker.code]} · ${row[picker.text]}`,
+          value: row.id,
+        }))
+      : []
+  })
+  const pickerFields = definition.fields.filter(field =>
+    definition.picker?.preview.includes(field.key)
+  )
+  const preview = computed(() => {
+    const row = current.value
+    if (!row) return []
+    return pickerFields.map(({ key, label }) => ({
+      key,
+      label,
+      value: row[key] === '' ? '—' : (row[key] ?? '—'),
+    }))
+  })
   const { ref: tableRef, api } = useMachTable<ReferenceRow>()
   const selected = () => api.value?.selection.getRows() ?? []
 
@@ -184,41 +194,26 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       : row
   }
 
-  const editor = useReplicaEditor({
-    createNewRow: newRow,
-    editor: {
-      createTitle: `新增${definition.title}`,
-      editTitle: `修改${definition.title}`,
-      prepareSubmit: prepareRow,
-    },
-    mutations: {
-      create: async row => {
-        records.value = [row, ...records.value]
-        message.success('记录已保存')
-      },
-      update: async row => {
-        records.value = records.value.map(item =>
-          item.id === row.id ? row : item
-        )
-        message.success('记录已保存')
-      },
-    },
-    onError: error => {
-      message.warning(error.message)
-    },
+  const { editor, open } = useFormModalEditor((draft: ReferenceRow, mode) => {
+    const row = prepareRow(draft)
+    records.value =
+      mode === 'create'
+        ? [row, ...records.value]
+        : records.value.map(item => (item.id === row.id ? row : item))
+    message.success('记录已保存')
   })
+  const edit = (row: ReferenceRow) => open(row, `修改${definition.title}`)
 
   /** 用下拉选料直接定位并维护原物料主档。 */
   function pick(id: string | null) {
-    picker.value = id
     const row = records.value.find(item => item.id === id)
-    if (!row) return
-    currentId.value = row.id
-    editor.openEdit(row)
+    picker.value = row?.id ?? null
+    currentId.value = row?.id ?? ''
+    if (row) edit(row)
   }
 
   /** 删除和状态切换使用同一个确认入口。 */
-  async function batch(label: '删除' | '启用' | '停用') {
+  function batch(label: '删除' | '启用' | '停用') {
     const rows = selected()
     if (!rows.length) {
       message.warning(`请先勾选要${label}的记录`)
@@ -231,29 +226,36 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       return
     }
     const ids = new Set(eligible.map(row => row.id))
-    const accepted = await confirm({
+    dialog.warning({
+      ...BUSINESS_DIALOG_BUTTONS,
       title: label,
       content: `确定${label}选中的 ${ids.size} 条记录吗？`,
+      positiveText: '确定',
+      negativeText: '取消',
+      onPositiveClick: () => {
+        records.value =
+          label === '删除'
+            ? records.value.filter(row => !ids.has(row.id))
+            : records.value.map(row =>
+                ids.has(row.id) ? { ...row, enabled: label } : row
+              )
+        message.success(`${label}完成`)
+      },
     })
-    if (!accepted) return
-    records.value =
-      label === '删除'
-        ? records.value.filter(row => !ids.has(row.id))
-        : records.value.map(row =>
-            ids.has(row.id) ? { ...row, enabled: label } : row
-          )
-    message.success(`${label}完成`)
   }
 
   const toolbar: ActionItem[] = [
-    { key: 'create', onClick: editor.openCreate },
+    {
+      key: 'create',
+      onClick: () => open(newRow(), `新增${definition.title}`, 'create'),
+    },
     {
       key: 'edit',
       label: definition.toggles ? '编辑' : '修改',
       onClick: () => {
         const [row, ...others] = selected()
         if (!row || others.length) message.warning('请勾选一条要修改的记录')
-        else editor.openEdit(row)
+        else edit(row)
       },
     },
     { key: 'delete', onClick: () => batch('删除') },
@@ -280,14 +282,13 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
     toolbar,
     rows,
     columns,
-    current,
     search: (params: ReferenceRow) => {
       applied.value = params
     },
     click: ({ rowNode }: RowClickEvent<ReferenceRow>) => {
       currentId.value = rowNode.data?.id ?? ''
     },
-    picker: { current: picker, records, pick },
+    picker: { current: picker, options: pickerOptions, pick, preview },
   })
   return { view, tableRef, initialQuery, editor, editorFields }
 }

@@ -279,6 +279,10 @@ const addStandaloneAliases = (
         ),
         replacement: resolve(srcDir, 'components', '$1', 'index.ts'),
       })
+      aliases.push({
+        find: new RegExp(`^${escapeRegExp(fullPackageName)}/config$`),
+        replacement: resolve(srcDir, 'public-config.ts'),
+      })
     }
 
     aliases.push({

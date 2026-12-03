@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 09:07:05
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\dispatch\data.ts
  * @Description: 炼钢计划、钢坯明细和本地调度操作
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -20,9 +20,11 @@ import {
 } from '@agile-team/mach-table-vue'
 import { reorderRows } from '@agile-team/mach-table-vue/ordering'
 import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
+import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 import { actionIcons } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
-import { useReplicaConfirm } from '../useReplicaConfirm'
 
 const PLAN_STATUS_TONES = {
   未生产: 'info',
@@ -174,7 +176,7 @@ export const SLAB_COLUMNS = defineVueColumns<Slab>([
   { field: 'product', headerName: '产品类型' },
 ])
 
-export const PLAN_ROW_STYLES: readonly RowStyleRule<Plan>[] = [
+const PLAN_ROW_STYLES: readonly RowStyleRule<Plan>[] = [
   { when: ({ data }) => data.status === '已完工', tone: 'success' },
   { when: ({ data }) => data.status === '生产中', tone: 'danger' },
   {
@@ -207,7 +209,7 @@ const PLAN_QUERY_TEXT = [
 
 /** 依查询结果联动钢坯，所有调度动作只修改演示台账。 */
 export function useDispatchDemo() {
-  const confirm = useReplicaConfirm()
+  const { confirm } = useComponentFeedback()
   const message = useMessage()
   const plans = ref(createPlans())
   const query = ref(emptyQuery())
@@ -223,12 +225,23 @@ export function useDispatchDemo() {
     active.value ? createSlabs(active.value) : []
   )
   const table = useMachTable<Plan>({ selection: true })
-  const selectedIds = computed(
-    () => new Set(table.selectedRows.value.map(row => row.id))
+  const detailTable = useMachTable<Slab>()
+  watch(
+    () => active.value?.id,
+    () => detailTable.api.value?.view.resetInteraction(),
+    { flush: 'post' }
   )
-  const selection = computed(() =>
-    rows.value.filter(row => selectedIds.value.has(row.id))
-  )
+  const selection = table.selectedRows
+  const rowStyles = computed<readonly RowStyleRule<Plan>[]>(() => {
+    const id = active.value?.id
+    return [
+      {
+        when: ({ data }) => data.id === id,
+        backgroundColor: 'var(--mach-row-selected-bg)',
+      },
+      ...PLAN_ROW_STYLES,
+    ]
+  })
   const workOrders = computed(() =>
     [
       ...new Set(
@@ -289,11 +302,6 @@ export function useDispatchDemo() {
     }
   )
 
-  const edit = reactive({
-    open: false,
-    kind: 'order' as 'order' | 'cast',
-    value: null as string | null,
-  })
   const sourceOrder = computed(() => {
     const [row] = selection.value
     return selection.value.length === 1 && row?.status === '生产中' && row.sent
@@ -326,18 +334,13 @@ export function useDispatchDemo() {
 
   /** 应用当前查询并重新定位首条计划。 */
   function search(params: ReturnType<typeof emptyQuery>) {
-    const api = table.api.value
-    if (api && !api.isDestroyed()) {
-      api.selection.clear()
-      api.selection.clearRange()
-    }
+    table.api.value?.view.resetInteraction()
     applied.value = params
     activeId.value = ''
-    api?.pagination.setPage(1)
   }
 
   /** 按主键更新计划，避免遗漏未勾选的明细关系。 */
-  function updateRows(targets: Plan[], update: Partial<Plan>) {
+  function updateRows(targets: readonly Plan[], update: Partial<Plan>) {
     const ids = new Set(targets.map(row => row.id))
     plans.value = plans.value.map(row =>
       ids.has(row.id) ? { ...row, ...update } : row
@@ -347,22 +350,25 @@ export function useDispatchDemo() {
   /** 确认后只修改打开弹窗时选定的计划。 */
   async function confirmAction(
     label: string,
-    apply: (targets: Plan[]) => void
+    apply: (targets: readonly Plan[]) => void
   ) {
     const targets = selection.value
+    if (!targets.length) return
     const accepted = await confirm({
+      type: 'warning',
       title: label,
       content: `确定对选中的 ${targets.length} 条计划执行${label}吗？`,
     })
-    if (!accepted) return
-    apply(targets)
-    message.success(`${label}完成`)
+    if (accepted) {
+      apply(targets)
+      message.success(`${label}完成`)
+    }
   }
 
   /** 工单和订单绑定同时互换，钢坯明细随所属计划更新。 */
-  function saveWorkOrder(): boolean {
+  function saveWorkOrder(value: string | null): boolean {
     const source = sourceOrder.value
-    const target = orderTargets.value.find(row => row.id === edit.value)
+    const target = orderTargets.value.find(row => row.id === value)
     if (!source || !target) {
       message.warning('请选择有效的目标计划号')
       return false
@@ -379,8 +385,7 @@ export function useDispatchDemo() {
   }
 
   /** 统合只迁移本次勾选的计划，未勾选的计划仍在原浇次。 */
-  function mergeCast(): boolean {
-    const cast = edit.value
+  function mergeCast(cast: string | null): boolean {
     if (
       !canMerge.value ||
       !castOptions.value.some(option => option.value === cast) ||
@@ -409,6 +414,7 @@ export function useDispatchDemo() {
   )
   const canSplit = computed(() => {
     const [source] = selection.value
+    const selectedIds = new Set(selection.value.map(row => row.id))
     return (
       canEditSelection.value &&
       castOptions.value.length === 1 &&
@@ -416,7 +422,7 @@ export function useDispatchDemo() {
         row =>
           row.factory === source.factory &&
           row.cast === source.cast &&
-          !selectedIds.value.has(row.id)
+          !selectedIds.has(row.id)
       )
     )
   })
@@ -449,12 +455,37 @@ export function useDispatchDemo() {
     }
   }
 
+  type Edit = { kind: 'order' | 'cast'; value: string | null }
+  const { editor, open } = useFormModalEditor(({ kind, value }: Edit) =>
+    kind === 'order' ? saveWorkOrder(value) : mergeCast(value)
+  )
+  const editFields = computed<FormOption<Edit>[]>(() => {
+    const isOrder = editor.model.value?.kind === 'order'
+    return [
+      {
+        prop: 'value',
+        type: 'select',
+        label: isOrder ? '目标计划号' : '目标浇次号',
+        placeholder: isOrder ? '请选择目标计划号' : '请选择要保留的浇次号',
+        required: true,
+        children: isOrder ? orderOptions.value : castOptions.value,
+        attrs: {
+          filterable: isOrder,
+          clearable: isOrder,
+          virtualScroll: false,
+        },
+      },
+    ]
+  })
+
   const toolbar: ActionItem[] = [
     {
       key: 'release',
       label: '指示下达',
       type: 'primary',
-      buttonProps: { renderIcon: actionIcons.sendOutline },
+      buttonProps: {
+        renderIcon: actionIcons.sendOutline,
+      },
       onClick: runAction(
         () => canEditSelection.value,
         '请勾选未生产、未下达的计划',
@@ -484,7 +515,6 @@ export function useDispatchDemo() {
       type: 'warning',
       buttonProps: {
         renderIcon: actionIcons.compareHorizontal,
-        secondary: true,
       },
       onClick: runAction(
         () => canSplit.value,
@@ -508,17 +538,15 @@ export function useDispatchDemo() {
       type: 'warning',
       buttonProps: {
         renderIcon: actionIcons.checkboxMultipleMarkedOutline,
-        secondary: true,
       },
       onClick: runAction(
         () => canMerge.value,
         '请选择两个浇次中钢种和产品类型相同的未下达计划',
         () => {
-          Object.assign(edit, {
-            kind: 'cast',
-            open: true,
-            value: castOptions.value[0].value,
-          })
+          open(
+            { kind: 'cast', value: castOptions.value[0].value },
+            '浇次号统合'
+          )
         }
       ),
     },
@@ -526,7 +554,9 @@ export function useDispatchDemo() {
       key: 'change-work-order',
       label: '工单变更',
       type: 'warning',
-      buttonProps: { renderIcon: actionIcons.swapHorizontal, secondary: true },
+      buttonProps: {
+        renderIcon: actionIcons.swapHorizontal,
+      },
       onClick: runAction(
         () => Boolean(sourceOrder.value),
         '请只勾选一条生产中且已下达的计划',
@@ -535,7 +565,7 @@ export function useDispatchDemo() {
             message.warning('暂无产品类型相同且未生产、未下达的目标计划')
             return
           }
-          Object.assign(edit, { kind: 'order', open: true, value: null })
+          open({ kind: 'order', value: null }, '工单变更')
         }
       ),
     },
@@ -543,7 +573,9 @@ export function useDispatchDemo() {
       key: 'return-plan',
       label: '计划退回',
       type: 'warning',
-      buttonProps: { renderIcon: actionIcons.restore, secondary: true },
+      buttonProps: {
+        renderIcon: actionIcons.restore,
+      },
       onClick: runAction(
         () => canEditSelection.value,
         '请勾选未生产、未下达的计划',
@@ -600,31 +632,13 @@ export function useDispatchDemo() {
     search,
     searchFields,
     toolbar,
-    edit,
-    editPrompt: computed(() =>
-      edit.kind === 'order'
-        ? {
-            title: '工单变更',
-            label: '目标计划号',
-            placeholder: '请选择目标计划号',
-            options: orderOptions.value,
-            filterable: true,
-          }
-        : {
-            title: '浇次合并',
-            label: '目标浇次号',
-            placeholder: '请选择要保留的浇次号',
-            options: castOptions.value,
-            filterable: false,
-          }
-    ),
-    saveEdit: () => (edit.kind === 'order' ? saveWorkOrder() : mergeCast()),
     ledger: {
       rows,
       active,
       details,
       selection,
       selectedTotals,
+      rowStyles,
       dragPolicy,
       reorder,
       click: (event: RowClickEvent<Plan>) => {
@@ -632,5 +646,5 @@ export function useDispatchDemo() {
       },
     },
   })
-  return { table, page }
+  return { table, detailTable, page, editor, editFields }
 }
