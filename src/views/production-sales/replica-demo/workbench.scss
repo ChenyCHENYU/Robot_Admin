@@ -1,0 +1,110 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:02:24
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 18:08:38
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\workbench.scss
+ * @Description: 复刻页面共用的紧凑查询区、结果面板和表格尺寸
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use './tablePanel';
+
+@include tablePanel.layout;
+
+.replica-page {
+  --replica-bg: #f7f8fa;
+  --replica-surface: #fff;
+  --replica-border: #ebeef5;
+  --replica-text: #303133;
+  --replica-secondary: #606266;
+  --replica-blue: #409eff;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
+  min-height: 480px;
+  padding: 10px;
+  color: var(--replica-text);
+  background: var(--replica-bg);
+  color-scheme: light;
+
+  &.is-dark {
+    --replica-bg: #15171b;
+    --replica-surface: #1e2228;
+    --replica-border: #333943;
+    --replica-text: #e3e6ea;
+    --replica-secondary: #b2b9c3;
+
+    color-scheme: dark;
+  }
+}
+
+.replica-page--split {
+  min-height: 0;
+}
+
+.replica-split-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+}
+
+.replica-search {
+  flex: none;
+  min-width: 0;
+}
+
+.replica-fields {
+  display: grid;
+  grid-template-columns: repeat(4, minmax(0, 1fr));
+  gap: 10px 14px;
+  align-items: center;
+}
+
+.replica-field {
+  display: grid;
+  grid-template-columns: 108px minmax(0, 1fr);
+  gap: 8px;
+  align-items: center;
+  min-width: 0;
+  font-size: 12px;
+
+  > label {
+    color: var(--replica-secondary);
+    text-align: right;
+  }
+
+  :deep(.n-input-number),
+  :deep(.n-date-picker) {
+    width: 100%;
+  }
+}
+
+.replica-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+@media (max-width: 1120px) {
+  .replica-fields {
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+}
+
+@media (max-width: 640px) {
+  .replica-fields {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .replica-field {
+    grid-template-columns: 90px minmax(0, 1fr);
+  }
+}

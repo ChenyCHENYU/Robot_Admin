@@ -74,29 +74,19 @@ export function useBusinessWorkbench() {
   const payments = useMachTable<{ id: string; stage: string; amount: string }>()
   const activeTab = ref<'lines' | 'payments'>('lines')
   const detailEditing = ref(false)
+  let detailCommit: Promise<boolean> | undefined
   // stop() 在无活动编辑器时也返回 false；仅对真正的编辑会话判断提交结果。
-  const commitDetailEdit = async (): Promise<boolean> =>
-    !detailEditing.value || (await detail.api.value?.editing.stop()) === true
-  const onDetailTabKeydown = (event: KeyboardEvent) => {
-    const sibling = activeTab.value === 'lines' ? 'payments' : 'lines'
-    const keys: Record<string, 'lines' | 'payments'> = {
-      ArrowLeft: sibling,
-      ArrowRight: sibling,
-      Home: 'lines',
-      End: 'payments',
-    }
-    const next = keys[event.key]
-    if (!next) return
-    event.preventDefault()
-    const tabs = (event.currentTarget as HTMLElement).closest(
-      '[role="tablist"]'
-    )
-    activeTab.value = next
-    void nextTick(() =>
-      tabs
-        ?.querySelector<HTMLElement>(`[role="tab"][data-name="${next}"]`)
-        ?.focus()
-    )
+  const commitDetailEdit = (): Promise<boolean> => {
+    if (detailCommit) return detailCommit
+    if (!detailEditing.value) return Promise.resolve(true)
+    const stopped = detail.api.value?.editing.stop()
+    if (!stopped) return Promise.resolve(false)
+    detailCommit = stopped
+      .then(result => result === true)
+      .finally(() => {
+        detailCommit = undefined
+      })
+    return detailCommit
   }
   const container = ref<HTMLElement | null>(null)
   const stacked = ref(false)
@@ -125,7 +115,9 @@ export function useBusinessWorkbench() {
   )
   const pendingOrder = ref<string | null>(null)
   let afterOrderSwitch: (() => void) | undefined
+  let orderSwitchRevision = 0
   const cancelSwitch = () => {
+    orderSwitchRevision++
     pendingOrder.value = null
     afterOrderSwitch = undefined
   }
@@ -213,18 +205,35 @@ export function useBusinessWorkbench() {
         )
       })
   )
-  watch([activeId, () => filteredOrders.value.length], () => {
-    void nextTick(() => {
-      const index = filteredOrders.value.findIndex(
-        row => row.id === activeId.value
-      )
-      const api = master.api.value
-      if (index < 0 || !api) return
-      const pageSize = api.pagination.getPageSize()
-      api.pagination.setPage(Math.floor(index / pageSize) + 1)
-      api.view.scrollToRow(index % pageSize, 'nearest')
+  let activePosition = -1
+  const revealActiveOrder = (force = false) => {
+    const api = master.api.value
+    if (!api) return
+    let index = -1
+    api.rows.forEachDisplayed((node, position) => {
+      if (node.data?.id === activeId.value) index = position
     })
-  })
+    if (!force && index === activePosition) return
+    activePosition = index
+    if (index < 0) return
+    const pageSize = api.pagination.getPageSize()
+    api.pagination.setPage(Math.floor(index / pageSize) + 1)
+    api.view.scrollToRow(index % pageSize, 'nearest')
+  }
+  watch(activeId, () => revealActiveOrder(true), { flush: 'post' })
+  watch(
+    master.api,
+    (api, _previous, onCleanup) => {
+      if (!api) return
+      onCleanup(
+        api.on('modelUpdated', () => {
+          void nextTick(revealActiveOrder)
+        })
+      )
+      revealActiveOrder(true)
+    },
+    { flush: 'post' }
+  )
   const applyOrderQuery = async (params: WorkbenchQuery): Promise<void> => {
     appliedQuery.value = clone(params)
     master.api.value?.pagination.setPage(1)
@@ -276,7 +285,14 @@ export function useBusinessWorkbench() {
   // 行编辑复用切单保护；保存或放弃后继续打开原先点击的那一行。
   const chooseOrder = async (id: string, after?: () => void) => {
     if (blocked()) return
-    if (!(await commitDetailEdit())) return
+    const revision = ++orderSwitchRevision
+    if (
+      !(await commitDetailEdit()) ||
+      revision !== orderSwitchRevision ||
+      blocked() ||
+      !orders.value.some(order => order.header.id === id)
+    )
+      return
     if (id === activeId.value) {
       after?.()
       return
@@ -395,7 +411,7 @@ export function useBusinessWorkbench() {
   }
   const save = async (): Promise<boolean> => {
     if (blocked()) return false
-    if (!(await commitDetailEdit())) return false
+    if (!(await commitDetailEdit()) || blocked()) return false
     saving.value = true
     try {
       if (!(await scope.validate())) {
@@ -418,7 +434,10 @@ export function useBusinessWorkbench() {
     const target = pendingOrder.value
     if (!target) return
     const after = afterOrderSwitch
-    if (await save()) {
+    const revision = orderSwitchRevision
+    const saved = await save()
+    if (revision !== orderSwitchRevision) return
+    if (saved) {
       activate(target)
       after?.()
     } else cancelSwitch()
@@ -514,7 +533,6 @@ export function useBusinessWorkbench() {
       shortLines,
       shortPayments,
       tab: activeTab,
-      onDetailTabKeydown,
       fullscreen,
       toggleFullscreen: toggleDetailFullscreen,
       splitSize,

@@ -5,7 +5,10 @@
  * @Description: 任务台账、配载控制器、看板与预约视图组合
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
+import {
+  BUSINESS_CONFIRM_DIALOG,
+  BUSINESS_DIALOG_BUTTONS,
+} from '../shared/actionIcons'
 import { defineTableColumns } from '@robot-admin/naive-ui-components/C_Table'
 import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
 import type { TaskBoardMove } from '@robot-admin/naive-ui-components/C_TaskBoard'
@@ -119,8 +122,10 @@ export function useShippingWorkbench() {
       current.value &&
       !visibleRows.value.some(row => row.id === current.value.id)
   )
-  watch([currentId, () => visibleRows.value.length], () => {
-    const index = visibleRows.value.findIndex(row => row.id === currentId.value)
+  const taskPosition = computed(() =>
+    visibleRows.value.findIndex(row => row.id === currentId.value)
+  )
+  watch([currentId, taskPosition], ([, index]) => {
     if (index >= 0)
       pagination.page = Math.floor(index / pagination.pageSize) + 1
   })
@@ -179,21 +184,7 @@ export function useShippingWorkbench() {
     activate,
     vehicleDirty: () => allocation.isDirty() || vehicle.busy,
   })
-  const rowProps = (row: Shipment) => ({
-    'aria-selected': row.id === currentId.value,
-    'data-shipment-id': row.id,
-    tabindex: 0,
-    onKeydown: (event: KeyboardEvent) => {
-      if (
-        event.target !== event.currentTarget ||
-        !['Enter', ' '].includes(event.key)
-      )
-        return
-      event.preventDefault()
-      choose(row.id)
-    },
-    onClick: () => choose(row.id),
-  })
+  const rowProps = (row: Shipment) => ({ 'data-shipment-id': row.id })
   const isRowActionDisabled = (row: Shipment) =>
     row.status !== 'waiting' || allocation.isDirty() || vehicle.busy
   const taskTableConfig = computed(() => ({
@@ -253,7 +244,7 @@ export function useShippingWorkbench() {
     if (current.value?.status !== 'loading' || vehicle.busy) return
     const { id } = current.value
     dialog.info({
-      ...BUSINESS_DIALOG_BUTTONS,
+      ...BUSINESS_CONFIRM_DIALOG,
       title: '确认车辆出厂',
       content: `${current.value.no} · ${current.value.plate}，请确认装车与出厂校核已完成。`,
       positiveText: '确认出厂',
@@ -302,6 +293,7 @@ export function useShippingWorkbench() {
       stages,
       columns,
       choose,
+      activateRow: (row: Shipment) => choose(row.id),
       actions: operations.taskActions,
       editor: operations.taskEditor,
     }),

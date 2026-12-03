@@ -88,6 +88,11 @@ test('主从各自分页；换单立即取消旧明细、清选择、回首页�
   view.ledger.choose(view.ledger.query.rows.value[1])
   expect(view.details.query.rows.value).toEqual([])
   expect(view.details.query.selectedKeys.value).toEqual([])
+  expect(
+    view.details.columns.some(
+      column => 'field' in column && column.field === 'warehouse'
+    )
+  ).toBe(false)
   await nextTick()
   expect(view.details.query.page.value).toBe(1)
   expect(view.ledger.query.page.value).toBe(1)
@@ -95,6 +100,65 @@ test('主从各自分页；换单立即取消旧明细、清选择、回首页�
   expect(
     view.details.query.rows.value.every(row => row.orderId === 'RO-2')
   ).toBe(true)
+})
+
+test('没有当前主单时分页或刷新明细不访问订单明细接口', async () => {
+  const { view } = setup()
+  const transport = vi.spyOn(view.exercises.api, 'getOrderLinesApi')
+  await view.details.query.reload()
+  expect(transport).not.toHaveBeenCalled()
+  expect(view.details.query.rows.value).toEqual([])
+  expect(view.details.query.error.value).toBeNull()
+  await advance(560)
+  expect(transport).toHaveBeenCalledTimes(1)
+  expect(view.details.query.rows.value[0]?.orderId).toBe('RO-1')
+})
+
+test('搜索等待真实结果、失败保留已展示数据，相同条件再次提交只有一个请求', async () => {
+  const { view } = setup()
+  await advance(560)
+  const original = view.ledger.query.rows.value
+  const criteria = { keyword: 'SO-20261112-013', status: null, urgent: null }
+  view.exercises.faults.failNextOrders = true
+  const finished = vi.fn()
+  const failed = Promise.resolve(view.search.config.onSearch?.(criteria)).then(
+    finished
+  )
+  await advance(239)
+  expect(finished).not.toHaveBeenCalled()
+  expect(view.exercises.api.stats.orders).toBe(2)
+  await advance(1)
+  await failed
+  expect(finished).toHaveBeenCalledWith(false)
+  expect(view.ledger.query.rows.value).toBe(original)
+  expect(view.ledger.query.error.value).toBeTruthy()
+
+  const retry = view.search.config.onSearch?.(criteria)
+  await advance(240)
+  expect(await retry).toBe(true)
+  expect(view.exercises.api.stats.orders).toBe(3)
+  expect(view.ledger.query.rows.value.map(row => row.id)).toEqual(['RO-13'])
+  expect(view.ledger.query.error.value).toBeNull()
+})
+
+test('新的搜索替换在途快照，只接受最后一次结果', async () => {
+  const { view } = setup()
+  await advance(560)
+  const first = view.search.config.onSearch?.({
+    keyword: 'SO-20261112-002',
+    status: null,
+    urgent: null,
+  })
+  await nextTick()
+  const last = view.search.config.onSearch?.({
+    keyword: 'SO-20261112-003',
+    status: null,
+    urgent: null,
+  })
+  expect(await first).toBe(false)
+  await advance(240)
+  expect(await last).toBe(true)
+  expect(view.ledger.query.rows.value.map(row => row.id)).toEqual(['RO-3'])
 })
 
 test('旧后端忽略取消且更晚返回，不能覆盖新字段或行；空响应仍原子换字段', async () => {
@@ -239,12 +303,13 @@ test('本地保存保持原始 false，刷新同单不会重发明细；过滤�
   expect(view.editor.order?.owner).toBe('新的业务人员')
   expect(view.editor.order?.urgent).toBe(false)
   expect(view.exercises.api.stats.details).toBe(1)
-  await view.search.config.onSearch?.({
+  const search = view.search.config.onSearch?.({
     keyword: '不存在的订单',
     status: null,
     urgent: null,
   })
   await advance(240)
+  expect(await search).toBe(true)
   expect(view.ledger.query.rows.value).toEqual([])
   expect(view.ledger.currentOutsidePage).toBe(true)
   expect(view.editor.order?.id).toBe('RO-1')

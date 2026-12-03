@@ -25,13 +25,15 @@ export interface ProductionPlan {
   delivery: string
   status: 'draft' | 'issued' | 'running' | 'completed'
 }
-export interface PlanQuery {
+interface PlanCriteria {
   keyword: string
   grade: string | null
   status: string | null
+}
+export interface PlanQuery extends PlanCriteria {
   shift: string | null
 }
-export type PlanPickerQuery = Omit<PlanQuery, 'shift'> & {
+export interface PlanPickerQuery extends PlanCriteria {
   line: string
   cast: string
 }
@@ -239,6 +241,21 @@ export function canReorderProductionPlan(
     '只能在同一产线与浇次内调整顺序'
   )
 }
+/** 台账与高级定位共享基础条件，独立字段各自约束。 */
+export function matchesProductionPlan(
+  row: ProductionPlan,
+  criteria: PlanCriteria,
+  line: string,
+  keyword: string
+): boolean {
+  return (
+    (line === 'all' || row.line === line) &&
+    (!keyword || `${row.planNo}${row.customer}`.includes(keyword)) &&
+    (criteria.grade === null || row.grade === criteria.grade) &&
+    (criteria.status === null || row.status === criteria.status)
+  )
+}
+
 /** 以提交快照查询，搜索输入不会提前改动排产结果。 */
 export function filterProductionPlans(
   rows: readonly ProductionPlan[],
@@ -246,15 +263,10 @@ export function filterProductionPlans(
   line: string
 ): ProductionPlan[] {
   const keyword = query.keyword.trim()
-  return rows.filter(row => {
-    const matches = [
-      line === 'all' || row.line === line,
-      !keyword || `${row.planNo}${row.customer}`.includes(keyword),
-      query.grade === null || row.grade === query.grade,
-      query.status === null || row.status === query.status,
-      query.shift === null ||
-        (Number(row.id.slice(5)) % 2 === 0 ? 'night' : 'day') === query.shift,
-    ]
-    return matches.every(Boolean)
-  })
+  return rows.filter(
+    row =>
+      matchesProductionPlan(row, query, line, keyword) &&
+      (query.shift === null ||
+        (Number(row.id.slice(5)) % 2 === 0 ? 'night' : 'day') === query.shift)
+  )
 }

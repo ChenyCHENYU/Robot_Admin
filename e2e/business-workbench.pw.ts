@@ -192,6 +192,9 @@ test('拖动分割手柄保留页面滚动位置，标题与完整搜索区域�
     Number(await gutter.getAttribute('aria-valuemax')) - 0.1
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
+  await expect(page.locator('.c-split-pane')).not.toHaveClass(
+    /c-split-pane--dragging/
+  )
   await page.mouse.move(
     box.x + box.width / 2,
     box.y + box.height / 2 + (canIncrease ? 55 : -55),

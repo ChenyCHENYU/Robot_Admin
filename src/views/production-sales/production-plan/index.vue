@@ -376,19 +376,11 @@
         :mask-closable="false"
         create-text="保存计划"
       />
-      <NModal
-        v-model:show="view.inspection.visible"
+      <DetailDialog
         v-if="view.inspection.plan"
-        preset="card"
+        v-model:show="view.inspection.visible"
         title="生产计划详情"
-        size="small"
-        :bordered="false"
-        :style="{
-          width: 'min(1060px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
-        class="ps-detail-modal"
+        :width="1060"
       >
         <NDescriptions
           v-bind="BUSINESS_DETAIL"
@@ -425,19 +417,12 @@
             :header-tooltips="HEAT_HEADER_TOOLTIPS"
             :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
-        <template #footer
-          ><NButton
-            size="small"
-            @click="view.inspection.visible = false"
-            :render-icon="actionIcons.close"
-            >关闭详情</NButton
-          ></template
-        >
-      </NModal>
+      </DetailDialog>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
+  import DetailDialog from '../components/DetailDialog.vue'
   import { actionIcons } from '../shared/actionIcons'
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
@@ -448,7 +433,6 @@
     BUSINESS_CONTENT_GRID,
     BUSINESS_FORM,
     BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
     weightCodec,
   } from '../shared/presentation'
   import { PLAN_EDIT_FIELDS } from './operations'

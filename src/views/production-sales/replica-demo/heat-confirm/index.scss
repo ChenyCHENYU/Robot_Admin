@@ -1,0 +1,24 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:16:00
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 16:16:00
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\heat-confirm\index.scss
+ * @Description: 炉次确认主从表和炉次上下文
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use '../workbench';
+
+.heat-context {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px 20px;
+  padding: 0 0 8px;
+  color: var(--replica-secondary);
+  font-size: 12px;
+
+  b {
+    margin-left: 4px;
+    color: var(--replica-text);
+  }
+}

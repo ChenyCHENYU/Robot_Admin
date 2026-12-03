@@ -1,0 +1,17 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:18:00
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 16:18:00
+ * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\smelting-time\index.scss
+ * @Description: 冶炼时间维护布局
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+@use '../workbench';
+
+.reference-tabs {
+  padding: 0 10px 10px;
+  border: 1px solid var(--replica-border);
+  border-radius: 8px;
+  background: var(--replica-surface);
+}

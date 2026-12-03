@@ -248,6 +248,40 @@ test('炉次详情跨日可按开炉时刻排序、按显示文本筛选', async
   }
 })
 
+test('高级定位复用本地分页，但保留外层关键词优先和产线浇次约束', async () => {
+  const { controller: plan, wrapper } = mountController(useProductionPlan)
+  const { signal } = new AbortController()
+  try {
+    const matched = await plan.picker.source.request({
+      search: ' PP-20261029-009 ',
+      page: 1,
+      pageSize: 1,
+      signal,
+      filters: {
+        ...plan.picker.initial,
+        line: 'CC2',
+        cast: ' J1030 ',
+        grade: 'Q355B',
+        keyword: '不会命中的弹窗关键词',
+      },
+    })
+    expect(matched.total).toBe(1)
+    expect(matched.rows.map(row => row.id)).toEqual(['PLAN-9'])
+
+    plan.lines.selected = ['CC3']
+    const next = await plan.picker.source.request({
+      search: '',
+      page: 2,
+      pageSize: 1,
+      signal,
+    })
+    expect(next.total).toBe(6)
+    expect(next.rows.map(row => row.id)).toEqual(['PLAN-14'])
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('计划编辑副本取消不污染源记录，状态在弹窗打开后变化仍拒绝提交', async () => {
   const { controller: plan } = mountController(useProductionPlan)
   const source = { ...plan.ledger.allRows[0] }
@@ -277,6 +311,44 @@ test('明细弹窗绑定原订单，切换上下文后的提交不写另一个�
   await flushPromises()
   expect(sales.lines.rows.every(row => row.product !== '迟到明细')).toBe(true)
   expect(sales.draft.activeId).toBe('ORDER-2')
+})
+
+test('明细编辑异步结束时，只处理最后一次切单意图', async () => {
+  vi.useFakeTimers()
+  const { controller: sales, wrapper } = mountController(useBusinessWorkbench)
+  const grid = createGrid(document.createElement('div'), {
+    columnDefs: sales.lines.columns,
+    rowKey: 'id',
+  })
+  try {
+    await settleSales()
+    let complete!: (saved: boolean) => void
+    const stopped = new Promise<boolean>(resolve => {
+      complete = resolve
+    })
+    const stop = vi.fn(() => stopped)
+    sales.lines.grid.api.value = {
+      ...grid,
+      editing: { ...grid.editing, stop },
+    }
+    sales.lines.editing = true
+    const onFirst = vi.fn()
+    const onLast = vi.fn()
+    const first = sales.draft.chooseOrder('ORDER-2', onFirst)
+    const last = sales.draft.chooseOrder('ORDER-3', onLast)
+
+    expect(stop).toHaveBeenCalledTimes(1)
+    expect(sales.draft.activeId).toBe('ORDER-1')
+    complete(true)
+    await Promise.all([first, last])
+    expect(sales.draft.activeId).toBe('ORDER-3')
+    expect(onFirst).not.toHaveBeenCalled()
+    expect(onLast).toHaveBeenCalledTimes(1)
+  } finally {
+    wrapper.unmount()
+    grid.destroy()
+    vi.useRealTimers()
+  }
 })
 
 test('复核弹窗打开后又修改实绩，拒绝复核并保留真实测量', async () => {
