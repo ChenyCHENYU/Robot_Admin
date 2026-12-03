@@ -13,6 +13,10 @@
   min-height: 11rem;
 }
 
+.replica-toolbar + .replica-heading {
+  margin-block-start: 6px;
+}
+
 .dispatch-page .replica-heading small {
   margin-left: 8px;
   color: var(--replica-secondary);
