@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:17:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 10:37:00
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\transfer\index.vue
  * @Description: 钢水转移的来源、物耗、分摊预览和履历
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -14,10 +14,11 @@
   >
     <C_FormSearch
       class="replica-search"
-      :model-value="initialQuery"
+      :model-value="view.initialQuery"
       aria-label="钢水转移查询"
       :form-item-list="TRANSFER_SEARCH"
-      :config="{ ...REPLICA_SEARCH, onSearch: view.search }"
+      :config="REPLICA_SEARCH"
+      @search="view.search"
     />
     <C_Tabs
       class="transfer-tabs"
@@ -34,6 +35,7 @@
           >
           <div class="transfer-source-grid">
             <MachTable
+              :ref="sourceTable.ref"
               v-bind="TRANSFER_GRID"
               :row-data="view.source.rows"
               :column-defs="SOURCE_COLUMNS"
@@ -114,7 +116,7 @@
               <h2>目标炉次</h2>
               <form
                 class="transfer-filter"
-                @submit.prevent="view.target.apply"
+                @submit.prevent="view.target.apply()"
               >
                 <label id="transfer-target-label">目标炉号</label>
                 <NInput
@@ -123,7 +125,7 @@
                   placeholder="按炉号筛选"
                   size="small"
                   clearable
-                  @clear="view.target.apply"
+                  @clear="view.target.apply('')"
                 />
                 <NButton
                   size="small"
@@ -141,12 +143,10 @@
               class="transfer-small-grid"
             >
               <MachTable
-                :key="view.source.active.id"
                 :ref="targetTable.ref"
                 v-bind="TRANSFER_GRID"
                 :row-data="view.target.rows"
                 :column-defs="TARGET_COLUMNS"
-                :advanced-filter-model="view.target.filter"
                 :theme="colorMode"
                 row-selection="multiple"
                 :row-number="false"
@@ -349,7 +349,7 @@
 
   const theme = s_themeStore()
   const colorMode = computed(() => (theme.isDark ? 'dark' : 'light'))
-  const { view, initialQuery, actualEditor, targetTable } = useSteelTransfer()
+  const { view, actualEditor, sourceTable, targetTable } = useSteelTransfer()
 </script>
 
 <style lang="scss" scoped>

@@ -11,7 +11,6 @@ import {
   optionsFor,
   PLANTS,
   WORKSHOP_OPTIONS,
-  defineReferenceTabs,
   referenceDefinition,
   type ReferenceField,
 } from '../components/ReferenceLedger/data'
@@ -27,7 +26,6 @@ const plant: ReferenceField = {
 const defaults = { plant: '烟台工厂' }
 
 export const MATERIAL_MASTER = referenceDefinition(
-  'material',
   '原物料主档',
   '原物料资料列表',
   [
@@ -177,7 +175,6 @@ function parameter(
   entries: Array<string | number>
 ) {
   return referenceDefinition(
-    category,
     title,
     title + '列表',
     [...parameterFields, ...fields],
@@ -205,7 +202,7 @@ function parameter(
   )
 }
 
-const PARAMETERS = [
+export const PARAMETER_TABS = [
   parameter(
     '原料类别参数设定',
     'RAW_MATERIAL',
@@ -251,10 +248,13 @@ const PARAMETERS = [
     ],
     ['XR-01', '一号射线仪', 'YL-001', 1.66]
   ),
-]
+].map(definition => ({
+  key: definition.title,
+  label: definition.title,
+  definition,
+}))
 
 export const CCP = referenceDefinition(
-  'ccp',
   'CCP参数',
   'CCP参数列表',
   [
@@ -305,7 +305,6 @@ export const CCP = referenceDefinition(
 )
 
 export const DOWNTIME_REASON = referenceDefinition(
-  'downtime',
   '停机原因选项维护',
   '停机原因选项维护列表',
   [
@@ -334,5 +333,3 @@ export const MASTER_TABS = [
   { key: 'ccp', label: CCP.title },
   { key: 'downtime', label: DOWNTIME_REASON.title },
 ]
-
-export const PARAMETER_TABS = defineReferenceTabs(PARAMETERS)

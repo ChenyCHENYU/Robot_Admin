@@ -17,7 +17,8 @@
       v-model="view.query"
       aria-label="钢包查询"
       :form-item-list="LADLE_SEARCH"
-      :config="{ ...REPLICA_SEARCH, foldThreshold: 4, onSearch: view.search }"
+      :config="{ ...REPLICA_SEARCH, foldThreshold: 4 }"
+      @search="view.search"
     />
 
     <section

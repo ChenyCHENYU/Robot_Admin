@@ -14,13 +14,14 @@
   >
     <C_Tabs
       class="reference-tabs"
-      :items="SMELTING_TABS.items"
-      type="line"
-      size="small"
-      display-directive="show:lazy"
+      :items="SMELTING_PANES"
     >
-      <template #pane="{ item }">
-        <ReferenceLedger :definition="SMELTING_TABS.ledgers[item.key]" />
+      <template
+        v-for="item in SMELTING_PANES"
+        :key="item.key"
+        #[`pane-${item.key}`]
+      >
+        <ReferenceLedger :definition="item.definition" />
       </template>
     </C_Tabs>
   </main>
@@ -29,7 +30,7 @@
 <script setup lang="ts">
   import { s_themeStore } from '@/stores/theme'
   import ReferenceLedger from '../components/ReferenceLedger/index.vue'
-  import { SMELTING_TABS } from './data'
+  import { SMELTING_PANES } from './data'
 
   defineOptions({ name: 'ReplicaSmeltingTime' })
 
