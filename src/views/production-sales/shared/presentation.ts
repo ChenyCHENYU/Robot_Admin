@@ -5,7 +5,6 @@
  * @Description: 产销页面共享展示契约，业务数据及状态由各页面独立持有
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { defineVueTableConfig } from '@agile-team/mach-table-vue'
 import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
 import type { FormConfig } from '@robot-admin/naive-ui-components/C_Form'
 
@@ -35,13 +34,13 @@ export const BUSINESS_DETAIL_DIALOG = {
 } as const
 
 /** 仅保留产销台账差异；公共外观与 list 表头能力由应用配置和包内场景继承。 */
-export const BUSINESS_GRID = defineVueTableConfig({
+export const BUSINESS_GRID = {
   rowKey: 'id',
   rowHeight: 30,
   headerHeight: 36,
   pagination: false,
   defaultColDef: { minWidth: 88 },
-})
+} as const
 
 /** 主列表复用 MachTable 自带分页，保留完整行模型供跨页选择、排序和拖拽使用。 */
 export const BUSINESS_PAGINATION = {
@@ -50,11 +49,11 @@ export const BUSINESS_PAGINATION = {
 }
 
 /** 明细随内容收起，表体达到 330px 后在同一实例内虚拟滚动。 */
-export const BUSINESS_CONTENT_GRID = defineVueTableConfig({
+export const BUSINESS_CONTENT_GRID = {
   ...BUSINESS_GRID,
   domLayout: 'autoHeight',
   maxBodyHeight: 330,
-})
+} as const
 export const weightCodec = createNumberCodec({
   storage: 'number',
   fractionDigits: 3,

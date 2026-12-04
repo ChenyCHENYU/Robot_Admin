@@ -98,7 +98,6 @@
         :ref="table.ref"
         v-bind="config"
         :column-defs="columnDefs"
-        :theme="props.theme"
       />
     </div>
     <div
@@ -150,10 +149,6 @@
   import { useLargeData } from './useLargeData'
 
   defineOptions({ name: 'LargeData' })
-  interface Props {
-    theme: 'light' | 'dark'
-  }
-  const props = defineProps<Props>()
   const {
     table,
     config,

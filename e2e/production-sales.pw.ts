@@ -143,10 +143,13 @@ test('计划提交快照、产线树、炉次联动与下达状态保持一致',
   await expect
     .poll(async () => (await order()).slice(4, 6))
     .toEqual(['PLAN-6', 'PLAN-5'])
+  // 重排行已经可见，键盘焦点在下一帧回到同一计划的手柄。
+  await expect(handle).toBeFocused()
   await page.keyboard.press('Alt+ArrowDown')
   await expect
     .poll(async () => (await order()).slice(4, 7))
     .toEqual(['PLAN-5', 'PLAN-6', 'PLAN-7'])
+  await expect(handle).toBeFocused()
   // 下一行属于另一产线；键盘调整与指针拖放复用相同的业务约束。
   await page.keyboard.press('Alt+ArrowDown')
   await expect

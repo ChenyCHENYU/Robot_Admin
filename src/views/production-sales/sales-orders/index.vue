@@ -218,11 +218,7 @@
                   :row-height="30"
                   :header-height="36"
                   column-layout="fit"
-                  size="compact"
-                  :striped-rows="true"
-                  :show-cell-borders="true"
                   :row-style-rules="page.ledger.rowStyles"
-                  :theme="themeStore.isDark ? 'dark' : 'light'"
                   :pagination="BUSINESS_PAGINATION"
                   :locale="ORDER_LIST_LOCALE"
                   aria-label="销售订单台账"
@@ -386,10 +382,6 @@
                         "
                         :max-body-height="330"
                         column-layout="fit"
-                        size="compact"
-                        :striped-rows="true"
-                        :show-cell-borders="true"
-                        :theme="themeStore.isDark ? 'dark' : 'light'"
                         row-selection="multiple"
                         :pagination="false"
                         :enable-column-resize="true"
@@ -456,10 +448,6 @@
                         "
                         :max-body-height="330"
                         column-layout="fit"
-                        size="compact"
-                        :striped-rows="true"
-                        :show-cell-borders="true"
-                        :theme="themeStore.isDark ? 'dark' : 'light'"
                         :pagination="false"
                         :locale="PAYMENT_LOCALE"
                         :loading="page.lines.resource.loading.value"
@@ -663,7 +651,6 @@
             :row-data="page.inspection.order.lines"
             :column-defs="page.inspection.lineColumns"
             :locale="ORDER_DETAIL_LOCALE"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
         <template #footer
           ><NButton
@@ -743,7 +730,6 @@
   } from '../shared/presentation'
   import { ORDER_CREATE_FIELDS, ORDER_LINE_FIELDS } from './operations'
   import { CONTRACT_REVIEW_FIELDS, type ContractField } from './contractReview'
-  import { s_themeStore } from '@/stores/theme'
   import {
     FORM_CONFIG,
     BATCH_MODES,
@@ -758,7 +744,6 @@
   const DictionaryExperience = defineAsyncComponent(
     () => import('./components/DictionaryExperience/index.vue')
   )
-  const themeStore = s_themeStore()
   const dictionaryVisible = ref(false)
   // KeepAlive 失活仍保留组件，主动卸载体验弹窗以归还 Teleport 和局部订阅。
   onDeactivated(() => {

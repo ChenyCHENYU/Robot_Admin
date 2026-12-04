@@ -177,7 +177,7 @@ These fragments use the project's installed auto-imports and asynchronous grid p
 
 Dynamic reports include a stable report/column-scheme ID in the preference key. The owner/key controls preference storage; selection belongs to the query and row identity, while dirty state belongs to the edit draft. Changing a preference key does not automatically clear selection or unsaved edits. Pages still own selection resets and draft protection at their business boundaries.
 
-Shared appearance lives in [MachTable config](./src/config/mach-table.ts) and the [component plugin](./src/plugins/naive-ui-plugin.ts). See [composition examples](./docs/core-components.md) (Chinese) for forms, search, dictionaries and tables.
+Base appearance lives in [MachTable config](./src/config/mach-table.ts) and the [component plugin](./src/plugins/naive-ui-plugin.ts). MachTable inherits the light/dark theme from [App.vue](./src/App.vue); pages declare their scenes and business differences. See [composition examples](./docs/core-components.md) (Chinese) for forms, search, dictionaries and tables.
 
 ## Architecture options
 
@@ -222,7 +222,7 @@ Pages bind public props to business data and reuse package types when extracting
 | [`@robot-admin/file-utils`](https://www.npmjs.com/package/@robot-admin/file-utils)                   | `3.1.1`        | Isolated instances, Excel / CSV / ZIP, cancellable chunks and file processing           | Reusable file scenarios with heavy dependencies loaded on demand  |
 | [`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards)             | `1.0.5`        | Configuration protection and Git engineering standards                                  | Development-time commit conventions and initialization            |
 
-The grid integration uses **MachTable 0.42.13** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue). Robot Admin currently integrates Vue. See [MachTable](https://github.com/ChenyCHENYU/MachTable) for Core, React, XLSX and other optional capabilities; [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components) and [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages) host the component and runtime sources.
+The grid integration uses **MachTable 0.42.15** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue). Robot Admin currently integrates Vue. See [MachTable](https://github.com/ChenyCHENYU/MachTable) for Core, React, XLSX and other optional capabilities; [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components) and [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages) host the component and runtime sources.
 
 ## Engineering and verification
 
@@ -294,7 +294,7 @@ Exact versions reflect the current lockfile. Declared ranges and the full depend
 | Application  | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | UI           | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | Build        | **Vite 8.4.1** · **Bun 1.4.5** · Sass · Auto-import and component Resolver              |
-| Data grid    | **MachTable 0.42.13** · Vue adapter                                                     |
+| Data grid    | **MachTable 0.42.15** · Vue adapter                                                     |
 | Verification | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text

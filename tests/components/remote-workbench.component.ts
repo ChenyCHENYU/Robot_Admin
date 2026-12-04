@@ -70,6 +70,40 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+test('主从最终绑定保留公共列宽、远端分页及事件，编辑草稿不重建配置或重复请求', async () => {
+  const { view } = setup()
+  await advance(560)
+  const master = view.ledger.bindings
+  const detail = view.details.bindings
+  for (const binding of [master, detail]) {
+    expect(binding.defaultColDef).toMatchObject({
+      minWidth: 88,
+      sortable: true,
+      filter: false,
+    })
+  }
+  expect(master.pagination).toMatchObject({ mode: 'server', pageSize: 6 })
+  expect(detail.pagination).toMatchObject({
+    mode: 'server',
+    pageSize: 4,
+    variant: 'classic',
+  })
+  expect(master.rowData).toBe(view.ledger.query.rows.value)
+  expect(detail.rowData).toBe(view.details.query.rows.value)
+  expect(master.onPaginationChanged).toBe(
+    view.ledger.query.bindings.value.onPaginationChanged
+  )
+  expect(detail.onSelectionChanged).toBe(
+    view.details.query.bindings.value.onSelectionChanged
+  )
+  view.editor.draft.note = '配置保持稳定'
+  await nextTick()
+  expect(view.ledger.bindings).toBe(master)
+  expect(view.details.bindings).toBe(detail)
+  expect(view.exercises.api.stats.orders).toBe(1)
+  expect(view.exercises.api.stats.details).toBe(1)
+})
+
 test('主从各自分页；换单立即取消旧明细、清选择、回首页，不显示前一订单行', async () => {
   const { view } = setup()
   await advance(560)

@@ -141,7 +141,7 @@
             <div class="ps-grid remote-order-grid">
               <MachTable
                 :ref="view.ledger.grid.ref"
-                v-bind="{ ...GRID_CONFIG, ...view.ledger.query.bindings.value }"
+                v-bind="view.ledger.bindings"
                 :column-defs="view.ledger.columns"
                 :row-style-rules="view.ledger.rowStyles"
                 @row-clicked="view.ledger.select"
@@ -279,10 +279,7 @@
                 <div class="ps-grid remote-detail-grid"
                   ><MachTable
                     :ref="view.details.grid.ref"
-                    v-bind="{
-                      ...GRID_CONFIG,
-                      ...view.details.bindings,
-                    }"
+                    v-bind="view.details.bindings"
                     :column-defs="view.details.columns"
                     row-selection="multiple"
                     :select-on-row-click="false"
@@ -346,7 +343,6 @@
   import '@agile-team/mach-table-vue/styles.css'
   import {
     actionIcons,
-    GRID_CONFIG,
     VARIANTS,
     BUSINESS_DETAIL,
     BUSINESS_DETAIL_DIALOG,
