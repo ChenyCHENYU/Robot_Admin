@@ -7,7 +7,10 @@
  * @Description: 炉次确认、物件表检和本地回退规则
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  ActionItem,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import {
   defineVueColumns,
   selectionColumn,
@@ -15,7 +18,6 @@ import {
   useMachTable,
   type VueColDef,
 } from '@agile-team/mach-table-vue'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
 import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
 

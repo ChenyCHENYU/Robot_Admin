@@ -97,12 +97,12 @@
 <script setup lang="ts">
   defineOptions({ name: 'Demo12TableDynamic' })
   import type { DataTableRowKey } from 'naive-ui'
-  import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
   import type {
+    ActionItem,
     SimpleTableActions,
     TableConfig,
     TableInstance,
-  } from '@robot-admin/naive-ui-components/C_Table'
+  } from '@robot-admin/naive-ui-components'
   import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
   import { createDemoEmployeeSource } from '@/api/demo-employees'
   import { delayWithSignal } from '@/utils/abort'

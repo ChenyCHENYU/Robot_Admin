@@ -12,10 +12,10 @@ import {
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
 import type {
-  FormOption,
   FormConfig,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { RecordListStatusType } from '@robot-admin/naive-ui-components/C_RecordList'
+  FormOption,
+  RecordListStatusType,
+} from '@robot-admin/naive-ui-components'
 import { statusTag } from '../shared/presentation'
 import {
   ACTUAL_SECTIONS,

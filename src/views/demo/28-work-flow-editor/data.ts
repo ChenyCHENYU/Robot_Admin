@@ -5,17 +5,15 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
-  WorkflowData,
-  User,
-  Department,
-  WorkflowConditionField,
-} from '@robot-admin/naive-ui-components/C_WorkFlow'
-
-import { createPersonAvatar } from '@/utils/d_avatar'
-import type {
   ApprovalInstanceDetail,
   ApprovalViewerSource,
-} from '@robot-admin/naive-ui-components/C_ApprovalViewer'
+  Department,
+  User,
+  WorkflowConditionField,
+  WorkflowData,
+} from '@robot-admin/naive-ui-components'
+
+import { createPersonAvatar } from '@/utils/d_avatar'
 
 export const demoApprovalKey = 'workflow-studio:leave-request'
 const requestStartedAt = Date.UTC(2026, 10, 20, 1)

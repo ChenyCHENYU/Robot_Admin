@@ -10,12 +10,10 @@ import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
 import type {
   FormConfig,
   FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type {
   ResourceScheduleBooking,
   ResourceScheduleRange,
-} from '@robot-admin/naive-ui-components/C_ResourceSchedule'
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 
 export interface CargoLot {
   id: string

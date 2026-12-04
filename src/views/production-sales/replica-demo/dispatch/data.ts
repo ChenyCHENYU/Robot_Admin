@@ -7,7 +7,11 @@
  * @Description: 炼钢计划、钢坯明细和本地调度操作
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  ActionItem,
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import {
   defineVueColumns,
   dragColumn,
@@ -19,10 +23,8 @@ import {
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
 import { reorderRows } from '@agile-team/mach-table-vue/ordering'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
 import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import { actionIcons } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
 

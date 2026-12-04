@@ -5,12 +5,12 @@
  * @Description: 销售订单类型、示例数据、金额口径与静态组件配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { DataPickerSourceInput } from '@robot-admin/naive-ui-components/C_DataPicker'
 import type {
+  DataPickerSourceInput,
   FormConfig,
   FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
 import {
   summarizeRows,

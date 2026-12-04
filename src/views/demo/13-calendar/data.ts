@@ -4,8 +4,10 @@
  * @Description: 日程工作台分类、示例、表单和本地备份契约
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { CalendarEvent } from '@robot-admin/naive-ui-components/C_FullCalendar'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
+import type {
+  CalendarEvent,
+  FormOption,
+} from '@robot-admin/naive-ui-components'
 import {
   formatRecurrenceRule,
   parseRecurrenceRule,
