@@ -6,6 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import {
+  createMachTablePreset,
   defineVueColumns,
   indexColumn,
   selectionColumn,
@@ -14,6 +15,7 @@ import {
 import { useMachTableQuery } from '@agile-team/mach-table-vue/workflows'
 import { COMPACT_TABLE_PAGINATION } from '@/config/table-pagination'
 import { weightCodec } from '../shared/presentation'
+import { GRID_CONFIG } from './data'
 import {
   toDetailPage,
   type createRemoteOrderDemoApi,
@@ -21,6 +23,11 @@ import {
   type RemoteField,
   type RemoteLine,
 } from './api'
+
+const DETAIL_GRID_CONFIG = {
+  ...GRID_CONFIG,
+  pagination: COMPACT_TABLE_PAGINATION,
+}
 
 interface OrderLinesOptions {
   orderId: Readonly<Ref<string>>
@@ -113,15 +120,9 @@ export function useRemoteOrderLines({
       })),
     ])
   )
-  const bindings = computed(() => {
-    const options = query.bindings.value
-    const { pagination } = options
-    if (typeof pagination !== 'object') return options
-    return {
-      ...options,
-      pagination: { ...pagination, ...COMPACT_TABLE_PAGINATION },
-    }
-  })
+  const bindings = computed(() =>
+    createMachTablePreset<RemoteLine>(DETAIL_GRID_CONFIG, query.bindings.value)
+  )
   return proxyRefs({
     grid,
     query,

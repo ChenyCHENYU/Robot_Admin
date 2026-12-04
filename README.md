@@ -181,7 +181,7 @@ MachTable 的「标准 CRUD」默认展示表头说明。悬停或用键盘聚�
 
 动态报表把稳定报表/列方案 ID 纳入偏好键；owner/key 管理偏好读写归属，选择属于查询与行身份，dirty 属于编辑草稿。切换偏好键不会自动清空后两者，页面仍需按业务边界处理选择重置及未保存保护。
 
-公共外观在 [MachTable 配置](./src/config/mach-table.ts) 与 [组件插件](./src/plugins/naive-ui-plugin.ts) 集中提供；表单/搜索、字典和表格的组合见[接入指南](./docs/core-components.md)。
+基础外观在 [MachTable 配置](./src/config/mach-table.ts) 与 [组件插件](./src/plugins/naive-ui-plugin.ts) 集中提供，MachTable 的亮暗主题由 [App.vue](./src/App.vue) 统一继承；页面只声明场景和业务差异。表单/搜索、字典和表格的组合见[接入指南](./docs/core-components.md)。
 
 ## 多架构选择
 
@@ -226,7 +226,7 @@ flowchart TB
 | [`@robot-admin/file-utils`](https://www.npmjs.com/package/@robot-admin/file-utils)                   | `3.1.1`  | 隔离实例、Excel / CSV / ZIP、可取消分片与文件处理          | 文件场景复用，按需加载重型依赖         |
 | [`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards)             | `1.0.5`  | 配置保护与 Git 工程标准                                    | 开发期提交规范与初始化工具             |
 
-数据网格使用 **MachTable 0.42.13** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
+数据网格使用 **MachTable 0.42.15** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
 
 ## 工程机制与质量保障
 
@@ -298,7 +298,7 @@ API_PROXY_TARGET=https://your-api.example.com
 | 应用     | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | 界面     | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | 构建     | **Vite 8.4.1** · **Bun 1.4.5** · Sass · 自动导入与按需组件 Resolver                     |
-| 数据网格 | **MachTable 0.42.13** · Vue 适配层                                                      |
+| 数据网格 | **MachTable 0.42.15** · Vue 适配层                                                      |
 | 验证     | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text

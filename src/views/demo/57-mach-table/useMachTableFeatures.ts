@@ -7,9 +7,7 @@
  */
 
 import type { Ref } from 'vue'
-import type { GridApi } from '@agile-team/mach-table-vue'
 import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
-import type { OrderRow } from './data'
 import {
   DEFAULT_MACH_FEATURE_SETTINGS,
   MACH_FEATURE_PRESET_OPTIONS,
@@ -19,12 +17,8 @@ import {
   type MachFeatureSettings,
 } from './features'
 
-/** 每次网格挂载和表单变动时应用同一份配置，手动顺序场景保留自己的选择及分页约束。 */
-export function useMachTableFeatures(
-  api: Readonly<Ref<GridApi<OrderRow> | null>>,
-  ready: Readonly<Ref<boolean>>,
-  manualOrder: Readonly<Ref<boolean>>
-) {
+/** 供表格绑定和复制共用的功能配置；手动顺序保留多选并关闭分页。 */
+export function useMachTableFeatures(manualOrder: Readonly<Ref<boolean>>) {
   const message = useMessage()
   const open = ref(false)
   const settings = ref({ ...DEFAULT_MACH_FEATURE_SETTINGS })
@@ -42,30 +36,19 @@ export function useMachTableFeatures(
       ? `当前：${MACH_FEATURE_PRESETS[preset.value].label}`
       : '当前：自定义配置'
   )
-  const options = computed(() => toMachFeatureOptions(settings.value))
+  const options = computed(() =>
+    toMachFeatureOptions(
+      manualOrder.value
+        ? { ...settings.value, pagination: false, rowSelection: 'multiple' }
+        : settings.value
+    )
+  )
 
   const applyPreset = (value: MachFeaturePreset) => {
     const selected = MACH_FEATURE_PRESETS[value]
     settings.value = { ...selected.settings }
     message.success(`已应用“${selected.label}”配置`)
   }
-
-  const sync = () => {
-    api.value?.batch(grid => {
-      grid.updateOptions(
-        manualOrder.value
-          ? { ...options.value, pagination: false, rowSelection: 'multiple' }
-          : options.value
-      )
-      if (!manualOrder.value && settings.value.rowSelection === 'none') {
-        grid.selection.clear()
-      }
-    })
-  }
-  watch(options, sync, { flush: 'post' })
-  watch(ready, isReady => {
-    if (isReady) sync()
-  })
 
   const openActions = defineActions([
     {
@@ -94,7 +77,7 @@ export function useMachTableFeatures(
           await navigator.clipboard.writeText(
             JSON.stringify(options.value, null, 2)
           )
-          message.success('当前最小配置已复制')
+          message.success('当前功能配置已复制')
         } catch {
           message.warning('浏览器未授权剪贴板，请手动复制')
         }
@@ -105,6 +88,7 @@ export function useMachTableFeatures(
   return proxyRefs({
     open,
     settings,
+    options,
     preset,
     presetLabel,
     applyPreset,

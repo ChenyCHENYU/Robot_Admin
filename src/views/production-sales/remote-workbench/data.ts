@@ -15,7 +15,11 @@ export { actionIcons } from '../shared/actionIcons'
 export const GRID_CONFIG = {
   ...BUSINESS_GRID,
   multiSort: true,
-  defaultColDef: { sortable: true, filter: false },
+  defaultColDef: {
+    ...BUSINESS_GRID.defaultColDef,
+    sortable: true,
+    filter: false,
+  },
 }
 export const VARIANTS = [
   { value: 'delivery', label: '交付明细' },

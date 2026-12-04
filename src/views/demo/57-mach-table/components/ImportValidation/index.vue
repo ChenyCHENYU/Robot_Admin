@@ -169,7 +169,6 @@
         :ref="page.table.ref"
         :row-data="page.initialRows"
         :column-defs="IMPORT_COLUMNS"
-        :theme="theme"
         row-key="id"
         :pagination="false"
         :persistence="false"
@@ -215,10 +214,6 @@
   import { useImportValidation } from './useImportValidation'
 
   defineOptions({ name: 'ImportValidation' })
-  interface Props {
-    theme: 'light' | 'dark'
-  }
-  defineProps<Props>()
   const page = proxyRefs(useImportValidation())
 </script>
 

@@ -127,7 +127,6 @@
             :row-data="view.rows"
             :column-defs="view.columns"
             :header-tooltips="view.headerTooltips"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
             grid-aria-label="酸洗槽检测结果与取样时间矩阵"
         /></div>
         <footer class="matrix-help"
@@ -160,11 +159,10 @@
         <div class="matrix-report-grid"
           ><MachTable
             preset="detail"
-            :pagination="{ pageSize: 20 }"
+            :pagination="{ ...TABLE_PAGINATION, pageSize: 20 }"
             :row-data="view.report.rows"
             :column-defs="REPORT_COLUMNS"
             :row-height="30"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
             grid-aria-label="检测报表明细"
         /></div>
         <template #footer
@@ -204,7 +202,7 @@
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { actionIcons } from '../shared/actionIcons'
-  import { s_themeStore } from '@/stores/theme'
+  import { TABLE_PAGINATION } from '@/config/table-pagination'
   import {
     RANGE_OPTIONS,
     REPORT_COLUMNS,
@@ -215,7 +213,6 @@
   defineOptions({ name: 'ProductionMatrixWorkbench' })
   const route = useRoute()
   const isPreview = computed(() => route.path.startsWith('/preview/'))
-  const themeStore = s_themeStore()
   const view = proxyRefs(useProductionMatrix())
 </script>
 <style lang="scss" scoped>

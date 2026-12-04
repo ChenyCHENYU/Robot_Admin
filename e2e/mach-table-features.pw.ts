@@ -180,6 +180,66 @@ test.beforeEach(async ({ page }) => {
   await expect(page.locator('.mach-root')).toBeVisible()
 })
 
+test('复制的功能配置与列表和顺序调整各自的分页一致', async ({ page }) => {
+  await page.evaluate(() => {
+    let copied = ''
+    Object.defineProperty(navigator, 'clipboard', {
+      configurable: true,
+      value: {
+        writeText: async (value: string) => {
+          copied = value
+        },
+        readText: async () => copied,
+      },
+    })
+  })
+  const pagination = page.locator('.mach-grid-shell .mach-pagination')
+  const drawer = page.locator('.mach-feature-drawer')
+  const showConfiguration = () =>
+    page.getByRole('button', { name: '功能配置', exact: true }).click()
+  const copyOptions = async () => {
+    await drawer.getByRole('button', { name: '复制当前配置' }).click()
+    return JSON.parse(await page.evaluate(() => navigator.clipboard.readText()))
+  }
+
+  await expect(pagination).toBeVisible()
+  await showConfiguration()
+  expect(await copyOptions()).toMatchObject({ pagination: { pageSize: 50 } })
+  await page.keyboard.press('Escape')
+  await expect(drawer).toBeHidden()
+
+  await page.getByText('顺序调整', { exact: true }).click()
+  await expect(page.locator('.mach-row-drag-handle').first()).toBeVisible()
+  await expect(pagination).toBeHidden()
+  await showConfiguration()
+  expect(await copyOptions()).toMatchObject({
+    pagination: false,
+    rowSelection: 'multiple',
+  })
+})
+
+test('切换到空数据后，概览和工具栏跟随表格清除已选行', async ({ page }) => {
+  const demo = page.locator('.mach-table-demo')
+  const selection = demo.locator('.mach-overview__item').filter({
+    has: page.getByText('已选择', { exact: true }),
+  })
+  await demo.locator('.mach-row').getByRole('checkbox').first().check()
+  await expect(selection).toContainText('1 行')
+
+  await demo
+    .locator('.mach-scenario-bar')
+    .getByRole('button', { name: /设置|配置/ })
+    .click()
+  await page.locator('.mach-feature-preview__select').click()
+  await page.getByText('空数据状态', { exact: true }).click()
+
+  await expect(demo.locator('.mach-grid-shell .mach-row[data-id]')).toHaveCount(
+    0
+  )
+  await expect(selection).toContainText('0 行')
+  await expect(demo.getByRole('button', { name: '清空选择' })).toBeDisabled()
+})
+
 test('标准 CRUD 可悬停或键盘查看表头说明并继续使用列筛选', async ({ page }) => {
   await expect(page.locator('.app-loading,.c-page-loading')).toHaveCount(0)
   await expect(
