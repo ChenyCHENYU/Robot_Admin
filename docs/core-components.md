@@ -119,7 +119,7 @@ const searchConfig: SearchConfig = {
 - 两种表格保留各自主题与空态。状态语义标签、普通枚举和关键数值分别配置，行着色使用规则，不写死业务状态值。
 - 应用为 MachTable 提供 `size: 'compact'`，默认正文行高 30px、表头高 34px；页面可用 `rowHeight/headerHeight` 明确覆盖。`C_Table` 通过应用注入 `density: 'compact'`，收紧单元格留白并使用紧凑控件；实际行高仍随按钮、输入、标签及换行内容展开，不承诺统一 30px。局部密度及显式控件尺寸继续优先。
 
-外观仅在 [MachTable 配置](../src/config/mach-table.ts)和[组件插件](../src/plugins/naive-ui-plugin.ts)统一配置。页面只声明场景及业务差异；显式属性继续优先。
+基础外观在 [MachTable 配置](../src/config/mach-table.ts)和[组件插件](../src/plugins/naive-ui-plugin.ts)统一配置，MachTable 的亮暗主题由 [App.vue](../src/App.vue) 统一继承。页面只声明场景及业务差异；显式属性继续优先。
 
 ### 自定义展开内容
 

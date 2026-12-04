@@ -41,6 +41,7 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'RobotAdminApp' })
+  import { provideMachTableConfig } from '@agile-team/mach-table-vue'
   import { useHighlight } from '@/plugins/highlight'
   import { s_themeStore } from '@/stores/theme'
   import { s_languageStore } from '@/stores/language'
@@ -52,6 +53,9 @@
   const hljs = useHighlight().getHljs()
 
   const themeStore = s_themeStore()
+  provideMachTableConfig(() => ({
+    defaults: { theme: themeStore.isDark ? 'dark' : 'light' },
+  }))
   const languageStore = s_languageStore()
   const reLoginStore = s_reLoginStore()
   const { visible: pageLoadingVisible } = pageLoading

@@ -58,6 +58,52 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1720, height: 1100 })
 })
 
+test('导航栏实时切换主题，主从网格继承应用外观并保留已选明细', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('theme-mode', 'light'))
+  await open(page)
+  const orders = page.locator('[aria-label="远程订单列表"]')
+  const details = page.locator('[aria-label="远程商品明细"]')
+  const masterGrid = orders.locator('.mach-root')
+  const detailGrid = details.locator('.mach-root')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(masterGrid).not.toHaveClass(/mach-theme-dark/)
+  await expect(detailGrid).not.toHaveClass(/mach-theme-dark/)
+  await expect(orders.locator('.mach-pagination-numbers')).toBeVisible()
+  await expect(details.locator('.mach-pagination-page')).toBeVisible()
+  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
+
+  const selected = details.locator(
+    '.mach-row[data-id="RO-1-L1"] input[type="checkbox"]'
+  )
+  await selected.check()
+  await expect(details).toContainText('已选 1 项')
+  const originalGrid = await detailGrid.elementHandle()
+  const lightBackground = await detailGrid.evaluate(
+    element => getComputedStyle(element).backgroundColor
+  )
+  const switcher = page.getByRole('button', { name: /当前:.*点击切换/ })
+  await expect(switcher).toHaveAttribute('aria-label', /浅色模式/)
+  await switcher.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(masterGrid).toHaveClass(/mach-theme-dark/)
+  await expect(detailGrid).toHaveClass(/mach-theme-dark/)
+  await expect
+    .poll(() =>
+      detailGrid.evaluate(element => getComputedStyle(element).backgroundColor)
+    )
+    .not.toBe(lightBackground)
+  expect(
+    await detailGrid.evaluate(
+      (element, original) => element === original,
+      originalGrid
+    )
+  ).toBe(true)
+  await expect(selected).toBeChecked()
+  await expect(details).toContainText('已选 1 项')
+})
+
 test('台账直接跳页，点击明细单元格保留批量勾选', async ({ page }) => {
   await open(page)
   const orders = page.locator('[aria-label="远程订单列表"]')

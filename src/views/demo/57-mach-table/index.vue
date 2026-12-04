@@ -132,14 +132,8 @@
         </small>
       </div>
 
-      <ImportValidation
-        v-if="currentScenario.kind === 'import'"
-        :theme="themeStore.isDark ? 'dark' : 'light'"
-      />
-      <LargeData
-        v-else-if="currentScenario.kind === 'large'"
-        :theme="themeStore.isDark ? 'dark' : 'light'"
-      />
+      <ImportValidation v-if="currentScenario.kind === 'import'" />
+      <LargeData v-else-if="currentScenario.kind === 'large'" />
       <div
         v-else
         class="mach-grid-shell"
@@ -192,7 +186,9 @@
         <div class="mach-feature-panel">
           <div class="mach-feature-context">
             <span>{{ currentScenario.label }}</span>
-            <span class="mach-feature-context__live">修改即时生效</span>
+            <span class="mach-feature-context__live">{{
+              isReorderScenario ? '保留多选，关闭分页' : '修改即时生效'
+            }}</span>
           </div>
 
           <section class="mach-feature-presets">
@@ -284,7 +280,9 @@
               />
             </summary>
             <p class="mach-capabilities__description">
-              以下能力需要对应的数据结构或独立入口，查看接入说明。
+              默认列表有序号、分页和列工具。明细表可用
+              detail，保留序号、简化表头并随内容收起。
+              下方能力需要对应的数据结构或独立入口。
             </p>
             <div class="mach-capability-list">
               <article
@@ -310,7 +308,7 @@
 
         <template #footer>
           <div class="mach-feature-footer">
-            <span>配置仅作用于当前演示</span>
+            <span>复制当前场景生效的功能选项</span>
             <C_ActionBar
               :actions="feature.panelActions"
               :config="{ align: 'space-between', size: 'small', wrap: true }"
@@ -335,7 +333,6 @@
   import { useScopedMachTableConfig } from '@/composables/useScopedMachTableConfig'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import '@agile-team/mach-table-vue/styles.css'
-  import { s_themeStore } from '@/stores/theme'
   import {
     ORDER_TABLE_CONFIG,
     createOrderColumns,
@@ -379,7 +376,6 @@
   )
   const message = useMessage()
   const dialog = useDialog()
-  const themeStore = s_themeStore()
   const orderCrud = useOrderTable()
   const activeScenario = ref<TableScenario>('crud')
   const previewState = ref<TablePreviewState>('data')
@@ -478,7 +474,6 @@
     loading: () =>
       (usesOrderSource.value && orderCrud.loading.value) ||
       previewState.value === 'loading',
-    theme: () => (themeStore.isDark ? 'dark' : 'light'),
     editMode: inlineEditMode,
     onCellValueChanged: handleCellValueChanged,
     onRowEditingStopped: handleRowEditingStopped,
@@ -487,7 +482,7 @@
   const { table, bindings: tableBindings, selectedCount, commands } = grid
   const { api: tableApi, ready } = table
   const quickFilter = grid.search
-  const feature = useMachTableFeatures(tableApi, ready, isReorderScenario)
+  const feature = useMachTableFeatures(isReorderScenario)
   watch(ready, isReady => {
     if (isReady && isReorderScenario.value) reorder.refreshState()
   })
@@ -506,7 +501,7 @@
     },
     {
       key: 'select-all',
-      label: '全选筛选结果',
+      label: '全选当前页',
       icon: 'mdi:select-all',
       show: () =>
         isReorderScenario.value || feature.settings.rowSelection === 'multiple',
@@ -645,14 +640,13 @@
     const data = currentData.value
     return {
       ...tableBindings.value,
+      ...feature.options,
       rowData: previewState.value === 'empty' ? [] : data.rows,
       columnDefs: data.columns,
       treeData: data.tree,
       defaultExpandAll: data.tree,
       ...(isReorderScenario.value && {
         ...reorder.bindings,
-        rowSelection: 'multiple' as const,
-        pagination: false as const,
         persistence: false as const,
       }),
     }

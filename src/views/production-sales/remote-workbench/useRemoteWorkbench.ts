@@ -6,6 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import {
+  createMachTablePreset,
   defineVueColumns,
   indexColumn,
   actionsColumn,
@@ -48,7 +49,7 @@ import {
 } from '../shared/presentation'
 import { BUSINESS_CONFIRM_DIALOG } from '../shared/actionIcons'
 import { isAbortError } from '@/utils/abort'
-import { DRAFT_FIELDS } from './data'
+import { DRAFT_FIELDS, GRID_CONFIG } from './data'
 import { useRemoteOrderDraft } from './useRemoteOrderDraft'
 import { useRemoteOrderLines } from './useRemoteOrderLines'
 
@@ -454,6 +455,9 @@ export function useRemoteWorkbench() {
     ledger: proxyRefs({
       query: orders,
       grid: masterGrid,
+      bindings: computed(() =>
+        createMachTablePreset<RemoteOrder>(GRID_CONFIG, orders.bindings.value)
+      ),
       columns: orderColumns,
       rowStyles,
       currentOutsidePage,
