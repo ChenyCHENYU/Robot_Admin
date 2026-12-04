@@ -326,12 +326,12 @@
 </template>
 
 <script setup lang="ts">
-  import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
-
   import type {
     FormOption,
     FormRenderer,
-  } from '@robot-admin/naive-ui-components/C_Form'
+    TableColumn,
+  } from '@robot-admin/naive-ui-components'
+
   import type { DictFormData, DictData } from '@/api/dictionary-manage.contract'
   import { getDictionaryState } from '@/api/d_dictionary'
   import { useDictionaryManagement } from './useDictionaryManagement'

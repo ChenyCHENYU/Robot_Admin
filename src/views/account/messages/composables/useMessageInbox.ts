@@ -5,8 +5,10 @@
  * @Description: 消息收件箱查询、选择与命令交互
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-import type { TableInstance } from '@robot-admin/naive-ui-components/C_Table'
+import type {
+  ActionItem,
+  TableInstance,
+} from '@robot-admin/naive-ui-components'
 import type {
   NotificationMutation,
   NotificationQuery,

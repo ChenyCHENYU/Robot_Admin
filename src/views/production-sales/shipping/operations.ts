@@ -8,8 +8,7 @@
 import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import type { Ref } from 'vue'
 import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
+import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
 
 import { parseShippingWindow, type Shipment } from './data'
 

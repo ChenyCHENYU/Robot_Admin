@@ -7,9 +7,11 @@
  * @Description: 炼钢基础资料的通用查询和维护台账
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  ActionItem,
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import {
   actionIcons,
   BUSINESS_DIALOG_BUTTONS,
@@ -21,7 +23,7 @@ import {
   useMachTable,
 } from '@agile-team/mach-table-vue'
 import { statusTag } from '../../../shared/presentation'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 
 type Value = string | number | null
 type ReferenceRow = { id: string } & Record<string, Value>

@@ -5,17 +5,17 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
-  OrgChartNode,
+  DataPickerRequest,
   OrgChartDirection,
-  OrgChartLineStyle,
   OrgChartExpose,
-} from '@robot-admin/naive-ui-components/C_OrgChart'
+  OrgChartLineStyle,
+  OrgChartNode,
+} from '@robot-admin/naive-ui-components'
 import {
   createUserPickerSource,
   type UserPickerFields,
   type UserPickerOrganization,
 } from '@robot-admin/naive-ui-components/C_UserPicker'
-import type { DataPickerRequest } from '@robot-admin/naive-ui-components/C_DataPicker'
 import { orgData } from './data'
 interface OrgEntry {
   node: OrgChartNode

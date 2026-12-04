@@ -27,15 +27,7 @@ import {
 import { createUserActions, createUserColumns } from './d_columns'
 import { createUserRoleOptions } from './d_roleOptions'
 import { useUserPasswordReset } from './useUserPasswordReset'
-import {
-  type FormOption,
-  type FormConfig,
-  type FormRenderer,
-} from '@robot-admin/naive-ui-components/C_Form'
-import {
-  useFormModalEditor,
-  type FormModalMode,
-} from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -46,10 +38,16 @@ import {
   validateMockMemberships,
 } from '@/api/auth.mock-directory'
 
-import type { TreeExpose } from '@robot-admin/naive-ui-components/C_Tree'
 import '@robot-admin/naive-ui-components/C_Tree/style.css'
-import type { ActionItem } from '@robot-admin/naive-ui-components'
-import type { TableInstance } from '@robot-admin/naive-ui-components/C_Table'
+import type {
+  ActionItem,
+  FormConfig,
+  FormModalMode,
+  FormOption,
+  FormRenderer,
+  TableInstance,
+  TreeExpose,
+} from '@robot-admin/naive-ui-components'
 import {
   USER_FORM_RULES,
   DEFAULT_USER_FORM_DATA,
@@ -82,7 +80,7 @@ export function useUserManagement() {
     companyOptions.find(item => item.value === contextId)?.label ?? contextId
   const getCompanyRoleName = (roleId: string) =>
     companyRoleOptions.find(item => item.value === roleId)?.label ?? roleId
-  const { editor, open } = useFormModalEditor<UserFormData>(handleSaveUser)
+  const { editor, open } = useFormModalEditor(handleSaveUser)
   const { model: formData, mode: modalMode } = editor
   let editorContext: string | undefined
   const userType = computed(() => formData.value?.userType ?? 'internal')

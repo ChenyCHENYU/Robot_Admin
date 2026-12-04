@@ -12,7 +12,7 @@ import {
   sanitizeFileName,
   type DownloadConfig,
 } from '@robot-admin/file-utils'
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+import { defineActions } from '@robot-admin/naive-ui-components/workflows'
 import {
   PRESET_RULES,
   defineFormConfig,

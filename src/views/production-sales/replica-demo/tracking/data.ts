@@ -7,13 +7,15 @@
  * @Description: 生产进程、炉次成分、异常和时间维护
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  ActionItem,
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import { defineVueColumns } from '@agile-team/mach-table-vue'
 import { actionIcons } from '../../shared/actionIcons'
 import { FACTORIES } from '../presentation'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 
 const PROCESSES = [
   '电炉',

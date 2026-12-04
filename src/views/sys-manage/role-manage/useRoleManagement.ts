@@ -29,7 +29,7 @@ import type {
 } from '@robot-admin/naive-ui-components/C_Form'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import '@robot-admin/naive-ui-components/C_Icon/style.css'
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+import { defineActions } from '@robot-admin/naive-ui-components/workflows'
 import { useRoleMembers } from './useRoleMembers'
 import {
   type RoleData,

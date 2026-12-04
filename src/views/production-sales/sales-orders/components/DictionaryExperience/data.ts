@@ -15,8 +15,10 @@ import {
   useDictionaryRefresh,
   useDictionaries,
 } from '@robot-admin/dictionary/vue'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import {
   defineTableColumns,
   defineTableConfig,

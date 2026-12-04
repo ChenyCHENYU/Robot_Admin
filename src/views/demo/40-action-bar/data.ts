@@ -5,11 +5,11 @@
  * @Description: 操作栏演示列、下拉项与默认布局配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
 import type {
-  ActionDropdownItem,
   ActionBarConfig,
-} from '@robot-admin/naive-ui-components/C_ActionBar'
+  ActionDropdownItem,
+  TableColumn,
+} from '@robot-admin/naive-ui-components'
 
 // 表格列定义
 export const columns: TableColumn<EmployeeRow>[] = [

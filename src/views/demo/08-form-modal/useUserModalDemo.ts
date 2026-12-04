@@ -6,12 +6,12 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import type { FormRenderer } from '@robot-admin/naive-ui-components/C_Form'
 import type {
   FormModalBeforeCloseContext,
   FormModalEditor,
   FormModalInstance,
-} from '@robot-admin/naive-ui-components/C_FormModal'
+  FormRenderer,
+} from '@robot-admin/naive-ui-components'
 import { modalUsers, type ModalUser } from './data'
 
 /** 以两份本地用户资料展示同一弹窗的独立编辑会话。 */

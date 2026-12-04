@@ -7,8 +7,10 @@
  * @Description: 钢水转移等额分摊、手工调整和履历
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+import type {
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import {
   defineVueColumns,
   selectionColumn,
@@ -18,7 +20,7 @@ import {
 } from '@agile-team/mach-table-vue'
 import { BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
 import { FACTORIES, REPLICA_GRID } from '../presentation'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 
 export const TRANSFER_GRID = {
   ...REPLICA_GRID,

@@ -7,8 +7,8 @@
 import type {
   FormConfig,
   FormInstance,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
+  TableColumn,
+} from '@robot-admin/naive-ui-components'
 import type {
   NotificationAudit,
   NotificationDelivery,

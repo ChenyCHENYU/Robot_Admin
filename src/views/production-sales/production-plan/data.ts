@@ -8,8 +8,7 @@
 import type {
   SearchConfig,
   SearchFormItem,
-} from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { TreeNativeProps } from '@robot-admin/naive-ui-components/C_Tree'
+} from '@robot-admin/naive-ui-components'
 import { statusTag } from '../shared/presentation'
 
 export interface ProductionPlan {
@@ -64,12 +63,7 @@ export const LINE_TREE = [
     ],
   },
 ]
-export const LINE_TREE_PROPS: TreeNativeProps = {
-  keyField: 'id',
-  labelField: 'name',
-  childrenField: 'children',
-  animated: false,
-}
+export const LINE_TREE_PROPS = { animated: false }
 export const SHIFT_CAPACITY = [
   { line: 'CC1', label: '1 号连铸机', capacity: 1200 },
   { line: 'CC2', label: '2 号连铸机', capacity: 1470 },

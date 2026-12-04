@@ -9,9 +9,11 @@ import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
 import { useResizeObserver } from '@vueuse/core'
 import { routeLocationKey } from 'vue-router'
 import { createDataPickerField } from '@robot-admin/naive-ui-components/C_DataPicker'
-import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { DescriptionField } from '@robot-admin/naive-ui-components/C_Descriptions'
+import type {
+  DescriptionField,
+  FormInstance,
+  SearchConfig,
+} from '@robot-admin/naive-ui-components'
 import {
   useDictionaries,
   useDictionaryRefresh,

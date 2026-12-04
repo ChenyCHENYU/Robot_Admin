@@ -30,3 +30,9 @@
 | 关于页及复扫报告逐项核对       | [2026-10-08 复核](./audit-followup-2026-10-08.md) |
 | 主题、颜色、动画与设计风格     | [设计系统](./design-system/README.md)             |
 | 模块联邦的平台演进方向         | [平台计划](./module-federation-platform-plan.md)  |
+
+## 组件接入
+
+模板中的 `C_*` 由 Resolver 按需加载。页面可从 `@robot-admin/naive-ui-components/workflows` 一次导入操作组、表单配置、本地选择器数据源、查询序列化和弹窗编辑器。需要多个组件的纯类型时，从包根用一条 `import type` 引入。
+
+让已有模型或保存回调提供类型上下文。独立声明的配置可以用 `satisfies` 保留字段检查。示例见 [表单配置](./form-configuration.md)、[操作组](../src/views/demo/40-action-bar/useActionBarDemos.ts)与[多列表格选择](../src/views/demo/09-form-search/tabbedQuery.ts)。
