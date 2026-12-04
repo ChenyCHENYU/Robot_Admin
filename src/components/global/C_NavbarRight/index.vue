@@ -306,10 +306,12 @@
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { applyAuthSession } from '@/utils/d_authSession'
   import { s_settingsStore } from '@/stores/settings'
-  import type { GuideExpose } from '@robot-admin/naive-ui-components/C_Guide'
+  import type {
+    GlobalSearchOptions,
+    GuideExpose,
+  } from '@robot-admin/naive-ui-components'
   import { createWorkspaceGuideSteps } from './data'
   import { registerNavbarIcons } from './d_navbarIcons'
-  import type { GlobalSearchOptions } from '@robot-admin/naive-ui-components/C_GlobalSearch'
   import {
     createSearchMenuOptions,
     flattenMenuItems,

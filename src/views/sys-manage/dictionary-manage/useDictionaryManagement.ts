@@ -8,11 +8,13 @@
 
 import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
 import type { ApiResponse } from '@/api/management.contract'
-import type { FormConfig } from '@robot-admin/naive-ui-components/C_Form'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import type { DialogReactive, FormItemRule } from 'naive-ui/es'
-import type { TreeExpose } from '@robot-admin/naive-ui-components/C_Tree'
-import type { ActionItem } from '@robot-admin/naive-ui-components'
+import type {
+  ActionItem,
+  FormConfig,
+  TreeExpose,
+} from '@robot-admin/naive-ui-components'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -59,7 +61,7 @@ export const useDictionaryManagement = () => {
   const searchPattern = ref('')
   const selectedId = ref<string | null>(null)
   const treeRef = ref<TreeExpose<DictData> | null>(null)
-  const { editor, open } = useFormModalEditor<DictFormData>(submitDraft)
+  const { editor, open } = useFormModalEditor(submitDraft)
   const { loading: saving } = editor
   const formData = computed(() => editor.model.value ?? DEFAULT_DICT_FORM_DATA)
   const mutating = ref(false)

@@ -9,8 +9,8 @@ import type {
   ImportWizardAdapter,
   ImportWizardField,
   ImportWizardIssue,
-} from '@robot-admin/naive-ui-components/C_ImportWizard'
-import type { TaskPanelTask } from '@robot-admin/naive-ui-components/C_TaskPanel'
+  TaskPanelTask,
+} from '@robot-admin/naive-ui-components'
 
 type Field = 'code' | 'quantity' | 'note'
 type ImportRow = {

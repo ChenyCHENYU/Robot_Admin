@@ -26,11 +26,9 @@ import {
 import type {
   FormConfig,
   FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type {
   SearchConfig,
   SearchFormItem,
-} from '@robot-admin/naive-ui-components/C_FormSearch'
+} from '@robot-admin/naive-ui-components'
 import {
   DEFAULT_FAULTS,
   createRemoteOrderDemoApi,

@@ -226,8 +226,10 @@
 <script setup lang="ts">
   defineOptions({ name: 'Demo09FormSearch' })
   import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
-  import type { ComponentDensity } from '@robot-admin/naive-ui-components/C_FormSearch'
-  import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
+  import type {
+    ComponentDensity,
+    TableColumn,
+  } from '@robot-admin/naive-ui-components'
   import {
     type SearchResult,
     type BasicFormParams,
@@ -259,7 +261,7 @@
   const density = ref<ComponentDensity>('compact')
   const orders = useOrderSearchDemo()
 
-  const basicRows = ref<SearchPreviewRow[]>([...SEARCH_PREVIEW_ROWS])
+  const basicRows = ref([...SEARCH_PREVIEW_ROWS])
   const suggestedName = ref('')
   const suggestedRows = computed(() =>
     filterSearchPreview({

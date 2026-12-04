@@ -10,8 +10,10 @@ import {
   BUSINESS_DIALOG_BUTTONS,
 } from '../shared/actionIcons'
 import { defineTableColumns } from '@robot-admin/naive-ui-components/C_Table'
-import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { TaskBoardMove } from '@robot-admin/naive-ui-components/C_TaskBoard'
+import type {
+  SearchConfig,
+  TaskBoardMove,
+} from '@robot-admin/naive-ui-components'
 import { recordLink, weightCodec } from '../shared/presentation'
 import {
   createShipments,

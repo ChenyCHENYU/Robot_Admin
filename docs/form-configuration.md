@@ -20,11 +20,11 @@
 </template>
 
 <script setup lang="ts">
+  import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
   import {
     defineFormConfig,
     defineFormOptions,
-    PRESET_RULES,
-  } from '@robot-admin/naive-ui-components/C_Form'
+  } from '@robot-admin/naive-ui-components/workflows'
 
   defineOptions({ name: 'ProfileForm' })
   interface Profile {
@@ -69,7 +69,7 @@
 - `required: true` 复用验证库的空值判断，空白字符串和空集合无法通过，`0`、`false` 有效。
 - `rulesWhen(model)` 可生成动态规则；规则回调异常会阻止校验与提交，恢复后可正常校验，不会因异常删除规则而绕过校验。
 
-已有字段依赖、跨字段比较、异步选项、嵌套路径、动态增删和多种布局仍使用原配置。无需另建表单 DSL。直接运行时导入统一使用 `/C_Form` 入口，保留按需加载。
+已有字段依赖、跨字段比较、异步选项、嵌套路径、动态增删和多种布局仍使用原配置。脚本中的配置助手可从 `/workflows` 一次导入，规则与手动渲染使用 `/C_Form`，模板由 Resolver 按需加载。
 
 ## 提交与反馈
 

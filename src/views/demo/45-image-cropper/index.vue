@@ -286,8 +286,10 @@
   </div>
 </template>
 <script setup lang="ts">
-  import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-  import type { ImageAnnotation } from '@robot-admin/naive-ui-components/C_ImageAnnotator'
+  import type {
+    ActionItem,
+    ImageAnnotation,
+  } from '@robot-admin/naive-ui-components'
   import {
     CROP_PRESETS,
     SAMPLE_IMAGES,

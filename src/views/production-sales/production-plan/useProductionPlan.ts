@@ -19,7 +19,7 @@ import {
   type ModelUpdatedEvent,
 } from '@agile-team/mach-table-vue'
 import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
-import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/C_DataPicker'
+import { createLocalDataPickerSource } from '@robot-admin/naive-ui-components/workflows'
 import { recordLink, weightCodec } from '../shared/presentation'
 import { DEMO_HANDOFF_HEAT } from '../shared/d_heatHandoff'
 import { usePlanOperations } from './operations'

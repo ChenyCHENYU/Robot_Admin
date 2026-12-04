@@ -208,8 +208,10 @@
 
 <script lang="ts" setup>
   defineOptions({ name: 'Demo04Time' })
-  import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-  import type { TimeRangeValue } from '@robot-admin/naive-ui-components/C_Time'
+  import type {
+    ActionItem,
+    TimeRangeValue,
+  } from '@robot-admin/naive-ui-components'
   import {
     commonAttrs,
     formatTime,

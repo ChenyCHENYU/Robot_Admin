@@ -229,10 +229,10 @@
 <script setup lang="ts">
   defineOptions({ name: 'Demo39Qrcode' })
   import type {
+    ActionItem,
     LogoOptions,
     QRCodeExpose,
-  } from '@robot-admin/naive-ui-components/C_QRCode'
-  import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
+  } from '@robot-admin/naive-ui-components'
   import {
     QRCODE_EXAMPLES,
     ERROR_LEVELS,

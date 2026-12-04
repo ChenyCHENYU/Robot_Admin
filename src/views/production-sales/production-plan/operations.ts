@@ -9,8 +9,7 @@ import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import type { ComputedRef, Ref } from 'vue'
 import type { DialogReactive } from 'naive-ui'
 import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
+import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
 
 import type { ProductionPlan } from './data'
 
