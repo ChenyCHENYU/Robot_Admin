@@ -4,7 +4,7 @@
  * @Description: 计划、编辑、素材与生成器的实际操作验收
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { expect, test } from '@playwright/test'
+import { expect, test, type Locator } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { installMockAdminSession } from './auth-fixture'
 test.beforeEach(async ({ page }) => {
@@ -230,7 +230,49 @@ test('看板任务可创建、键盘调整本列顺序，并通过菜单跨列�
   await expect(page.locator('.kanban-column').nth(1)).toContainText(
     '浏览器验收任务'
   )
+
+  await page.getByText('更多排序场景', { exact: true }).click()
+  const techRows = page.locator('.tech-list .c-draggable-item')
+  const vueLink = page.getByRole('link', { name: 'Vue 3', exact: true })
+  await expect(vueLink).toHaveAttribute('href', 'https://vuejs.org/')
+  await vueLink.focus()
+  await vueLink.press('Alt+ArrowDown')
+  await expect(techRows.first()).toContainText('Vue 3')
+  await expect(vueLink).toBeFocused()
+
+  const vueRow = techRows.filter({ has: vueLink })
+  await vueRow.focus()
+  await vueRow.press('Alt+ArrowDown')
+  await expect(techRows.nth(1)).toContainText('Vue 3')
+  await expect(vueRow).toBeFocused()
 })
+
+test('看板标题和移动菜单保持原顺序，拖动卡片手柄可排序', async ({ page }) => {
+  await page.goto('/#/plugins/dragable')
+  const cards = page.locator('.kanban-column').first().locator('.task-card')
+  const titles = cards.locator('.task-title')
+  const initial = ['Dashboard 页面重构', '用户角色页面重构']
+  await expect(titles).toHaveText(initial)
+
+  const first = cards.filter({ hasText: initial[0] })
+  const last = cards.filter({ hasText: initial[1] })
+  const { width, height } = (await last.boundingBox())!
+  const targetPosition = { x: width / 2, y: height - 8 }
+  const dragToLast = (source: Locator) =>
+    source.dragTo(last, { targetPosition })
+  await dragToLast(
+    first.getByRole('heading', { name: initial[0], exact: true })
+  )
+  await expect(titles).toHaveText(initial)
+  await dragToLast(
+    first.getByRole('button', { name: `移动任务 ${initial[0]}`, exact: true })
+  )
+  await expect(titles).toHaveText(initial)
+
+  await dragToLast(first.locator('.task-handle'))
+  await expect(titles).toHaveText([initial[1], initial[0]])
+})
+
 test('代码分区可编辑、切换文件保留草稿，下载与当前文本一致', async ({
   page,
 }) => {

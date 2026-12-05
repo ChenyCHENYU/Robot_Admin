@@ -34,7 +34,7 @@
 
       <p class="kanban-help">
         按 Tab 聚焦任务，按 Alt + ↑ 或 Alt + ↓
-        调整本列顺序。跨列时可拖放或使用任务的「移动」菜单。
+        调整本列顺序。拖动卡片手柄可以排序或跨列，也可以通过「移动」菜单跨列。
       </p>
       <div class="kanban-board">
         <div
@@ -51,6 +51,7 @@
           <C_Draggable
             v-model="kanbanTasks[column.key]"
             group="kanban"
+            handle=".task-handle"
             :animation="150"
             class="task-list"
           >
@@ -103,8 +104,11 @@
                         :aria-label="`移动任务 ${item.title}`"
                         >移动</NButton
                       ></NDropdown
-                    ><span class="i-mdi-drag-vertical"
-                  /></div>
+                    ><span
+                      class="task-handle"
+                      aria-hidden="true"
+                      ><span class="i-mdi-drag-vertical" /></span
+                  ></div>
                 </div>
               </div>
             </template>
@@ -152,12 +156,15 @@
                       <div class="tech-info">
                         <img
                           :src="item.logo"
+                          alt=""
                           class="tech-logo"
                         />
-                        <span
+                        <a
                           class="tech-name"
-                          @click="openLink(item.link)"
-                          >{{ item.name }}</span
+                          :href="item.link"
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          >{{ item.name }}</a
                         >
                       </div>
                       <NTooltip>
@@ -301,9 +308,6 @@
   const getPriorityText = (priority: Priority) => priorityConfig[priority].text
   const getActivityColor = (index: number) =>
     rainbowColors[index % rainbowColors.length]
-  const openLink = (url: string) =>
-    window.open(url, '_blank', 'noopener,noreferrer')
-
   // 操作方法
   const addNewTask = () => {
     showTaskEditor.value = true

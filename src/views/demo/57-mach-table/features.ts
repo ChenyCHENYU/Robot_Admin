@@ -17,7 +17,7 @@ export interface MachFeatureSettings {
   density: 'compact' | 'normal' | 'large'
   stripedRows: boolean
   showCellBorders: boolean
-  columnLayout: 'normal' | 'fit'
+  columnLayout: 'auto' | 'fit' | 'normal'
   enableColumnResize: boolean
   columnMenu: boolean
   rowSelection: 'none' | 'single' | 'multiple'
@@ -38,7 +38,7 @@ export const DEFAULT_MACH_FEATURE_SETTINGS: MachFeatureSettings = {
   density: 'compact',
   stripedRows: true,
   showCellBorders: true,
-  columnLayout: 'fit',
+  columnLayout: 'auto',
   enableColumnResize: true,
   columnMenu: true,
   rowSelection: 'multiple',
@@ -94,10 +94,11 @@ export const MACH_FEATURE_GROUPS = [
         type: 'select',
         prop: 'columnLayout',
         label: '列宽布局',
-        help: '自适应会分配剩余空间；保持声明宽度时，超出的列可横向滚动。',
+        help: '按内容自适应会分配剩余空间；宽度不足时可横向滚动。',
         children: [
-          { label: '自适应填满', value: 'fit' },
-          { label: '保持声明宽度', value: 'normal' },
+          { label: '按内容自适应（默认）', value: 'auto' },
+          { label: '按比例铺满', value: 'fit' },
+          { label: '保留自然宽度', value: 'normal' },
         ],
       },
       { ...featureItem, type: 'switch', prop: 'stripedRows', label: '斑马纹' },

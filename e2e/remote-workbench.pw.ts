@@ -5,7 +5,7 @@
  * @Description: 远程订单页的真实分页、切单、字段方案、局部恢复与末页删除
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { expect, test, type Page } from '@playwright/test'
+import { expect, test, type Locator, type Page } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 import { expectFirstPagerUsable } from './d_paginationGeometry'
 
@@ -27,6 +27,30 @@ async function exercise(page: Page, name: string) {
   await page.getByRole('button', { name: '异常演练', exact: true }).click()
   await page.getByRole('button', { name, exact: true }).click()
   await page.getByTestId('remote-active-order').click()
+}
+
+/** 表体的滚动轨随面板分配高度，避免被网格宿主裁切。 */
+async function expectGridWithinPanel(panel: Locator) {
+  const viewport = panel.locator('.mach-body-viewport--scroll')
+  await expect(viewport).toBeVisible()
+  await expect
+    .poll(() =>
+      viewport.evaluate(element => {
+        const root = element.closest('.mach-root')!
+        const scrollBox = element.getBoundingClientRect()
+        const gridBox = root.getBoundingClientRect()
+        const hostBox = root.parentElement!.getBoundingClientRect()
+        const panelBox = root.closest('section')!.getBoundingClientRect()
+        return Math.max(
+          scrollBox.right - gridBox.right,
+          scrollBox.bottom - gridBox.bottom,
+          gridBox.right - hostBox.right,
+          gridBox.bottom - hostBox.bottom,
+          hostBox.bottom - panelBox.bottom
+        )
+      })
+    )
+    .toBeLessThanOrEqual(1)
 }
 
 test.beforeEach(async ({ page }) => {
@@ -108,6 +132,45 @@ test('导航栏实时切换主题，主从网格继承应用外观并保留已�
   await expect(details).toContainText('已选 1 项')
 })
 
+test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({ page }) => {
+  await page.setViewportSize({ width: 1698, height: 826 })
+  await open(page)
+  const separator = page.getByRole('separator', {
+    name: '订单主档与商品明细分栏',
+    exact: true,
+  })
+  const grip = separator.locator('.split-gutter__visual')
+  await grip.click()
+  const size = async () => Number(await separator.getAttribute('aria-valuenow'))
+  const start = await size()
+  expect(start).toBeGreaterThan(
+    Number(await separator.getAttribute('aria-valuemin'))
+  )
+  expect(start).toBeLessThan(
+    Number(await separator.getAttribute('aria-valuemax'))
+  )
+  await grip.click()
+  expect(await size()).toBe(start)
+
+  const verifyDrag = async (delta: number) => {
+    // 矮窗口滚动和上一次拖动都可能改变手柄位置，重新对齐鼠标再按下。
+    await grip.hover()
+    const before = await size()
+    const box = (await grip.boundingBox())!
+    const x = box.x + box.width / 2
+    const y = box.y + box.height / 2
+    await page.mouse.move(x, y)
+    await page.mouse.down()
+    await page.mouse.move(x, y + delta, { steps: 3 })
+    await page.mouse.up()
+    await expect
+      .poll(async () => ((await size()) - before) * delta)
+      .toBeGreaterThan(0)
+  }
+  await verifyDrag(22)
+  await verifyDrag(-22)
+})
+
 test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索位置和草稿，窄屏堆叠', async ({
   page,
 }, info) => {
@@ -135,6 +198,8 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   ).toBeLessThanOrEqual(1)
   await expect(root.locator('.ps-search')).toBeInViewport({ ratio: 1 })
   await expectFirstPagerUsable(details.locator('.mach-pagination'))
+  await expectGridWithinPanel(orders)
+  await expectGridWithinPanel(details)
   await page
     .getByRole('textbox', { name: '订单备注', exact: true })
     .fill('调整尺寸时保留此草稿')

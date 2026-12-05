@@ -73,16 +73,11 @@
     border: 1px solid var(--app-border-default);
     border-radius: 8px;
     padding: 16px;
-    cursor: grab;
     transition: all 0.3s ease;
 
     &:hover {
       box-shadow: 0 4px 12px rgba(0, 0, 0, 0.1);
       transform: translateY(-2px);
-    }
-
-    &:active {
-      cursor: grabbing;
     }
 
     .task-header {
@@ -139,20 +134,27 @@
         }
       }
 
-      .handle {
+      .task-handle {
+        display: grid;
+        place-items: center;
+        width: 24px;
+        height: 24px;
+        flex: 0 0 auto;
+        font-size: 16px;
         opacity: 0.6;
         cursor: grab;
-        padding: 4px;
         border-radius: 4px;
-        transition: all 0.2s ease;
+        transition:
+          opacity 0.2s ease,
+          background-color 0.2s ease;
 
         &:hover {
           opacity: 1;
           background: var(--app-bg-surface-hover);
         }
 
-        div {
-          font-size: 16px;
+        &:active {
+          cursor: grabbing;
         }
       }
     }
@@ -226,13 +228,19 @@
         }
 
         .tech-name {
+          color: inherit;
           font-size: 16px;
           font-weight: 600;
-          cursor: pointer;
+          text-decoration: none;
           transition: color 0.2s ease;
 
           &:hover {
             color: var(--app-primary);
+          }
+
+          &:focus-visible {
+            outline: 2px solid var(--app-primary);
+            outline-offset: 2px;
           }
         }
       }

@@ -222,6 +222,29 @@ test('重置计划查询回到首页，显式定位仍能跨页', async ({ page 
   await expect(secondPage).toHaveAttribute('aria-current', 'page')
 })
 
+test('等量切换产线后详情沿用台账的实际降序', async ({ page }) => {
+  await page.setViewportSize({ width: 1720, height: 1100 })
+  await openPage(page, '/#/production-sales/production-plan', 'production-plan')
+  const table = page.getByRole('region', { name: '排产计划台账' })
+  const weight = table.locator('.mach-header-cell[data-col-id="weight"]')
+  await weight.locator('.mach-header-label').click()
+  await weight.locator('.mach-header-label').click()
+  await expect(weight).toHaveAttribute('aria-sort', 'descending')
+
+  const resources = page.getByRole('complementary', { name: '产线资源' })
+  const details = page.getByRole('region', { name: '计划协同详情' })
+  await resources.getByText('2# 连铸 · 板坯', { exact: true }).click()
+  await expect(table).toContainText('6 项')
+  await expect(
+    details.getByRole('heading', { name: 'PP-20261029-012 · 计划协同' })
+  ).toBeVisible()
+  await resources.getByText('3# 连铸 · 合金', { exact: true }).click()
+  await expect(table).toContainText('6 项')
+  await expect(
+    details.getByRole('heading', { name: 'PP-20261029-018 · 计划协同' })
+  ).toBeVisible()
+})
+
 test('生产搜索三项展开为四项，右侧操作不移位，进阶查询定位而不改写台账条件', async ({
   page,
 }) => {
