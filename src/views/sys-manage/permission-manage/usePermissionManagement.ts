@@ -13,6 +13,7 @@ import {
 import { refreshCurrentAuthorization } from '@/utils/d_refreshPermissions'
 import { s_userStore } from '@/stores/user'
 import { getUserListApi } from '@/api/user-manage'
+import type { UserData } from '@/api/user-manage.contract'
 import { formatGrantDateTime } from '@/api/d_governance'
 import type { GovernanceCapabilities } from '@/api/permission-governance.contract'
 import type { DataScopeType } from '@/api/permission-policy.contract'
@@ -25,14 +26,15 @@ import { usePermissionImport } from './usePermissionImport'
 import { toPermissionDraft } from './d_permissionImport'
 import { createGovernanceColumns } from './d_columns'
 import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
-import {
-  PRESET_RULES,
-  type FormInstance,
-  type FormOption,
-  type FormConfig,
-  type FormRenderer,
-  type SubmitEventPayload,
-} from '@robot-admin/naive-ui-components/C_Form'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import type {
+  FormConfig,
+  FormInstance,
+  FormOption,
+  FormRenderer,
+  OptionSource,
+  SubmitEventPayload,
+} from '@robot-admin/naive-ui-components'
 import type { DetailConfig } from '@/components/local/c_detail/data'
 import {
   type PermissionData,
@@ -67,7 +69,7 @@ import {
 import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
 import { isMockDataMode } from '@/config/dataMode'
 import { useLatestRequest } from '@/composables/useLatestRequest'
-import { delayWithSignal } from '@/utils/abort'
+import { createAbortError, delayWithSignal } from '@/utils/abort'
 import { getRoleListApi } from '@/api/role-manage'
 import type { RoleData } from '@/api/role-manage.contract'
 import type { PermissionDraft } from '@/api/permission-manage.contract'
@@ -77,6 +79,7 @@ import { NRadioGroup, NRadio, NText } from 'naive-ui/es'
 export function usePermissionManagement() {
   const message = useMessage()
   const dialog = useDialog()
+  const users = s_userStore()
 
   // ============ 通用状态 ============
   const activeTab = ref('resources')
@@ -152,7 +155,12 @@ export function usePermissionManagement() {
     remark: '',
   })
 
-  const grantUserOptions = ref<Array<{ label: string; value: string }>>([])
+  const currentGrantScopeId = () => users.activeContext?.id
+  let grantContextId: string | undefined
+  watch(currentGrantScopeId, () => {
+    tempAuthForm.userId = null
+    showTempAuthModal.value = false
+  })
   const governanceCapabilities = ref<GovernanceCapabilities>({
     dataScope: { read: false, write: false },
     fieldPermission: { read: false, write: false },
@@ -760,6 +768,8 @@ export function usePermissionManagement() {
   }: SubmitEventPayload<typeof tempAuthForm>): Promise<void> {
     if (!governanceCapabilities.value.temporaryRoleGrant.write)
       throw new Error('当前服务不支持临时角色授予')
+    if (grantContextId !== currentGrantScopeId())
+      throw new Error('当前公司已切换，请重新选择授权成员')
     if (!model.userId || !model.targetRole)
       throw new Error('请选择目标成员和角色')
     if (!model.dateRange) throw new Error('请选择有效期')
@@ -826,26 +836,31 @@ export function usePermissionManagement() {
   const capabilitiesRequest = useLatestRequest()
   const rolesRequest = useLatestRequest()
 
-  const { run: runLatestGrantUsers, loading: grantUsersLoading } =
-    useLatestRequest()
-  /** 可搜索当前公司成员，每次有界读取，避免只允许选择前200名。 */
-  const searchGrantUsers = async (keyword: string) => {
-    const contextId = s_userStore().activeContext?.id
-    try {
-      const users = await runLatestGrantUsers(signal =>
-        getUserListApi({ page: 1, pageSize: 50, keyword, contextId }, signal)
+  /** 目录接口按启用状态分页，搜索、加载更多及取消由选择器管理。 */
+  const grantUsersSource: OptionSource<
+    UserData,
+    string,
+    { contextId?: string }
+  > = {
+    value: user => user.id,
+    label: user => `${user.nickname} (${user.username})`,
+    /** 转换目录分页结果，并拒绝公司切换前发出的请求。 */
+    async request({ search, page, pageSize, signal, filters }) {
+      const contextId = filters?.contextId
+      if (contextId !== currentGrantScopeId()) throw createAbortError()
+      const response = await getUserListApi(
+        { page, pageSize, keyword: search, status: 1, contextId },
+        signal
       )
-      if (!users || s_userStore().activeContext?.id !== contextId) return
-      grantUserOptions.value = users.data.list
-        .filter(user => user.status === 1)
-        .map(user => ({
-          label: `${user.nickname} (${user.username})`,
-          value: user.id,
-        }))
-    } catch {
-      grantUserOptions.value = []
-      message.info('无法读取可授予成员，请确认成员读取权限')
-    }
+      signal.throwIfAborted()
+      if (contextId !== currentGrantScopeId()) throw createAbortError()
+      if (!['0', '200'].includes(String(response.code)))
+        throw new Error(response.msg || '无法读取可授予成员')
+      return {
+        rows: response.data.list.filter(user => user.status === 1),
+        total: response.data.total,
+      }
+    },
   }
 
   const loadDataPolicy = async () => {
@@ -948,10 +963,10 @@ export function usePermissionManagement() {
 
   const openTemporaryGrant = () => {
     if (!governanceCapabilities.value.temporaryRoleGrant.write) return
+    grantContextId = currentGrantScopeId()
     showTempAuthModal.value = true
     if (!loadedTabs.has('comparison') && !rolesRequest.loading.value)
       void loadRoles()
-    void searchGrantUsers('')
   }
 
   const refreshGrantChanges = async () => {
@@ -1138,13 +1153,10 @@ export function usePermissionManagement() {
       disabled: () => !!tempAuthFormRef.value?.isSubmitting,
       label: '目标成员',
       type: 'select',
-      children: grantUserOptions.value,
       placeholder: '按昵称或账号搜索当前公司成员',
-      attrs: {
-        filterable: true,
-        remote: true,
-        onSearch: searchGrantUsers,
-        loading: grantUsersLoading.value,
+      source: {
+        ...grantUsersSource,
+        filters: { contextId: currentGrantScopeId() },
       },
       rules: [PRESET_RULES.required('目标成员', 'change')],
     },

@@ -6,15 +6,15 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
-import type { ApiResponse } from '@/api/management.contract'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import type { DialogReactive, FormItemRule } from 'naive-ui/es'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import type {
   ActionItem,
   FormConfig,
   TreeExpose,
 } from '@robot-admin/naive-ui-components'
+import type { ApiResponse } from '@/api/management.contract'
+import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -324,8 +324,8 @@ export const useDictionaryManagement = () => {
     })
     confirms.add(confirm)
   }
-  const handleNodeAction = (action: string, node: unknown) => {
-    const dict = findDictionary(dictList.value, (node as DictData).id)
+  const handleNodeAction = (action: string, node: Pick<DictData, 'id'>) => {
+    const dict = findDictionary(dictList.value, node.id)
     if (!dict) return
     if (action === 'add') handleAdd(dict)
     if (action === 'edit') handleEdit(dict)

@@ -456,30 +456,12 @@
     </C_FormModal>
 
     <!-- 重置密码弹窗 -->
-    <NModal
-      v-model:show="view.passwordReset.visible"
-      preset="dialog"
-      title="重置密码"
-      positive-text="确认重置"
-      negative-text="取消"
-      @positive-click="() => view.resetPasswordFormRef?.submit() ?? false"
-      :closable="!view.resetPasswordFormRef?.isSubmitting"
-      :mask-closable="!view.resetPasswordFormRef?.isSubmitting"
-      :close-on-esc="!view.resetPasswordFormRef?.isSubmitting"
-      :negative-button-props="{
-        disabled: !!view.resetPasswordFormRef?.isSubmitting,
-      }"
-    >
-      <C_Form
-        v-if="view.passwordReset.visible"
-        ref="resetPasswordFormRef"
-        :model-value="view.passwordReset.model"
-        @update:model-value="Object.assign(view.passwordReset.model, $event)"
-        :options="view.passwordReset.options"
-        :config="view.passwordReset.config"
-        @submit="view.passwordReset.visible = false"
-      />
-    </NModal>
+    <C_FormModal
+      :editor="view.passwordReset.editor"
+      :options="view.passwordReset.options"
+      :config="view.passwordReset.config"
+      save-text="确认重置"
+    />
   </div>
 </template>
 
@@ -490,7 +472,7 @@
   defineOptions({ name: 'UserManage' })
   const controller = useUserManagement()
   const view = proxyRefs(controller)
-  const { deptTreeRef, userTableRef, resetPasswordFormRef } = controller
+  const { deptTreeRef, userTableRef } = controller
 </script>
 
 <style lang="scss" scoped>

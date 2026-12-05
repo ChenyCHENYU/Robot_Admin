@@ -42,7 +42,7 @@ export const MATERIAL_SOURCE = referenceDefinition(
       label: '启用',
       required: true,
       options: optionsFor(['启用', '停用']),
-      tag: { 启用: 'success', 停用: 'error' },
+      tag: { 启用: 'success', 停用: 'danger' },
       width: 90,
     },
     { key: 'creator', label: '创建人', readOnly: true },

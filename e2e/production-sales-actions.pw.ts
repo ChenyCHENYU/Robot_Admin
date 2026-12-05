@@ -181,6 +181,14 @@ test('计划编制弹窗真实增改复制，确认取消和状态约束保持�
   await field(modal(page), '客户').locator('input').fill('华东新材')
   await field(modal(page), '计划量').locator('input').fill('120.001')
   await field(modal(page), '炉数').locator('input').fill('3')
+  const delivery = field(modal(page), '交付日期').locator('input')
+  await expect(delivery).toHaveValue('2026-10-30')
+  await delivery.click()
+  await page.locator('[data-n-date]').filter({ hasText: '15' }).click()
+  await expect(delivery).toHaveValue('2026-10-15')
+  await delivery.fill('2026-02-29')
+  await delivery.press('Tab')
+  await expect(delivery).toHaveValue('2026-10-15')
   await expect(modal(page)).not.toContainText('请填写浇次')
   await expect(modal(page)).not.toContainText('计划量必须大于零')
   await modal(page).screenshot({
@@ -201,6 +209,7 @@ test('计划编制弹窗真实增改复制，确认取消和状态约束保持�
   await expect(field(modal(page), '客户').locator('input')).toHaveValue(
     '华东新材'
   )
+  await expect(delivery).toHaveValue('2026-10-15')
   await field(modal(page), '客户').locator('input').fill('华东新材二厂')
   await modal(page).getByRole('button', { name: '保存', exact: true }).click()
   await expect(modal(page)).toHaveCount(0)
@@ -264,8 +273,36 @@ test('计划编制弹窗真实增改复制，确认取消和状态约束保持�
   await table.locator('.mach-body-viewport--scroll').evaluate(element => {
     element.scrollTop = 0
   })
-  await table.locator('.mach-row[data-id="PLAN-1"] .mach-row-checkbox').check()
-  await page.getByRole('button', { name: '下达选中计划', exact: true }).click()
+  const checkedPlan = table.locator(
+    '.mach-row[data-id="PLAN-1"] .mach-row-checkbox'
+  )
+  const release = page.getByRole('button', {
+    name: '下达选中计划',
+    exact: true,
+  })
+  await checkedPlan.check()
+  await table
+    .locator('.mach-row[data-id="PLAN-3"] .mach-cell[data-col-id="line"]')
+    .click()
+  await expect(detail).toContainText('PP-20261029-003')
+  await expect(checkedPlan).toBeChecked()
+  await expect(release).toBeEnabled()
+
+  const planFilter = table.locator(
+    '.mach-header-cell[data-col-id="planNo"] .mach-filter-btn'
+  )
+  const filterPanel = page.locator('.mach-filter-panel:visible')
+  await planFilter.click()
+  await filterPanel
+    .locator('.mach-filter-input:visible')
+    .fill('PP-20261029-003')
+  await filterPanel.getByRole('button', { name: '应用', exact: true }).click()
+  await expect(table).toContainText('1 项 · 已选 0 项')
+  await expect(release).toBeDisabled()
+  await planFilter.click()
+  await filterPanel.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(checkedPlan).toBeChecked()
+  await release.click()
   await dialog(page).getByRole('button', { name: '取消', exact: true }).click()
   await expect(dialog(page)).toHaveCount(0)
   await expect(rowAction(table, 'PLAN-1', '编辑计划')).toBeEnabled()

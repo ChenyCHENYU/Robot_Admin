@@ -27,6 +27,7 @@ import { videoStylesPlugin } from './src/config/vite/viteVideoStylesPlugin.ts'
 import { createProjectInfoPlugin } from './src/config/vite/viteProjectInfoPlugin.ts'
 import { createBuildInfoPlugin } from './src/config/vite/viteBuildInfoPlugin.ts'
 import { createProjectMetricsPlugin } from './src/config/vite/viteProjectMetricsPlugin.ts'
+import { createDemoOfficePlugin } from './src/config/vite/viteDemoOfficePlugin.ts'
 import {
   createDependencyUpdatePlugin,
   dependencySignature,
@@ -104,6 +105,7 @@ export default defineConfig(
         createBuildInfoPlugin(validatedEnv),
         createProjectInfoPlugin(),
         createPdfAssetsPlugin(),
+        createDemoOfficePlugin(),
         createSplineRuntimePlugin(),
         videoStylesPlugin,
         createProjectMetricsPlugin(),

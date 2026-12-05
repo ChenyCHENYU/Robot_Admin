@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 00:29:08
+ * @LastEditTime: 2026-12-03 18:58:22
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\tracking\index.vue
  * @Description: 生产进程查询、炉次摘要、成分表和工序时间轴
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -18,13 +18,21 @@
         :model-value="view.initialQuery"
         aria-label="作业进程查询"
         :form-item-list="TRACKING_SEARCH"
-        :config="REPLICA_SEARCH"
+        :config="{
+          layout: 'grid',
+          columns: 4,
+          fieldMinWidth: 215,
+          labelPlacement: 'left',
+          labelWidth: 96,
+          requireValue: false,
+          searchOnReset: true,
+        }"
         @search="view.search"
       />
       <C_ActionBar
         class="replica-toolbar tracking-actions"
         :actions="view.toolbar"
-        :config="REPLICA_TOOLBAR"
+        :config="{ size: 'small', wrap: true }"
       />
     </section>
 
@@ -51,16 +59,12 @@
         >
         <p>单击下方时间块切换炉次信息，双击异常时间块查看异常明细。</p>
       </div>
-      <dl class="replica-fields tracking-values">
-        <div
-          v-for="field in view.summary"
-          :key="field.label"
-          class="replica-field"
-        >
-          <dt>{{ field.label }}</dt>
-          <dd>{{ field.value === '' ? '—' : (field.value ?? '—') }}</dd>
-        </div>
-      </dl>
+      <C_Descriptions
+        :data="view.summary"
+        :fields="SUMMARY_FIELDS"
+        :columns="4"
+        density="compact"
+      />
     </section>
 
     <section
@@ -75,19 +79,15 @@
         <h2>{{ table.title }}</h2>
         <div class="replica-grid">
           <MachTable
-            v-bind="REPLICA_GRID"
+            :preset="['list', 'replica']"
             :row-data="table.rows"
             :column-defs="table.columns"
-            :theme="theme.isDark ? 'dark' : 'light'"
           />
         </div>
       </div>
     </section>
 
-    <section
-      class="replica-panel tracking-timeline"
-      aria-label="工序时间轴"
-    >
+    <div class="replica-panel tracking-timeline">
       <div class="tracking-legend">
         <span
           v-for="(label, status) in TRACK_STATUS"
@@ -98,65 +98,46 @@
             aria-hidden="true"
           />{{ label }}
         </span>
+        <time :datetime="view.timeline.dateLabel">{{
+          view.timeline.dateLabel
+        }}</time>
       </div>
-      <div
-        v-if="view.timeline.lanes.length"
-        class="timeline-scroll"
-      >
-        <div class="timeline-hours">
-          <span>工序</span>
-          <span
-            v-for="hour in 24"
-            :key="hour"
-            >{{ hour - 1 }}:00</span
-          >
-        </div>
-        <div
-          v-for="lane in view.timeline.lanes"
-          :key="lane.process"
-          class="timeline-row"
-        >
-          <strong>{{ lane.process }}</strong>
-          <div class="timeline-track">
-            <NTooltip
-              v-for="row in lane.rows"
-              :key="row.id"
-              :delay="150"
-            >
-              <template #trigger>
-                <button
-                  type="button"
-                  class="timeline-bar"
-                  :class="{ 'has-exception': view.timeline.hasException(row) }"
-                  :data-status="row.status"
-                  :style="timeBlockStyle(row)"
-                  :aria-pressed="row.id === active?.id"
-                  :aria-label="timeBlockLabel(row)"
-                  @click="view.timeline.select(row.id)"
-                  @dblclick="view.exception.show(row)"
-                  @keydown.enter.prevent="view.timeline.activate(row)"
-                  >{{ row.heat }}</button
-                >
-              </template>
-              {{ timeBlockLabel(row) }}
-              <div v-if="view.timeline.hasException(row)"
-                >双击或按 Enter 查看异常明细</div
-              >
-            </NTooltip>
-          </div>
-        </div>
-      </div>
+      <C_ResourceSchedule
+        v-if="view.timeline.bookings.length"
+        class="tracking-schedule"
+        v-model:range="view.timeline.range"
+        title="工序时间轴"
+        :resources="view.timeline.resources"
+        :bookings="view.timeline.bookings"
+        :model-value="active?.id ?? null"
+        :time-zone="TRACK_TIME_ZONE"
+        :axis-ticks="view.timeline.axisTicks"
+        :format-tick="view.timeline.formatTick"
+        :booking-tone="view.timeline.tone"
+        :booking-label="view.timeline.bookingLabel"
+        :activatable="view.timeline.activatable"
+        density="compact"
+        hide-details
+        navigation
+        @update:model-value="view.timeline.select"
+        @activate="view.timeline.activate"
+      />
       <NEmpty
         v-else
         class="tracking-empty"
         description="暂无匹配的生产进程"
       />
-    </section>
+    </div>
 
     <C_FormModal
       :editor="workEditor"
       :options="workFields"
-      :config="REPLICA_COMPACT_EDITOR"
+      :config="{
+        layout: 'grid',
+        labelWidth: 100,
+        validateOnChange: true,
+        grid: { cols: 1 },
+      }"
       :width="510"
       save-text="确定"
     />
@@ -177,44 +158,39 @@
       />
       <div class="tracking-exception-grid">
         <MachTable
-          v-bind="REPLICA_GRID"
+          :preset="['list', 'replica']"
           :row-data="view.exception.rows"
           :column-defs="EXCEPTION_COLUMNS"
-          :theme="theme.isDark ? 'dark' : 'light'"
         />
       </div>
       <template #footer>
-        <NSpace justify="end">
-          <NButton
-            size="small"
-            :render-icon="actionIcons.close"
-            @click="view.exception.panel.open = false"
-            >关闭</NButton
-          >
-        </NSpace>
+        <C_ActionBar
+          :actions="[
+            {
+              key: 'close',
+              onClick: () => (view.exception.panel.open = false),
+            },
+          ]"
+          :config="{ size: 'small', align: 'right' }"
+        />
       </template>
     </NModal>
   </main>
 </template>
 
 <script setup lang="ts">
+  import '@agile-team/mach-table-vue/styles.css'
+  import '@/assets/data/production-sales-icons'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { s_themeStore } from '@/stores/theme'
-  import { actionIcons } from '../../shared/actionIcons'
-  import {
-    REPLICA_COMPACT_EDITOR,
-    REPLICA_GRID,
-    REPLICA_SEARCH,
-    REPLICA_TOOLBAR,
-  } from '../presentation'
   import {
     EXCEPTION_COLUMNS,
     LIMIT_COLUMNS,
     TRACKING_SEARCH,
     SAMPLE_COLUMNS,
+    SUMMARY_FIELDS,
     TRACK_STATUS,
-    timeBlockLabel,
-    timeBlockStyle,
+    TRACK_TIME_ZONE,
     useTrackingDemo,
   } from './data'
 

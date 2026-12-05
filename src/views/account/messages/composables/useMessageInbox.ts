@@ -16,7 +16,12 @@ import type {
   NotificationStatus,
 } from '@/api/notifications.contract'
 import { s_notificationStore } from '@/stores/notification'
-import { CATEGORY_OPTIONS, getOptionLabel } from '../data'
+import {
+  CATEGORY_OPTIONS,
+  createInboxSearchFilters,
+  getOptionLabel,
+  type InboxSearchFilters,
+} from '../data'
 import { useMessageColumns } from './useMessageColumns'
 import { getNotificationTopicLabel } from '@/utils/d_notificationPresentation'
 import { isAbortError } from '@/utils/abort'
@@ -28,16 +33,7 @@ export function useMessageInbox(open: (id: string) => void) {
   const dialog = useDialog()
   const tableRef = ref<TableInstance<NotificationRecord> | null>(null)
   const selectedIds = ref<string[]>([])
-  const filters = reactive({
-    keyword: '',
-    category: null as string | null,
-    source: '',
-    priority: null as string | null,
-    dateRange: null as [number, number] | null,
-    workflowStatus: null as NotificationQuery['workflowStatus'] | null,
-    taskStatus: null as NotificationQuery['taskStatus'] | null,
-    relationship: null as NotificationQuery['relationship'] | null,
-  })
+  const filters = ref(createInboxSearchFilters())
   const commandLoading = ref(false)
   let queryRequest = 0
   const invalidateQuery = () => {
@@ -89,43 +85,26 @@ export function useMessageInbox(open: (id: string) => void) {
   }
 
   /** 使用完整筛选条件查询第一页，日期按当地自然日包含结束日。 */
-  const search = async (): Promise<void> => {
+  const search = (submitted: InboxSearchFilters): Promise<boolean> => {
     clearSelection()
-    const [start, end] = filters.dateRange ?? []
+    const [start, end] = submitted.dateRange ?? []
     const endDate = end === undefined ? undefined : new Date(end)
     endDate?.setHours(23, 59, 59, 999)
-    await queryList(() =>
+    return queryList(() =>
       store.search({
-        keyword: filters.keyword.trim(),
-        category: (filters.category || undefined) as
-          NotificationRecord['category'] | undefined,
-        priority: (filters.priority || undefined) as
-          NotificationRecord['priority'] | undefined,
-        source: filters.source.trim() || undefined,
-        workflowStatus: filters.workflowStatus || undefined,
-        taskStatus: filters.taskStatus || undefined,
-        relationship: filters.relationship || undefined,
+        keyword: submitted.keyword.trim(),
+        category: submitted.category ?? undefined,
+        priority: submitted.priority ?? undefined,
+        source: submitted.source.trim() || undefined,
+        workflowStatus: submitted.workflowStatus ?? undefined,
+        taskStatus: submitted.taskStatus ?? undefined,
+        relationship: submitted.relationship ?? undefined,
         dateFrom:
           start === undefined ? undefined : new Date(start).toISOString(),
         dateTo: endDate?.toISOString(),
         page: 1,
       })
     )
-  }
-
-  /** 重置筛选保留当前收件箱页签。 */
-  const resetFilters = async (): Promise<void> => {
-    Object.assign(filters, {
-      keyword: '',
-      category: null,
-      source: '',
-      priority: null,
-      dateRange: null,
-      workflowStatus: null,
-      taskStatus: null,
-      relationship: null,
-    })
-    await search()
   }
 
   /** 状态切换始终重新查询第一页。 */
@@ -154,7 +133,7 @@ export function useMessageInbox(open: (id: string) => void) {
       ...patch,
     }
     if (!(await queryList(() => store.search(next)))) return false
-    Object.assign(filters, {
+    filters.value = {
       keyword: next.keyword,
       category: next.category ?? null,
       source: next.source ?? '',
@@ -163,7 +142,7 @@ export function useMessageInbox(open: (id: string) => void) {
       workflowStatus: next.workflowStatus ?? null,
       taskStatus: next.taskStatus ?? null,
       relationship: next.relationship ?? null,
-    })
+    }
     return true
   }
 
@@ -288,7 +267,6 @@ export function useMessageInbox(open: (id: string) => void) {
       columns,
       pagination,
       search,
-      resetFilters,
       changePage,
       actions,
       selectedIds,

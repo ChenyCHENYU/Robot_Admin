@@ -153,30 +153,7 @@
   font-size: 10px;
   white-space: nowrap;
 }
-.recent-pagination {
-  border-top: 1px solid var(--app-border-light);
-  padding-top: 16px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: 12px;
-  font-size: 11px;
-  color: var(--app-text-tertiary);
-  > div {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-  }
-  button {
-    min-height: 30px;
-    padding: 4px 9px;
-    font-size: 11px;
-  }
-}
 @container (max-width: 500px) {
-  .recent-pagination {
-    flex-wrap: wrap;
-  }
   .collection-source {
     gap: 8px;
   }
@@ -202,8 +179,5 @@
   }
   .collection-summary {
     grid-template-columns: 1fr;
-  }
-  .recent-pagination > div {
-    flex-wrap: wrap;
   }
 }

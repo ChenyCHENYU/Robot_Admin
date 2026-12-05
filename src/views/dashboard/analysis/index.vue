@@ -29,14 +29,18 @@
         ><i />{{
           failed
             ? '工程报告暂不可用，可重试获取'
-            : report?.build
-              ? '本次构建产物 · 当前浏览器实测'
-              : '源码清单 · 当前浏览器实测'
+            : report?.buildSnapshotAt
+              ? '最近本地构建 · 当前浏览器实测'
+              : report?.build
+                ? '本次构建产物 · 当前浏览器实测'
+                : '源码清单 · 当前浏览器实测'
         }}</span
       ><span>{{
-        report?.build
-          ? '体积为原始产物，gzip 为压缩估算'
-          : '开发模式不展示未经构建的体积与编译耗时'
+        report?.buildSnapshotAt
+          ? `构建于 ${new Date(report.buildSnapshotAt).toLocaleString()}`
+          : report?.build
+            ? '体积为原始产物，gzip 为压缩估算'
+            : '构建体积与编译耗时等待产物报告'
       }}</span></div
     >
     <div class="obs-metrics">
@@ -57,6 +61,7 @@
             ><h2>构建产物地图</h2
             ><p>矩形面积表达 JS 产物体积，包含异步模块。</p></div
           ><select
+            v-if="report?.build"
             v-model="compressed"
             class="obs-select"
             aria-label="体积口径"
@@ -65,25 +70,34 @@
           ></div
         >
         <c_chart
+          v-if="report?.build"
           :option="bundleOption"
-          :empty="!report?.build"
           label="真实 JS 构建产物体积矩形树图"
         />
-        <div class="bundle-budget"
+        <p
+          v-else
+          class="obs-note"
+          >{{
+            loading
+              ? '正在读取构建报告…'
+              : '暂无当前版本的构建报告。运行 bun run build 生成后可更新观测。'
+          }}</p
+        >
+        <div
+          v-if="report?.build"
+          class="bundle-budget"
           ><div
             ><span>首屏静态资源预算</span
             ><strong
-              >{{ formatBytes(report?.build?.initialBytes) }}
+              >{{ formatBytes(report.build.initialBytes) }}
               <small
-                >/ {{ formatBytes(report?.build?.budgetBytes) }}</small
+                >/ {{ formatBytes(report.build.budgetBytes) }}</small
               ></strong
             ></div
           ><span class="obs-chip">{{
-            report?.build
-              ? report.build.initialBytes <= report.build.budgetBytes
-                ? '预算内'
-                : '超出预算'
-              : '尚未构建'
+            report.build.initialBytes <= report.build.budgetBytes
+              ? '预算内'
+              : '超出预算'
           }}</span
           ><div class="budget-track"
             ><i :style="{ width: `${budgetPercent}%` }" /></div
@@ -205,7 +219,7 @@
           class="obs-table"
           :columns="resourceColumns"
           :data="browser.resources"
-          row-key="name"
+          row-key="id"
           :config="{
             toolbar: { show: false },
             pagination: false,
@@ -230,14 +244,14 @@
     {
       title: '资源',
       key: 'name',
-      width: 260,
+      minWidth: 160,
       ellipsis: { tooltip: true },
       render: row => h('code', row.name),
     },
     {
       title: '相对耗时',
       key: 'relativeDuration',
-      width: 180,
+      minWidth: 124,
       render: row =>
         h('div', { class: 'resource-track' }, [
           h('i', {
@@ -250,13 +264,13 @@
     {
       title: '加载耗时',
       key: 'duration',
-      width: 120,
+      minWidth: 96,
       render: row => formatDuration(row.duration),
     },
     {
       title: '解码体积',
       key: 'size',
-      width: 140,
+      minWidth: 120,
       render: row => (row.size ? formatBytes(row.size) : '缓存或不可读'),
     },
   ]
@@ -309,7 +323,9 @@
       icon: 'i-mdi:package-variant-closed',
     },
     {
-      label: '本次编译耗时',
+      label: report.value?.buildSnapshotAt
+        ? '最近本地编译耗时'
+        : '本次编译耗时',
       value: formatDuration(report.value?.build?.durationMs),
       note: '构建开始到写入产物报告前',
       icon: 'i-mdi:timer-outline',

@@ -23,3 +23,27 @@
   border-top-left-radius: 0 !important;
   border-bottom-left-radius: 0 !important;
 }
+
+// 产销只读详情在 Teleport 后仍使用相同的卡片内边距与独立滚动区。
+.n-card.ps-detail-modal {
+  width: min(var(--ps-detail-width, 720px), calc(100vw - 32px));
+  max-height: calc(100dvh - 48px);
+
+  > .n-card-header,
+  > .n-card-content {
+    padding: 10px 14px;
+  }
+
+  > .n-card-content {
+    min-height: 0;
+    overflow: auto;
+  }
+
+  > .n-card__footer {
+    padding: 8px 14px;
+  }
+
+  .mach-root {
+    --mach-primary: var(--app-primary);
+  }
+}

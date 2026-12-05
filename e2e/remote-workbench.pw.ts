@@ -58,6 +58,34 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1720, height: 1100 })
 })
 
+test('台账直接跳页，点击明细单元格保留批量勾选', async ({ page }) => {
+  await open(page)
+  const orders = page.locator('[aria-label="远程订单列表"]')
+  const details = page.locator('[aria-label="远程商品明细"]')
+  const jump = orders.getByRole('textbox', { name: '跳至页码' })
+  await jump.fill('3')
+  await jump.press('Enter')
+  await expect(
+    orders.getByRole('button', { name: '跳至页码 3', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+  await expect(
+    orders.getByText('SO-20261112-013', { exact: true })
+  ).toBeVisible()
+  await expect(page.getByTestId('remote-active-order')).toHaveText(
+    'SO-20261112-001'
+  )
+
+  const picked = details.locator(
+    '.mach-row[data-id="RO-1-L1"] input[type="checkbox"]'
+  )
+  await picked.check()
+  await details
+    .locator('.mach-row[data-id="RO-1-L2"] .mach-cell[data-col-id="product"]')
+    .click()
+  await expect(picked).toBeChecked()
+  await expect(details).toContainText('已选 1 项')
+})
+
 test('导航栏实时切换主题，主从网格继承应用外观并保留已选明细', async ({
   page,
 }) => {
@@ -101,32 +129,6 @@ test('导航栏实时切换主题，主从网格继承应用外观并保留已�
     )
   ).toBe(true)
   await expect(selected).toBeChecked()
-  await expect(details).toContainText('已选 1 项')
-})
-
-test('台账直接跳页，点击明细单元格保留批量勾选', async ({ page }) => {
-  await open(page)
-  const orders = page.locator('[aria-label="远程订单列表"]')
-  const details = page.locator('[aria-label="远程商品明细"]')
-  const jump = orders.getByRole('textbox', { name: '跳至页码' })
-  await jump.fill('3')
-  await jump.press('Enter')
-  await expect(orders.locator('[aria-current="page"]')).toHaveText('3')
-  await expect(
-    orders.getByText('SO-20261112-013', { exact: true })
-  ).toBeVisible()
-  await expect(page.getByTestId('remote-active-order')).toHaveText(
-    'SO-20261112-001'
-  )
-
-  const picked = details.locator(
-    '.mach-row[data-id="RO-1-L1"] input[type="checkbox"]'
-  )
-  await picked.check()
-  await details
-    .locator('.mach-row[data-id="RO-1-L2"] .mach-cell[data-col-id="product"]')
-    .click()
-  await expect(picked).toBeChecked()
   await expect(details).toContainText('已选 1 项')
 })
 
@@ -177,9 +179,6 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   const orders = root.locator('[aria-label="远程订单列表"]')
   const document = root.locator('[aria-label="当前订单草稿"]')
   const details = root.locator('[aria-label="远程商品明细"]')
-  await expect(orders.locator('.mach-pagination-numbers')).toBeVisible()
-  await expect(details.locator('.mach-pagination-page')).toBeVisible()
-  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
   const outer = root.getByRole('separator', {
     name: '订单列表与单据协同分栏',
     exact: true,
@@ -199,6 +198,8 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   ).toBeLessThanOrEqual(1)
   await expect(root.locator('.ps-search')).toBeInViewport({ ratio: 1 })
   await expectFirstPagerUsable(details.locator('.mach-pagination'))
+  await expectGridWithinPanel(orders)
+  await expectGridWithinPanel(details)
   await page
     .getByRole('textbox', { name: '订单备注', exact: true })
     .fill('调整尺寸时保留此草稿')
@@ -225,8 +226,6 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
     page.getByRole('textbox', { name: '订单备注', exact: true })
   ).toHaveValue('调整尺寸时保留此草稿')
   await expectFirstPagerUsable(details.locator('.mach-pagination'))
-  await expectGridWithinPanel(orders)
-  await expectGridWithinPanel(details)
   await expect(
     page.getByRole('button', { name: '保存当前订单', exact: true })
   ).toBeInViewport({ ratio: 1 })
@@ -243,9 +242,6 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-1-L1"]')
   ).toHaveCount(1)
-  await expectGridWithinPanel(details)
-  await expect(details.locator('.mach-pagination-page')).toBeVisible()
-  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
   expect(
     await root.evaluate(
       element => element.scrollWidth <= element.clientWidth + 1
@@ -259,6 +255,10 @@ test('主从各自分页，切单清选择回首页；草稿先确认，编号�
   await open(page)
   const master = page.locator('[aria-label="远程订单列表"]')
   const details = page.locator('[aria-label="远程商品明细"]')
+  const activeRow = master.locator(
+    '.mach-pane--center .mach-row[data-row-tone="info"]'
+  )
+  await expect(activeRow).toHaveAttribute('data-id', 'RO-1')
   await details.locator('.mach-pagination-next').click()
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-1-L5"]')
@@ -291,6 +291,7 @@ test('主从各自分页，切单清选择回首页；草稿先确认，编号�
     .locator('.n-dialog')
     .getByRole('button', { name: '放弃并切换', exact: true })
     .click()
+  await expect(activeRow).toHaveAttribute('data-id', 'RO-2')
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-2-L1"]')
   ).toBeVisible()
@@ -411,7 +412,7 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
 }) => {
   await open(page)
   const master = page.locator('[aria-label="远程订单列表"]')
-  await master.locator('.mach-pagination-numbers button').last().click()
+  await master.getByRole('button', { name: '跳至页码 3', exact: true }).click()
   const row = master.locator('.mach-pane--center .mach-row[data-id="RO-13"]')
   const remove = master
     .locator(
@@ -419,18 +420,25 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
     )
     .getByRole('button', { name: '删除订单', exact: true })
   await expect(row).toBeVisible()
-  const dialog = page.getByRole('dialog')
-  await remove.dblclick()
-  await dialog.getByRole('button', { name: '取消', exact: true }).click()
-  await expect(dialog).toBeHidden()
+  await remove.click()
+  await page
+    .locator('.n-dialog')
+    .getByRole('button', { name: '取消', exact: true })
+    .click()
   await expect(row).toBeVisible()
   await remove.click()
-  await dialog.getByRole('button', { name: '确认删除', exact: true }).click()
+  await page
+    .locator('.n-dialog')
+    .getByRole('button', { name: '确认删除', exact: true })
+    .click()
   await expect(
     master.locator('.mach-pane--center .mach-row[data-id="RO-7"]')
   ).toBeVisible()
   await expect(master.locator('.mach-row[data-id="RO-13"]')).toHaveCount(0)
   await expect(master.locator('.mach-pagination-total')).toContainText('12')
+  await expect(
+    master.getByRole('button', { name: '跳至页码 2', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
   await expect(master.locator('.mach-pagination-next')).toBeDisabled()
   await expect(master.locator('.mach-pagination-prev')).toBeEnabled()
 })

@@ -132,7 +132,7 @@ export function preflight(args: string[]) {
       remoteSource === local
         ? '个人分支已与 origin 同步'
         : '个人分支有待推送的提交',
-      `只读预检完成 · ${source} → dev → main · 流程见 docs/development.md`,
+      `只读预检完成 · ${source} → dev → main · 流程见 docs/commands.md`,
     ].join('\n')
   )
   return { root, source, local }

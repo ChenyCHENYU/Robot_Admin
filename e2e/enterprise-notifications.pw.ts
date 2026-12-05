@@ -31,6 +31,30 @@ const openDemo = async (page: Page) => {
   await expect(page.locator('.app-loading')).toHaveCount(0)
 }
 
+test('关闭深链接消息后刷新保持抽屉关闭，并保留收件筛选', async ({ page }) => {
+  await installDemoSession(page)
+  await page.goto(
+    '/#/account/messages?status=todo&topic=general&message=demo-message-2'
+  )
+  const drawer = page.locator('.message-detail-drawer')
+  await expect(drawer).toContainText('采购申请待你审批')
+  await drawer.getByRole('button', { name: 'close', exact: true }).click()
+  await expect(drawer).toBeHidden()
+  await expect(page).toHaveURL(
+    /#\/account\/messages\?status=todo&topic=general$/
+  )
+
+  await page.reload()
+  const item = page.getByRole('button', {
+    name: '采购申请待你审批',
+    exact: true,
+  })
+  await expect(item).toBeVisible()
+  await expect(drawer).toBeHidden()
+  await item.click()
+  await expect(drawer).toContainText('采购申请待你审批')
+})
+
 test('演示无需后端；已读持久化、预览与全局统计同步，新到消息保持未读', async ({
   page,
 }) => {
@@ -59,6 +83,41 @@ test('演示无需后端；已读持久化、预览与全局统计同步，新�
     .click()
   await expect(page).toHaveURL(/#\/account\/messages\?status=all$/)
   expect(backend).toEqual([])
+})
+
+test('共享搜索支持 Enter、展开与重置，并保留当前收件分类', async ({ page }) => {
+  await openDemo(page)
+  const filters = page.locator('.message-search')
+  const keyword = filters.getByRole('textbox', {
+    name: '消息关键词',
+    exact: true,
+  })
+  const source = filters.getByRole('textbox', { name: '消息来源', exact: true })
+  const result = page.getByRole('button', {
+    name: '采购申请待你审批',
+    exact: true,
+  })
+
+  const todoTab = page.locator(
+    '.inbox-status-tabs .n-tabs-tab[data-name="todo"]'
+  )
+  await todoTab.click()
+  await expect(page).toHaveURL(/[?&]status=todo(?:&|$)/)
+  await expect(filters).toHaveCount(1)
+  await expect(result).toBeVisible()
+  await expect(source).toBeHidden()
+  await filters.getByRole('button', { name: '展开搜索条件' }).click()
+  await expect(source).toBeVisible()
+  await source.fill('不存在的测试来源')
+  await filters.getByRole('button', { name: '收起搜索条件' }).click()
+  await keyword.fill('采购申请')
+  await keyword.press('Enter')
+  await expect(result).toHaveCount(0)
+
+  await filters.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(result).toBeVisible()
+  await expect(keyword).toHaveValue('')
+  await expect(todoTab).toHaveClass(/n-tabs-tab--active/)
 })
 
 test('阅读待办不会办结；明确办理、星标、归档均可恢复检查', async ({ page }) => {
@@ -162,7 +221,10 @@ test('草稿明确发送、查看模拟投递、撤回与审计形成闭环', as
   await page
     .getByRole('textbox', { name: '消息关键词', exact: true })
     .fill('浏览器验收公告')
-  await page.getByRole('button', { name: '查询', exact: true }).click()
+  await page
+    .locator('.message-search')
+    .getByRole('button', { name: '搜索', exact: true })
+    .click()
   await expect(
     page.getByRole('button', { name: '浏览器验收公告', exact: true })
   ).toHaveCount(0)
@@ -233,7 +295,9 @@ test('消息工作台亮暗主题和窄窗口保持可用，表格在容器内�
   })
   await page.setViewportSize({ width: 720, height: 900 })
   await expect(
-    page.getByRole('button', { name: '查询', exact: true })
+    page
+      .locator('.message-search')
+      .getByRole('button', { name: '搜索', exact: true })
   ).toBeVisible()
   expect(
     await page.evaluate(

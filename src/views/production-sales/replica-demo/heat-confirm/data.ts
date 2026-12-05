@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:16:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 10:37:00
+ * @LastEditTime: 2026-12-05 04:32:28
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\heat-confirm\data.ts
  * @Description: 炉次确认、物件表检和本地回退规则
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -11,6 +11,7 @@ import type {
   ActionItem,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 import {
   defineVueColumns,
   selectionColumn,
@@ -18,8 +19,8 @@ import {
   useMachTable,
   type VueColDef,
 } from '@agile-team/mach-table-vue'
-import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
-import { FACTORIES } from '../presentation'
+import { STEEL_DEMO_FACTORY_OPTIONS } from '@/config/enums'
+import { useDetailRecord } from '../useDetailRecord'
 
 type Inspection = '未申请' | '待处理' | '已提交'
 
@@ -47,6 +48,9 @@ interface Heat {
 }
 
 type HeatItem = Heat & { piece: string }
+
+const heatTargetName = (row: Heat | HeatItem) =>
+  'piece' in row ? row.piece : row.heat
 
 const startingInspection: Inspection[] = ['已提交', '待处理']
 
@@ -168,7 +172,7 @@ export const HEAT_SEARCH: SearchFormItem<ReturnType<typeof defaults>>[] = [
     type: 'select',
     label: '厂别',
     defaultValue: 'YTS0',
-    list: FACTORIES,
+    list: STEEL_DEMO_FACTORY_OPTIONS,
     attrs: { clearable: false },
   },
   { prop: 'status', type: 'select', label: '确认状态', list: CONFIRM_OPTIONS },
@@ -197,18 +201,14 @@ function matchesHeat(row: Heat, query: ReturnType<typeof defaults>) {
 
 /** 确认按炉次更新，物件操作只更新各自的表检申请。 */
 export function useHeatConfirmation() {
-  const dialog = useDialog()
-  const message = useMessage()
+  const { warning, success } = useComponentFeedback()
   const heats = ref(seedHeats())
   const initialQuery = defaults()
   const filter = ref(initialQuery)
   const rows = computed(() =>
     heats.value.filter(row => matchesHeat(row, filter.value))
   )
-  const activeId = ref('')
-  const active = computed(
-    () => rows.value.find(row => row.id === activeId.value) ?? rows.value[0]
-  )
+  const { active, showDetail } = useDetailRecord(rows)
   const { ref: masterTable, api: masterApi } = useMachTable<Heat>()
   const { ref: detailTable, api: detailApi } = useMachTable<HeatItem>()
   watch(
@@ -217,8 +217,10 @@ export function useHeatConfirmation() {
     { flush: 'post' }
   )
   const inspections = reactive(new Map<string, Inspection>())
-  const items = computed(() => {
-    const heat = active.value
+  const items = computed(() => itemsForHeat(active.value))
+
+  /** 从最新炉次和覆盖值读取物件，切换明细时不影响已捕获的物件 ID。 */
+  function itemsForHeat(heat: Heat | undefined): HeatItem[] {
     if (!heat?.available) return []
     return Array.from({ length: heat.count }, (_, index) => {
       const piece = `${heat.heat}-${(index + 1).toString().padStart(2, '0')}`
@@ -231,83 +233,93 @@ export function useHeatConfirmation() {
         inspection: inspections.get(piece) ?? heat.inspection,
       }
     })
-  })
+  }
 
   /** 连续日期无效时保留当前结果。 */
   function search(params: typeof initialQuery) {
     if (params.from && params.to && params.from > params.to) {
-      message.warning('计划日期止不能早于计划日期起')
+      warning('计划日期止不能早于计划日期起')
       return
     }
     filter.value = params
-    activeId.value = ''
-  }
-
-  /** 两张表共用确认和完成提示，业务状态在各自操作中更新。 */
-  function confirmAction(
-    label: string,
-    count: number,
-    unit: '炉次' | '物件',
-    apply: () => void
-  ) {
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      title: label,
-      content: `确定对所选 ${count} 个${unit}执行「${label}」吗？`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: () => {
-        apply()
-        message.success(`已${label} ${count} 个${unit}`)
-      },
-    })
+    showDetail()
   }
 
   /** 确认状态按炉次更新，同时清理旧的物件表检覆盖值。 */
-  function updateHeats(label: string, rows: Heat[], changes: Partial<Heat>) {
+  function updateHeats(rows: Heat[], changes: Partial<Heat>) {
     const ids = new Set(rows.map(row => row.id))
-    confirmAction(label, ids.size, '炉次', () => {
-      heats.value = heats.value.map(row =>
-        ids.has(row.id) ? { ...row, ...changes } : row
-      )
-      for (const piece of inspections.keys()) {
-        if (rows.some(row => piece.startsWith(row.heat + '-')))
-          inspections.delete(piece)
-      }
-    })
+    heats.value = heats.value.map(row =>
+      ids.has(row.id) ? { ...row, ...changes } : row
+    )
+    for (const piece of inspections.keys()) {
+      if (rows.some(row => piece.startsWith(row.heat + '-')))
+        inspections.delete(piece)
+    }
   }
 
   /** 物件发起或回退表检，炉次的确认状态继续保留。 */
-  function updateItems(label: string, rows: HeatItem[], status: Inspection) {
-    confirmAction(label, rows.length, '物件', () => {
-      rows.forEach(row => inspections.set(row.id, status))
-    })
+  function updateItems(rows: Heat[], status: Inspection) {
+    rows.forEach(row => inspections.set(row.id, status))
   }
 
-  const picked = () => masterApi.value?.selection.getRows() ?? []
-  const pickedItems = () => detailApi.value?.selection.getRows() ?? []
+  const confirmation = shallowRef<{
+    title: string
+    content: string
+    apply: () => void
+  }>()
+  const closeConfirmation = () => {
+    confirmation.value = undefined
+  }
+  onDeactivated(closeConfirmation)
+  onScopeDispose(closeConfirmation)
 
-  /** 勾选条件在点击时校验，炉次和物件各自使用当前表格的选择。 */
-  function runAction<TRow extends Heat>(
-    selection: () => TRow[],
-    isAllowed: (row: TRow) => boolean,
+  /** 打开时检查勾选，确认时只按捕获的 ID 复核并提交整批记录。 */
+  function confirmRows(
+    unit: '炉次' | '物件',
+    label: string,
+    isAllowed: (row: Heat) => boolean,
     hint: string,
-    run: (rows: TRow[]) => void
+    apply: (rows: Heat[]) => void
   ) {
-    return () => {
-      const rows = selection()
-      if (!rows.length) {
-        message.warning('请先勾选要操作的炉次或物件')
-        return
-      }
-      const blocked = rows.filter(row => !isAllowed(row))
-      if (blocked.length) {
-        message.warning(
-          `${hint}。请核对 ${blocked.map(row => ('piece' in row ? row.piece : row.heat)).join('、')}`
-        )
-        return
-      }
-      run(rows)
+    if (confirmation.value) return
+    const byItem = unit === '物件'
+    const api = byItem ? detailApi.value : masterApi.value
+    const selected = api?.selection.getRows() ?? []
+    if (!selected.length) {
+      warning(`请先勾选要操作的${unit}`)
+      return
+    }
+    const blocked = selected.filter(row => !isAllowed(row))
+    if (blocked.length) {
+      warning(`${hint}。请核对 ${blocked.map(heatTargetName).join('、')}`)
+      return
+    }
+
+    const targets = new Map(selected.map(row => [row.id, heatTargetName(row)]))
+    confirmation.value = {
+      title: label,
+      content: `确定对所选 ${targets.size} 个${unit}执行「${label}」吗？`,
+      /** 从最新记录复核整批目标，失效时保留所有记录。 */
+      apply() {
+        closeConfirmation()
+        const current = byItem ? heats.value.flatMap(itemsForHeat) : heats.value
+        const latest = new Map(current.map(row => [row.id, row]))
+        const eligible: Heat[] = []
+        const changed: string[] = []
+        for (const [id, name] of targets) {
+          const row = latest.get(id)
+          if (row && isAllowed(row)) eligible.push(row)
+          else changed.push(name)
+        }
+        if (changed.length) {
+          warning(
+            `以下${unit}已变更，未执行「${label}」：${changed.join('、')}。请重新勾选`
+          )
+          return
+        }
+        apply(eligible)
+        success(`已${label} ${eligible.length} 个${unit}`)
+      },
     }
   }
 
@@ -318,51 +330,60 @@ export function useHeatConfirmation() {
       key: 'confirm',
       label: '确认',
       type: 'primary',
-      buttonProps: { renderIcon: actionIcons.check },
-      onClick: runAction(
-        picked,
-        row => row.available && !row.confirmed,
-        '请勾选存在钢坯实绩且尚未确认的炉次',
-        rows =>
-          updateHeats('确认', rows, {
-            confirmed: true,
-            inspection: '待处理',
-            cancelled: false,
-            operator: '演示操作员',
-            confirmedAt: '2026-12-02 16:16',
-          })
-      ),
+      icon: 'mdi:check',
+      // 此按钮只打开确认框，取消后可立即重开。
+      cooldownMs: 0,
+      onClick: () =>
+        confirmRows(
+          '炉次',
+          '确认',
+          row => row.available && !row.confirmed,
+          '请勾选存在钢坯实绩且尚未确认的炉次',
+          rows =>
+            updateHeats(rows, {
+              confirmed: true,
+              inspection: '待处理',
+              cancelled: false,
+              operator: '演示操作员',
+              confirmedAt: '2026-12-02 16:16',
+            })
+        ),
     },
     {
       key: 'rollback',
       label: '回退',
       type: 'warning',
-      buttonProps: { renderIcon: actionIcons.restore, secondary: true },
-      onClick: runAction(
-        picked,
-        row => row.confirmed,
-        '请勾选已确认的炉次',
-        rows =>
-          updateHeats('回退', rows, {
-            confirmed: false,
-            inspection: '未申请',
-            cancelled: true,
-            operator: '',
-            confirmedAt: '',
-          })
-      ),
+      icon: 'mdi:restore',
+      buttonProps: { secondary: true },
+      onClick: () =>
+        confirmRows(
+          '炉次',
+          '回退',
+          row => row.confirmed,
+          '请勾选已确认的炉次',
+          rows =>
+            updateHeats(rows, {
+              confirmed: false,
+              inspection: '未申请',
+              cancelled: true,
+              operator: '',
+              confirmedAt: '',
+            })
+        ),
     },
     {
       key: 'retry-inspection',
       label: '重发表检',
       type: 'default',
-      buttonProps: { renderIcon: actionIcons.sendOutline },
-      onClick: runAction(
-        picked,
-        canRetry,
-        '请勾选已确认且表检待处理的炉次',
-        rows => updateHeats('重发表检', rows, { inspection: '已提交' })
-      ),
+      icon: 'mdi:send-outline',
+      onClick: () =>
+        confirmRows(
+          '炉次',
+          '重发表检',
+          canRetry,
+          '请勾选已确认且表检待处理的炉次',
+          rows => updateHeats(rows, { inspection: '已提交' })
+        ),
     },
   ]
 
@@ -371,37 +392,42 @@ export function useHeatConfirmation() {
       key: 'item-rollback',
       label: '回退',
       type: 'warning',
-      buttonProps: { renderIcon: actionIcons.restore, secondary: true },
-      onClick: runAction(
-        pickedItems,
-        row => row.confirmed && row.inspection === '已提交',
-        '请勾选已提交表检的物件',
-        rows => updateItems('回退', rows, '待处理')
-      ),
+      icon: 'mdi:restore',
+      buttonProps: { secondary: true },
+      onClick: () =>
+        confirmRows(
+          '物件',
+          '回退',
+          row => row.confirmed && row.inspection === '已提交',
+          '请勾选已提交表检的物件',
+          rows => updateItems(rows, '待处理')
+        ),
     },
     {
       key: 'item-retry-inspection',
       label: '重发表检',
       type: 'default',
-      buttonProps: { renderIcon: actionIcons.sendOutline },
-      onClick: runAction(
-        pickedItems,
-        canRetry,
-        '请勾选表检待处理的物件',
-        rows => updateItems('重发表检', rows, '已提交')
-      ),
+      icon: 'mdi:send-outline',
+      onClick: () =>
+        confirmRows(
+          '物件',
+          '重发表检',
+          canRetry,
+          '请勾选表检待处理的物件',
+          rows => updateItems(rows, '已提交')
+        ),
     },
   ]
 
   const view = reactive({
+    confirmation,
+    closeConfirmation,
     search,
     master: {
       rows,
       active,
       toolbar,
-      click: ({ rowNode }: RowClickEvent<Heat>) => {
-        activeId.value = rowNode.data?.id ?? ''
-      },
+      click: ({ rowNode }: RowClickEvent<Heat>) => showDetail(rowNode.data?.id),
     },
     detail: {
       rows: items,

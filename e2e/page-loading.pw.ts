@@ -80,7 +80,12 @@ for (const { mode, reduced } of [
     try {
       await page.goto('/#/login', { waitUntil: 'commit' })
       const status = splash.getByRole('status', { name: '加载中' })
-      await expect(status).toBeVisible()
+      await expect(status).toHaveCSS('opacity', '1')
+      await expect(status).toHaveCSS('animation-name', 'none')
+      await expect(splash.locator('.app-loading__orbit')).toHaveCSS(
+        'animation-delay',
+        '0s'
+      )
       await expect(status).toHaveText('Robot Admin')
       const background =
         mode === 'dark' ? 'rgb(13, 20, 32)' : 'rgb(243, 246, 252)'
@@ -122,8 +127,20 @@ for (const { mode, reduced } of [
     if (!reduced) {
       await expect(splash).toHaveAttribute('data-leaving', '')
       await expect(splash).toHaveCSS('pointer-events', 'none')
+      await Promise.all(
+        ['orbit', 'mascot'].map(part =>
+          expect(splash.locator(`.app-loading__${part}`)).toHaveCSS(
+            'animation-play-state',
+            'running'
+          )
+        )
+      )
       await username.click()
       await expect(username).toBeFocused()
+      await expect(splash.locator('.app-loading__title')).toHaveCSS(
+        'opacity',
+        '0'
+      )
       await splash.evaluate(el =>
         el.getAnimations().forEach(animation => animation.finish())
       )

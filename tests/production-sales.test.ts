@@ -8,7 +8,7 @@
 import { expect, test } from 'bun:test'
 import {
   createProductionPlans,
-  releaseProductionPlans,
+  changePlanIssueStatus,
   filterProductionPlans,
   canReorderProductionPlan,
   createHeatSchedule,
@@ -31,16 +31,26 @@ import {
   darkThemeOverrides,
 } from '../src/config/theme/naive-overrides'
 
-test('计划下达仅作用于选中且待下达的记录，重复命令不回退状态', () => {
+test('计划下达与撤销仅更新仍在预期状态的目标，并返回实际更新数', () => {
   const original = createProductionPlans()
   const selected = new Set(['PLAN-1', 'PLAN-2', 'PLAN-3'])
-  const result = releaseProductionPlans(original, selected)
-  expect(result[0].status).toBe('issued')
-  expect(result[1].status).toBe('issued')
-  expect(result[2].status).toBe('running')
+  const issued = changePlanIssueStatus(original, selected, 'issued')
+  expect(issued.count).toBe(1)
+  expect(issued.rows[0].status).toBe('issued')
+  expect(issued.rows[1]).toBe(original[1])
+  expect(issued.rows[2]).toBe(original[2])
   expect(original[0].status).toBe('draft')
-  expect(result[4]).toBe(original[4])
-  expect(releaseProductionPlans(result, selected)).toEqual(result)
+  expect(issued.rows[4]).toBe(original[4])
+  expect(changePlanIssueStatus(issued.rows, selected, 'issued').count).toBe(0)
+
+  const withdrawn = changePlanIssueStatus(issued.rows, selected, 'draft')
+  expect(withdrawn.count).toBe(2)
+  expect(withdrawn.rows.slice(0, 3).map(row => row.status)).toEqual([
+    'draft',
+    'draft',
+    'running',
+  ])
+  expect(withdrawn.rows[2]).toBe(original[2])
 })
 
 test('计划查询明确组合产线、钢种、状态和班次，空查询保留原顺序', () => {
@@ -50,7 +60,7 @@ test('计划查询明确组合产线、钢种、状态和班次，空查询保�
   expect(
     filterProductionPlans(
       rows,
-      { ...query, keyword: 'PP-20261029-001' },
+      { ...query, keyword: '  pp-20261029-001 华东建设  ' },
       'all'
     ).map(row => row.id)
   ).toEqual(['PLAN-1'])

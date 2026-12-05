@@ -84,9 +84,7 @@ test('账号密码确认不一致时阻止修改，关闭再打开清空敏感�
 test('角色表单校验、重复编码保护和编辑回填正常', async ({ page }) => {
   await page.goto('/#/sys-manage/role-manage')
   await page.getByRole('button', { name: '新增角色', exact: true }).click()
-  const modal = page
-    .locator('.n-dialog')
-    .filter({ has: page.locator('.n-form') })
+  const modal = page.locator('.c-form-modal')
   await modal.getByRole('button', { name: '确认添加', exact: true }).click()
   await expect(
     modal.locator('.n-form-item-feedback--error').first()

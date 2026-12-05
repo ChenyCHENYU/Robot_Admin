@@ -9,6 +9,10 @@ import { test, expect, type Locator } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { useExcel } from '@robot-admin/file-utils/excel'
 import { installMockAdminSession } from './auth-fixture'
+import {
+  createSampleWorkbook,
+  XLSX_TYPE,
+} from '../src/config/vite/demoOfficeFiles'
 
 /** 检查真实渲染结果，避免只检查模板标签而漏掉列配置或样式覆盖。 */
 const expectCenteredTable = async (table: Locator) => {
@@ -123,10 +127,15 @@ test('账户记录分页和筛选继续使用同一状态', async ({ page }) => 
   await expect(
     table.locator('tbody tr').first().locator('td[data-col-key="time"]')
   ).toHaveText(latestTime)
-  await page.getByPlaceholder('搜索操作描述、模块名称...').fill('用户登录系统')
-  await page.getByRole('button', { name: '查询', exact: true }).click()
+  const search = page.locator('.activity-log-page .search-card')
+  await search
+    .getByRole('textbox', { name: '操作日志关键词' })
+    .fill('用户登录系统')
+  await search.getByRole('button', { name: '搜索', exact: true }).click()
   await expect(table.locator('.n-pagination-item--active')).toHaveText('1')
   await expect(table.locator('tbody')).toContainText('用户登录系统')
+  await search.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(table.locator('tbody tr')).toHaveCount(10)
   await expectCenteredTable(table)
 })
 
@@ -217,14 +226,19 @@ test('Excel 导入、处理预览与历史统一居中，导出数据不包含�
     .locator('input[type="file"]')
     .first()
     .setInputFiles({
-      name: 'table-verification.xlsx',
-      mimeType:
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: await readFile(
-        new URL(
-          './fixtures/spreadsheets/table-verification.xlsx',
-          import.meta.url
-        )
+      name: '两条员工记录.xlsx',
+      mimeType: XLSX_TYPE,
+      buffer: Buffer.from(
+        await createSampleWorkbook([
+          {
+            name: '员工',
+            rows: [
+              ['姓名', '部门', '薪资'],
+              ['张三', '技术部', 8000],
+              ['李四', '设计部', 9000],
+            ],
+          },
+        ])
       ),
     })
   await expect(page.locator('.preview-table tbody')).toContainText('张三')

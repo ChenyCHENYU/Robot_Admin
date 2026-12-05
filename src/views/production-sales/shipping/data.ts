@@ -5,15 +5,27 @@
  * @Description: 发运任务、班次预约、库存及车辆校验契约
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { actionIcons } from '../shared/actionIcons'
-import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
 import type {
+  DescriptionField,
   FormConfig,
   FormOption,
   ResourceScheduleBooking,
   ResourceScheduleRange,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
+import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
+import { createSpec, SPEC_RULES } from '@robot-admin/form-validate'
+import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
+
+const { format: formatTonnes } = createNumberCodec({
+  fractionDigits: 3,
+  useGrouping: true,
+})
+
+/** 发运重量以整数公斤计算，按吨显示三位小数。 */
+export function formatShippingWeight(kg: number): string {
+  return formatTonnes(kg / 1000)
+}
 
 export interface CargoLot {
   id: string
@@ -116,15 +128,36 @@ export const SHIPMENT_STATES = {
   waiting: {
     label: '待配载',
     type: 'warning',
-    icon: actionIcons.packageVariantClosed,
+    icon: 'mdi:package-variant-closed',
   },
-  loading: { label: '装车中', type: 'info', icon: actionIcons.truckOutline },
+  loading: { label: '装车中', type: 'info', icon: 'mdi:truck-outline' },
   departed: {
     label: '已出厂',
     type: 'success',
-    icon: actionIcons.truckCheckOutline,
+    icon: 'mdi:truck-check-outline',
   },
 } as const
+export const SHIPMENT_DESCRIPTIONS = [
+  { key: 'no', label: '发运单号' },
+  {
+    key: 'status',
+    label: '状态',
+    format: row => SHIPMENT_STATES[row.status].label,
+  },
+  { key: 'customer', label: '客户' },
+  { key: 'destination', label: '目的地' },
+  { key: 'grade', label: '钢种' },
+  {
+    key: 'weightKg',
+    label: '计划量',
+    format: row => `${formatShippingWeight(row.weightKg)} t`,
+  },
+  { key: 'plate', label: '车辆', format: row => row.plate || '待安排' },
+  { key: 'window', label: '窗口' },
+  { key: 'driver', label: '驾驶员' },
+  { key: 'gate', label: '装车货位' },
+] satisfies DescriptionField<Shipment & { driver: string; gate: string }>[]
+
 export const SHIPPING_FIELDS: SearchFormItem<ShippingQuery>[] = [
   { prop: 'keyword', label: '发运单 / 客户', type: 'input' },
   {
@@ -151,20 +184,27 @@ export const VEHICLE_FIELDS: FormOption<VehicleForm>[] = [
     prop: 'plate',
     label: '车牌号',
     type: 'input',
-    rules: [{ required: true, message: '请填写车牌号' }],
+    rules: [SPEC_RULES.requiredText('请填写车牌号')],
   },
   {
     prop: 'driver',
     label: '驾驶员',
     type: 'input',
-    rules: [{ required: true, message: '请填写驾驶员' }],
+    rules: [SPEC_RULES.requiredText('请填写驾驶员')],
   },
   {
     prop: 'phone',
     label: '联系电话',
     type: 'input',
     rules: [
-      { required: true, pattern: /^1\d{10}$/, message: '请填写 11 位手机号' },
+      {
+        ...createSpec(
+          [],
+          value => /^1\d{10}$/.test(String(value)),
+          '请填写 11 位手机号'
+        ),
+        required: true,
+      },
     ],
   },
   {
@@ -172,16 +212,14 @@ export const VEHICLE_FIELDS: FormOption<VehicleForm>[] = [
     label: '额定载重 (t)',
     type: 'inputNumber',
     attrs: { min: 0, max: 60, precision: 3, showButton: false },
-    rules: [
-      { type: 'number', required: true, min: 0.001, message: '载重必须大于零' },
-    ],
+    rules: [SPEC_RULES.requiredNumber({ min: 0.001 }, '载重必须大于零')],
   },
   {
     prop: 'gate',
     label: '装车货位',
     type: 'select',
     children: ['A-01', 'A-02', 'B-01'].map(value => ({ value, label: value })),
-    rules: [{ required: true, message: '请选择装车货位' }],
+    rules: [SPEC_RULES.requiredText('请选择装车货位')],
   },
   { prop: 'note', label: '调度备注', type: 'input' },
 ]

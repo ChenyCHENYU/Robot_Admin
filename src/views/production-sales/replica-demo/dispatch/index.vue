@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 09:07:05
+ * @LastEditTime: 2026-12-04 15:57:49
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\dispatch\index.vue
  * @Description: 炼钢计划查询、主从台账和调度操作
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -17,7 +17,16 @@
       v-model="view.query"
       aria-label="炼钢计划查询"
       :form-item-list="view.searchFields"
-      :config="REPLICA_SEARCH"
+      :config="{
+        layout: 'grid',
+        columns: 4,
+        fieldMinWidth: 215,
+        labelPlacement: 'left',
+        labelWidth: 96,
+        foldThreshold: 8,
+        requireValue: false,
+        searchOnReset: true,
+      }"
       @search="view.search"
     />
 
@@ -36,7 +45,7 @@
             <C_ActionBar
               class="replica-toolbar"
               :actions="view.toolbar"
-              :config="REPLICA_TOOLBAR"
+              :config="{ size: 'small', wrap: true }"
             />
             <h2
               id="dispatch-plans"
@@ -45,20 +54,16 @@
             >
             <div class="replica-grid">
               <MachTable
-                v-bind="REPLICA_GRID"
                 :ref="table.ref"
-                column-layout="auto"
+                :preset="['list', 'replica-paged']"
                 :row-data="view.ledger.rows"
                 :column-defs="PLAN_COLUMNS"
-                :pagination="REPLICA_PAGINATION"
-                :theme="theme.isDark ? 'dark' : 'light'"
                 :row-style-rules="view.ledger.rowStyles"
-                :row-drag-policy="view.ledger.dragPolicy"
+                :row-drag-policy="PLAN_DRAG_POLICY"
                 :apply-row-drag="false"
                 row-selection="multiple"
                 :select-on-row-click="false"
-                row-drag
-                @row-clicked="view.ledger.click"
+                @row-clicked="view.ledger.select"
                 @row-drag-end="view.ledger.reorder"
               />
             </div>
@@ -89,13 +94,10 @@
             </h2>
             <div class="replica-grid">
               <MachTable
-                v-bind="REPLICA_GRID"
                 :ref="detailTable.ref"
-                column-layout="auto"
-                :row-data="view.ledger.details"
+                :preset="['list', 'replica-paged']"
+                :row-data="view.detailRows"
                 :column-defs="SLAB_COLUMNS"
-                :pagination="REPLICA_PAGINATION"
-                :theme="theme.isDark ? 'dark' : 'light'"
               />
             </div>
           </section>
@@ -106,7 +108,12 @@
     <C_FormModal
       :editor="editor"
       :options="editFields"
-      :config="REPLICA_COMPACT_EDITOR"
+      :config="{
+        layout: 'grid',
+        labelWidth: 100,
+        validateOnChange: true,
+        grid: { cols: 1 },
+      }"
       :width="450"
       save-text="确定"
     />
@@ -114,16 +121,16 @@
 </template>
 
 <script setup lang="ts">
+  import '@agile-team/mach-table-vue/styles.css'
+  import '@/assets/data/production-sales-icons'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { s_themeStore } from '@/stores/theme'
   import {
-    REPLICA_COMPACT_EDITOR,
-    REPLICA_GRID,
-    REPLICA_PAGINATION,
-    REPLICA_SEARCH,
-    REPLICA_TOOLBAR,
-  } from '../presentation'
-  import { useDispatchDemo, PLAN_COLUMNS, SLAB_COLUMNS } from './data'
+    PLAN_COLUMNS,
+    PLAN_DRAG_POLICY,
+    SLAB_COLUMNS,
+    useDispatchDemo,
+  } from './data'
 
   defineOptions({ name: 'ReplicaDispatch' })
 

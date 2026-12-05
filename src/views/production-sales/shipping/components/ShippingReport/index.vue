@@ -7,16 +7,13 @@
 -->
 <template>
   <NModal
-    v-model:show="visible"
     preset="card"
-    title="发运汇总"
     size="small"
     :bordered="false"
-    :style="{
-      width: 'min(1000px, calc(100vw - 32px))',
-      maxHeight: 'calc(100dvh - 48px)',
-    }"
-    v-bind="BUSINESS_DETAIL_DIALOG"
+    class="ps-detail-modal"
+    style="--ps-detail-width: 1000px"
+    v-model:show="visible"
+    title="发运汇总"
     @after-leave="activeKey = null"
   >
     <div
@@ -30,11 +27,11 @@
       <dl class="shipping-report__totals">
         <div>
           <dt>计划重量 (t)</dt>
-          <dd>{{ formatWeight(totals.plannedKg) }}</dd>
+          <dd>{{ formatShippingWeight(totals.plannedKg) }}</dd>
         </div>
         <div>
           <dt>已出厂重量 (t)</dt>
-          <dd>{{ formatWeight(totals.departedKg) }}</dd>
+          <dd>{{ formatShippingWeight(totals.departedKg) }}</dd>
         </div>
         <div>
           <dt>已出厂任务</dt>
@@ -65,8 +62,14 @@
           <NButton
             size="tiny"
             @click="activeKey = null"
-            :render-icon="actionIcons.arrowLeft"
-            >返回分组汇总</NButton
+          >
+            <template #icon
+              ><C_Icon
+                name="mdi:arrow-left"
+                size="1em"
+                aria-hidden="true"
+            /></template>
+            返回分组汇总</NButton
           >
           <strong>{{ activeLabel }} · {{ activeGroup.count }} 笔任务</strong>
         </div>
@@ -93,30 +96,28 @@
       </C_Table>
     </div>
     <template #footer>
-      <div class="shipping-report__footer">
-        <NButton
-          size="small"
-          @click="visible = false"
-          :render-icon="actionIcons.close"
-          >关闭汇总</NButton
-        >
-      </div>
+      <C_ActionBar
+        :actions="[
+          { key: 'close', label: '关闭汇总', onClick: () => (visible = false) },
+        ]"
+        :config="{ size: 'small', align: 'right' }"
+      />
     </template>
   </NModal>
 </template>
 <script setup lang="ts">
-  import { actionIcons } from '../../../shared/actionIcons'
+  import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
   import {
     defineTableColumns,
     defineTableConfig,
     type TableColumn,
   } from '@robot-admin/naive-ui-components/C_Table'
-  import { SHIPMENT_STATES, type Shipment } from '../../data'
   import {
-    BUSINESS_DETAIL_DIALOG,
-    statusTag,
-    weightCodec,
-  } from '../../../shared/presentation'
+    formatShippingWeight,
+    SHIPMENT_STATES,
+    type Shipment,
+  } from '../../data'
+
   import {
     REPORT_DIMENSIONS,
     summarizeShipments,
@@ -157,11 +158,13 @@
         )
         .join(' / ') || '全部任务'
   )
-  const formatWeight = (kg: number) => weightCodec.format(kg / 1000)
-  const viewIcon = actionIcons.eyeOutline
   const renderStatus = (value: Shipment['status']) => {
     const { label, type } = SHIPMENT_STATES[value]
-    return statusTag(label, type)
+    return h(
+      NTag,
+      { size: 'small', type, bordered: false, round: true },
+      () => label
+    )
   }
   const dimensionColumns = computed<TableColumn<ShipmentGroup>[]>(() =>
     dimensions.value.length > 0
@@ -193,13 +196,13 @@
       key: 'plannedKg',
       title: '计划重量 (t)',
       width: 116,
-      render: group => formatWeight(group.plannedKg),
+      render: group => formatShippingWeight(group.plannedKg),
     },
     {
       key: 'departedKg',
       title: '已出厂重量 (t)',
       width: 126,
-      render: group => formatWeight(group.departedKg),
+      render: group => formatShippingWeight(group.departedKg),
     },
     {
       key: 'detail',
@@ -212,7 +215,12 @@
             text: true,
             type: 'primary',
             size: 'small',
-            renderIcon: viewIcon,
+            renderIcon: () =>
+              h(C_Icon, {
+                name: 'mdi:eye-outline',
+                size: '1em',
+                'aria-hidden': 'true',
+              }),
             onClick: () => {
               activeKey.value = group.key
             },
@@ -237,7 +245,7 @@
       key: 'weightKg',
       title: '计划重量 (t)',
       width: 112,
-      render: row => formatWeight(row.weightKg),
+      render: row => formatShippingWeight(row.weightKg),
     },
   ])
   const display = {

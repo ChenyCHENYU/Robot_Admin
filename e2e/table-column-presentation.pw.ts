@@ -170,10 +170,22 @@ test('详情居中弹窗完整展示列头，窄屏只在表格内部滚动', as
   const detail = page.locator('.ps-detail-modal')
   await expect(detail).toBeVisible()
   await expect(detail).toContainText('生产计划详情')
-  await expect(detail.locator('.n-descriptions-table-row')).toHaveCount(3)
-  expect(
-    (await detail.locator('.n-descriptions').boundingBox())!.height
-  ).toBeLessThan(130)
+  const summary = detail.locator('.plan-detail-summary')
+  await expect(summary.locator('dt')).toHaveCount(6)
+  await expect(summary.locator('dd')).toHaveCount(6)
+  await expect(
+    summary.getByText('PP-20261029-006', { exact: true })
+  ).toBeVisible()
+  const pair = await summary
+    .getByText('计划号', { exact: true })
+    .evaluate(dt => {
+      const label = dt.getBoundingClientRect()
+      const value = dt.nextElementSibling!.getBoundingClientRect()
+      return { gap: value.left - label.right, rowOffset: value.top - label.top }
+    })
+  expect(pair.gap).toBeGreaterThan(0)
+  expect(Math.abs(pair.rowOffset)).toBeLessThan(8)
+  expect((await summary.boundingBox())!.height).toBeLessThan(130)
   await expect(page.locator('.n-drawer')).toHaveCount(0)
   const verifyViewport = async (viewport: {
     width: number

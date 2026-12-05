@@ -7,7 +7,10 @@
  */
 import { test, expect, type Page } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
-import { readFile } from 'node:fs/promises'
+import {
+  createSampleWorkbook,
+  XLSX_TYPE,
+} from '../src/config/vite/demoOfficeFiles'
 
 for (const route of ['table-expand', 'table-dynamic']) {
   test(`${route} 的演示不依赖员工接口或第三方代理`, async ({ page }) => {
@@ -398,11 +401,18 @@ test('Excel 首次读取就显示 SVG，预览挂载后结束等待且不增加�
     .locator('input[type="file"]')
     .first()
     .setInputFiles({
-      name: 'loading-check.xlsx',
-      mimeType:
-        'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-      buffer: await readFile(
-        new URL('./fixtures/spreadsheets/loading-check.xlsx', import.meta.url)
+      name: '正在读取的员工表.xlsx',
+      mimeType: XLSX_TYPE,
+      buffer: Buffer.from(
+        await createSampleWorkbook([
+          {
+            name: '员工',
+            rows: [
+              ['姓名', '部门'],
+              ['张三', '技术部'],
+            ],
+          },
+        ])
       ),
     })
   await page.clock.runFor(200)

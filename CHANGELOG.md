@@ -80,7 +80,7 @@
 - 项目完整验证通过：117 项测试、样式边界、应用与构建配置类型检查、生产和应用模式构建及体积预算。
 - 组件库完整验证通过：152 项测试、发布入口、消费类型、CSS 命名空间及体积检查。
 - 78 个菜单入口连续导航、六种布局和浮层交互，以及 Chrome 普通屏/高分屏的真实像素绘制回归通过。
-- 安全审计仍报告两项尚无上游修复版本的传递依赖告警；保留现有 CI 门禁，具体范围见 [发布审核记录](docs/production-readiness.md#2026-10-06-发布安全审核)。
+- 安全审计仍报告两项尚无上游修复版本的传递依赖告警；保留现有 CI 门禁，具体范围见 [发布审核记录](https://github.com/ChenyCHENYU/Robot_Admin/blob/eda9b6d2b2be34c7a3079279e69cd8184a5b9515/docs/production-readiness.md#2026-10-06-发布安全审核)。
 
 ## [2.6.3](https://github.com/ChenyCHENYU/Robot_Admin/compare/v2.6.2...v2.6.3) (2026-10-02)
 

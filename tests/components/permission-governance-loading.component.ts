@@ -8,6 +8,7 @@
 import { flushPromises, mount } from '@vue/test-utils'
 import { defineComponent, h } from 'vue'
 import { NDialogProvider, NMessageProvider } from 'naive-ui'
+import { createPinia } from 'pinia'
 import { expect, test, vi } from 'vitest'
 import { usePermissionManagement } from '@/views/sys-manage/permission-manage/usePermissionManagement'
 import { deferred } from './d_deferred'
@@ -56,14 +57,15 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
       return () => null
     },
   })
-  mount(
+  const wrapper = mount(
     defineComponent({
       /** 使用与页面一致的反馈上下文。 */
       setup: () => () =>
         h(NMessageProvider, null, () =>
           h(NDialogProvider, null, () => h(Page))
         ),
-    })
+    }),
+    { global: { plugins: [createPinia()] } }
   )
   await flushPromises()
   expect(api.getTempAuthorizationsPageApi).not.toHaveBeenCalled()
@@ -100,4 +102,5 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
   view.activeTab.value = 'comparison'
   await flushPromises()
   expect(getRoles).toHaveBeenCalledTimes(1)
+  wrapper.unmount()
 })

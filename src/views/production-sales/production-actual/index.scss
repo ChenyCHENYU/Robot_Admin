@@ -5,7 +5,7 @@
  * @Description: 炉次导航与密集分区实绩布局
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 .actual-page {
   --ps-accent: #269c9a;

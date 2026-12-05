@@ -17,51 +17,47 @@
     data-testid="business-workbench"
   >
     <C_Density density="compact">
-      <PageHeading
-        title="销售订单协同"
-        eyebrow="产销业务 / 销售中心"
-        description="筛选订单、核对合同差异、维护商品明细，并按币种查看收款测算。"
-      >
-        <NSpace
-          :size="8"
-          align="center"
-          ><NButton
-            size="small"
-            @click="dictionaryVisible = true"
-            :render-icon="actionIcons.bookOpenVariantOutline"
-            >字典联动体验</NButton
-          ><NTag
-            :type="page.draft.dirty ? 'warning' : 'success'"
-            size="small"
-            data-testid="draft-status"
-            >{{ page.draft.dirty ? '有未保存修改' : '已保存' }}</NTag
-          ><NButton
-            size="small"
-            :disabled="page.draft.saving || page.batch.busy"
-            @click="page.draft.restore"
-            ><template #icon
-              ><C_Icon
-                aria-hidden="true"
-                type="svg"
-                :svg-path="WORKBENCH_ICONS.restore"
-                :size="15" /></template
-            >恢复当前单据</NButton
-          ><NButton
-            type="primary"
-            size="small"
-            :loading="page.draft.saving"
-            :disabled="page.lines.resource.loading.value || page.batch.busy"
-            @click="page.draft.save"
-            ><template #icon
-              ><C_Icon
-                aria-hidden="true"
-                type="svg"
-                :svg-path="WORKBENCH_ICONS.save"
-                :size="15" /></template
-            >保存整单</NButton
-          ></NSpace
-        >
-      </PageHeading>
+      <header class="business-page-heading">
+        <div>
+          <p class="business-page-heading__eyebrow">产销业务 / 销售中心</p>
+          <div class="business-page-heading__title">
+            <h1>销售订单协同</h1>
+            <NTag
+              size="small"
+              :bordered="false"
+              round
+              type="info"
+              >本地数据</NTag
+            >
+          </div>
+          <p>筛选订单、核对合同差异、维护商品明细，并按币种查看收款测算。</p>
+        </div>
+        <div class="business-page-heading__actions">
+          <NSpace
+            :size="8"
+            align="center"
+            ><NButton
+              size="small"
+              @click="dictionaryVisible = true"
+              ><template #icon
+                ><C_Icon
+                  name="mdi:book-open-variant-outline"
+                  size="1em"
+                  aria-hidden="true" /></template
+              >字典联动体验</NButton
+            ><NTag
+              :type="page.draft.dirty ? 'warning' : 'success'"
+              size="small"
+              data-testid="draft-status"
+              >{{ page.draft.dirty ? '有未保存修改' : '已保存' }}</NTag
+            >
+            <C_ActionBar
+              :actions="draftActions"
+              :config="toolbarConfig"
+            />
+          </NSpace>
+        </div>
+      </header>
       <dl class="sales-metrics"
         ><div
           ><dt>当前查询</dt>
@@ -125,7 +121,11 @@
           <NButton
             size="tiny"
             @click="dismissContractReview"
-            :render-icon="actionIcons.close"
+            ><template #icon
+              ><C_Icon
+                name="mdi:close"
+                size="1em"
+                aria-hidden="true" /></template
             >关闭比对</NButton
           >
         </header>
@@ -150,7 +150,11 @@
               v-if="page.contractReview.error"
               size="small"
               @click="page.contractReview.open"
-              :render-icon="actionIcons.refresh"
+              ><template #icon
+                ><C_Icon
+                  name="mdi:refresh"
+                  size="1em"
+                  aria-hidden="true" /></template
               >刷新比对</NButton
             >
           </div>
@@ -187,8 +191,7 @@
                   ><span class="workbench-panel__icon"
                     ><C_Icon
                       aria-hidden="true"
-                      type="svg"
-                      :svg-path="WORKBENCH_ICONS.orders"
+                      name="mdi:clipboard-list-outline"
                       :size="18" /></span
                   ><div
                     ><h2>订单列表</h2
@@ -203,8 +206,12 @@
                 <NButton
                   v-if="!page.ledger.rows.length"
                   size="small"
-                  :render-icon="actionIcons.restore"
                   @click="page.search.clear"
+                  ><template #icon
+                    ><C_Icon
+                      name="mdi:restore"
+                      size="1em"
+                      aria-hidden="true" /></template
                   >清除订单筛选</NButton
                 >
               </div>
@@ -214,12 +221,12 @@
                   :row-data="page.ledger.rows"
                   :column-defs="page.ledger.columns"
                   @row-clicked="page.ledger.selectRow"
+                  :preset="['list', 'production-paged']"
                   row-key="id"
                   :row-height="30"
                   :header-height="36"
                   column-layout="fit"
                   :row-style-rules="page.ledger.rowStyles"
-                  :pagination="BUSINESS_PAGINATION"
                   :locale="ORDER_LIST_LOCALE"
                   aria-label="销售订单台账"
                   :enable-column-resize="true"
@@ -241,8 +248,7 @@
                     ><span class="workbench-panel__icon"
                       ><C_Icon
                         aria-hidden="true"
-                        type="svg"
-                        :svg-path="WORKBENCH_ICONS.document"
+                        name="mdi:clipboard-text-outline"
                         :size="18" /></span
                     ><div
                       ><h2 data-testid="active-order">{{
@@ -261,7 +267,11 @@
                         :aria-expanded="page.contractReview.visible"
                         aria-controls="contract-review"
                         @click="showContractReview"
-                        :render-icon="actionIcons.compareHorizontal"
+                        ><template #icon
+                          ><C_Icon
+                            name="mdi:compare-horizontal"
+                            size="1em"
+                            aria-hidden="true" /></template
                         >比对合同</NButton
                       >
                     </span>
@@ -292,21 +302,24 @@
                   aria-label="订单明细"
                   :aria-busy="page.lines.resource.loading.value"
                 >
-                  <header>
-                    <C_Tabs
+                  <header
+                    ><C_Tabs
                       v-model="page.layout.tab"
                       :items="DETAIL_TABS"
                       aria-label="订单明细分类"
                       tabs-only
-                    />
-                    <NButton
+                    /><NButton
                       size="tiny"
                       @click="page.layout.toggleFullscreen"
-                      :render-icon="
-                        page.layout.fullscreen
-                          ? actionIcons.fullscreenExit
-                          : actionIcons.fullscreen
-                      "
+                      ><template #icon
+                        ><C_Icon
+                          :name="
+                            page.layout.fullscreen
+                              ? 'mdi:fullscreen-exit'
+                              : 'mdi:fullscreen'
+                          "
+                          size="1em"
+                          aria-hidden="true" /></template
                       >{{
                         page.layout.fullscreen ? '退出明细全屏' : '明细全屏'
                       }}</NButton
@@ -319,7 +332,11 @@
                     ><NButton
                       text
                       @click="page.lines.resource.reload"
-                      :render-icon="actionIcons.refresh"
+                      ><template #icon
+                        ><C_Icon
+                          name="mdi:refresh"
+                          size="1em"
+                          aria-hidden="true" /></template
                       >重试当前订单</NButton
                     ></NAlert
                   >
@@ -331,35 +348,12 @@
                     class="workbench-lines"
                     data-testid="line-panel"
                   >
-                    <div class="workbench-detail-actions"
-                      ><NSpace :size="6"
-                        ><C_ActionBar :actions="page.lines.actions" />
-                        <NButton
-                          size="tiny"
-                          :disabled="
-                            !page.lines.rows.length ||
-                            page.lines.resource.loading.value ||
-                            page.draft.saving ||
-                            page.batch.busy
-                          "
-                          @click="page.lines.selectAll"
-                          :render-icon="
-                            actionIcons.checkboxMultipleMarkedOutline
-                          "
-                          >全选明细</NButton
-                        ><NButton
-                          size="tiny"
-                          :disabled="
-                            !page.lines.selectedCount ||
-                            page.lines.resource.loading.value ||
-                            page.draft.saving ||
-                            page.batch.busy
-                          "
-                          @click="page.batch.open"
-                          :render-icon="actionIcons.fileDocumentEditOutline"
-                          >批改备注</NButton
-                        ></NSpace
-                      ><span>{{
+                    <div class="workbench-detail-actions">
+                      <C_ActionBar
+                        :actions="lineActions"
+                        :config="toolbarConfig"
+                      />
+                      <span>{{
                         page.lines.selectedCount
                           ? `已选 ${page.lines.selectedCount} 条`
                           : `${page.lines.rows.length} 条明细`
@@ -383,6 +377,7 @@
                         :max-body-height="330"
                         column-layout="fit"
                         row-selection="multiple"
+                        :select-on-row-click="false"
                         :pagination="false"
                         :enable-column-resize="true"
                         :locale="ORDER_LINES_LOCALE"
@@ -392,13 +387,6 @@
                         "
                         aria-label="当前订单商品明细"
                         @cell-value-changed="page.lines.syncEdit"
-                        @cell-editing-started="page.lines.editing = true"
-                        @cell-editing-stopped="page.lines.editing = false"
-                        @selection-changed="
-                          page.lines.selectedCount =
-                            page.lines.grid.api.value?.selection.getIds()
-                              .length || 0
-                        "
                     /></div>
                     <div
                       class="workbench-totals"
@@ -492,22 +480,12 @@
             size="small"
             placeholder="统一备注内容"
             aria-label="统一备注内容"
-          /><NButton
-            size="small"
-            :disabled="page.batch.busy"
-            @click="page.batch.previewChanges"
-            :render-icon="actionIcons.eyeOutline"
-            >预览批改</NButton
-          ><NButton
-            size="small"
-            type="primary"
-            :disabled="!page.batch.preview.length || page.batch.busy"
-            :loading="page.batch.busy"
-            @click="page.batch.execute()"
-            :render-icon="actionIcons.check"
-            >确认执行批改</NButton
-          ></div
-        >
+          />
+          <C_ActionBar
+            :actions="batchActions"
+            :config="toolbarConfig"
+          />
+        </div>
         <div
           v-if="page.batch.preview.length"
           class="workbench-batch-preview"
@@ -581,19 +559,31 @@
             ><NButton
               size="small"
               @click="page.draft.cancelSwitch"
-              :render-icon="actionIcons.close"
+              ><template #icon
+                ><C_Icon
+                  name="mdi:close"
+                  size="1em"
+                  aria-hidden="true" /></template
               >取消切换</NButton
             ><NButton
               size="small"
               @click="page.draft.discardAndSwitch"
-              :render-icon="actionIcons.arrowRight"
+              ><template #icon
+                ><C_Icon
+                  name="mdi:arrow-right"
+                  size="1em"
+                  aria-hidden="true" /></template
               >放弃并切换</NButton
             ><NButton
               size="small"
               type="primary"
               :loading="page.draft.saving"
               @click="page.draft.saveAndSwitch"
-              :render-icon="actionIcons.contentSaveOutline"
+              ><template #icon
+                ><C_Icon
+                  name="mdi:content-save-outline"
+                  size="1em"
+                  aria-hidden="true" /></template
               >保存并切换</NButton
             ></NSpace
           ></template
@@ -602,7 +592,7 @@
       <C_FormModal
         :editor="page.ledger.editor"
         :options="ORDER_CREATE_FIELDS"
-        :config="BUSINESS_FORM"
+        :config="ORDER_EDITOR_CONFIG"
         :renderers="page.draft.renderers"
         :mask-closable="false"
         create-text="建立订单"
@@ -610,23 +600,19 @@
       <C_FormModal
         :editor="page.lines.editor"
         :options="ORDER_LINE_FIELDS"
-        :config="BUSINESS_FORM"
+        :config="ORDER_EDITOR_CONFIG"
         :mask-closable="false"
         create-text="加入明细"
       />
       <NModal
-        v-model:show="page.inspection.visible"
-        v-if="page.inspection.order"
         preset="card"
-        title="销售订单详情"
         size="small"
         :bordered="false"
-        :style="{
-          width: 'min(1120px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
         class="ps-detail-modal"
+        style="--ps-detail-width: 1120px"
+        v-if="page.inspection.order"
+        v-model:show="page.inspection.visible"
+        title="销售订单详情"
       >
         <NAlert
           v-if="
@@ -647,65 +633,53 @@
         >
         <div class="workbench-content-grid"
           ><MachTable
-            v-bind="BUSINESS_CONTENT_GRID"
+            :preset="['list', 'production-content']"
             :row-data="page.inspection.order.lines"
             :column-defs="page.inspection.lineColumns"
             :locale="ORDER_DETAIL_LOCALE"
         /></div>
-        <template #footer
-          ><NButton
-            size="small"
-            @click="page.inspection.visible = false"
-            :render-icon="actionIcons.close"
-            >关闭详情</NButton
-          ></template
-        >
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭详情',
+                onClick: () => (page.inspection.visible = false),
+              },
+            ]"
+            :config="{ size: 'small' }"
+          />
+        </template>
       </NModal>
       <NModal
-        :show="!!page.inspection.line"
-        @update:show="!$event && (page.inspection.line = null)"
-        v-if="page.inspection.line"
         preset="card"
-        title="商品明细详情"
         size="small"
         :bordered="false"
-        :style="{
-          width: 'min(600px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
         class="ps-detail-modal"
+        style="--ps-detail-width: 600px"
+        :show="!!page.inspection.line"
+        title="商品明细详情"
+        @update:show="!$event && (page.inspection.line = null)"
+        v-if="page.inspection.line"
       >
-        <NDescriptions
-          v-bind="BUSINESS_DETAIL"
-          :column="1"
-        >
-          <NDescriptionsItem label="明细编号">{{
-            page.inspection.line.id
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="商品">{{
-            page.inspection.line.product
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="数量"
-            >{{ page.inspection.line.quantity ?? '—' }}
-            {{ page.inspection.line.unit }}</NDescriptionsItem
-          >
-          <NDescriptionsItem label="金额"
-            >{{ page.inspection.line.amount ?? '—' }}
-            {{ page.inspection.line.currency }}</NDescriptionsItem
-          >
-          <NDescriptionsItem label="备注">{{
-            page.inspection.line.note ?? '—'
-          }}</NDescriptionsItem>
-        </NDescriptions>
-        <template #footer
-          ><NButton
-            size="small"
-            @click="page.inspection.line = null"
-            :render-icon="actionIcons.close"
-            >关闭详情</NButton
-          ></template
-        >
+        <C_Descriptions
+          :data="page.inspection.line"
+          :fields="LINE_DESCRIPTIONS"
+          :columns="1"
+          density="compact"
+        />
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭详情',
+                onClick: () => (page.inspection.line = null),
+              },
+            ]"
+            :config="{ size: 'small' }"
+          />
+        </template>
       </NModal>
       <DictionaryExperience
         v-if="dictionaryVisible"
@@ -716,22 +690,19 @@
 </template>
 
 <script setup lang="ts">
-  import { actionIcons } from '../shared/actionIcons'
+  import '@/assets/data/production-sales-icons'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+
   import '@agile-team/mach-table-vue/styles.css'
   // 自定义 renderer 通过 h() 使用 Picker，按路由显式引入其样式。
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { WORKBENCH_ICONS } from './icons'
-  import {
-    BUSINESS_FORM,
-    BUSINESS_PAGINATION,
-    BUSINESS_CONTENT_GRID,
-    BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
-  } from '../shared/presentation'
   import { ORDER_CREATE_FIELDS, ORDER_LINE_FIELDS } from './operations'
   import { CONTRACT_REVIEW_FIELDS, type ContractField } from './contractReview'
   import {
     FORM_CONFIG,
+    ORDER_EDITOR_CONFIG,
+    LINE_DESCRIPTIONS,
+    DETAIL_TABS,
     BATCH_MODES,
     ORDER_LIST_LOCALE,
     ORDER_LINES_LOCALE,
@@ -739,7 +710,7 @@
     PAYMENT_LOCALE,
   } from './data'
   import { useBusinessWorkbench } from './useBusinessWorkbench'
-  import PageHeading from '../components/PageHeading/index.vue'
+
   defineOptions({ name: 'SalesOrderWorkbench' })
   const DictionaryExperience = defineAsyncComponent(
     () => import('./components/DictionaryExperience/index.vue')
@@ -752,20 +723,6 @@
   const controller = useBusinessWorkbench()
   const page = proxyRefs(controller)
   const { container, form } = controller
-  const DETAIL_TABS = [
-    {
-      key: 'lines',
-      label: '商品明细',
-      tabId: 'workbench-tab-lines',
-      panelId: 'workbench-lines-panel',
-    },
-    {
-      key: 'payments',
-      label: '收款安排',
-      tabId: 'workbench-tab-payments',
-      panelId: 'workbench-payments-panel',
-    },
-  ] as const
 
   const contractReviewHeading = ref<HTMLElement | null>(null)
   const contractReviewTrigger = ref<HTMLElement | null>(null)
@@ -789,6 +746,65 @@
   const confirmContractReview = (keys: ContractField[]) => {
     if (controller.contractReview.adopt(keys)) void focusContractReviewTrigger()
   }
+
+  const toolbarConfig = { size: 'small', wrap: true } as const
+
+  const draftActions = defineActions([
+    {
+      key: 'restore',
+      label: '恢复当前单据',
+      icon: 'mdi:restore',
+      disabled: () => page.draft.saving || page.batch.busy,
+      onClick: page.draft.restore,
+    },
+    {
+      key: 'save',
+      label: '保存整单',
+      icon: 'mdi:content-save-outline',
+      disabled: () => page.lines.resource.loading.value || page.batch.busy,
+      loading: () => page.draft.saving,
+      onClick: page.draft.save,
+    },
+  ])
+  const lineActionsDisabled = () =>
+    page.lines.resource.loading.value || page.draft.saving || page.batch.busy
+  const selectionActions = defineActions([
+    {
+      key: 'select-all',
+      label: '全选明细',
+      icon: 'mdi:checkbox-multiple-marked-outline',
+      disabled: () => !page.lines.rows.length || lineActionsDisabled(),
+      onClick: () => page.lines.selectAll(),
+    },
+    {
+      key: 'batch-note',
+      label: '批改备注',
+      icon: 'mdi:file-document-edit-outline',
+      disabled: () => !page.lines.selectedCount || lineActionsDisabled(),
+      onClick: page.batch.open,
+    },
+  ])
+  const lineActions = computed(() => [
+    ...page.lines.actions,
+    ...selectionActions,
+  ])
+  const batchActions = defineActions([
+    {
+      key: 'preview',
+      label: '预览批改',
+      icon: 'mdi:eye-outline',
+      disabled: () => page.batch.busy,
+      onClick: page.batch.previewChanges,
+    },
+    {
+      key: 'confirm',
+      label: '确认执行批改',
+      icon: 'mdi:check',
+      disabled: () => !page.batch.preview.length || page.batch.busy,
+      loading: () => page.batch.busy,
+      onClick: () => page.batch.execute(),
+    },
+  ])
 </script>
 
 <style lang="scss" scoped>

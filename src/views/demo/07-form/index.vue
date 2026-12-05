@@ -317,6 +317,14 @@
 
 <script setup lang="ts">
   import { downloadBlob } from '@robot-admin/file-utils'
+  import type {
+    ComponentDensity,
+    FormModel,
+    FormOption,
+    LabelPlacement,
+    LayoutType,
+    TableColumn,
+  } from '@robot-admin/naive-ui-components'
   interface PreviewRow {
     key: string
     value: unknown
@@ -361,14 +369,6 @@
   ]
 
   defineOptions({ name: 'Demo07Form' })
-  import type {
-    ComponentDensity,
-    FormModel,
-    FormOption,
-    LabelPlacement,
-    LayoutType,
-    TableColumn,
-  } from '@robot-admin/naive-ui-components'
   import {
     DENSITY_OPTIONS,
     layoutOptions,

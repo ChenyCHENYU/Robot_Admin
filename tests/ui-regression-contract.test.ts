@@ -282,8 +282,9 @@ describe('UI regression contracts', () => {
     expect(viewSource).not.toContain('<NTabPane')
     expect(viewSource).toContain('MACH_FEATURE_GROUPS')
     expect(featureController).toContain('toMachFeatureOptions(')
+    expect(featureController).toContain('JSON.stringify(options.value')
     expect(viewSource).toContain('...feature.options')
-    expect(featureController).not.toContain('api.value?.')
+    expect(featureController).not.toContain('updateOptions(')
     expect(viewSource).not.toContain(
       'mach-demo-toolbar__actions">\n          <NButton'
     )

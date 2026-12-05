@@ -14,7 +14,11 @@
         :type="exceptionOnly ? 'warning' : 'default'"
         :aria-pressed="exceptionOnly"
         @click="exceptionOnly = !exceptionOnly"
-        :render-icon="actionIcons.filterOutline"
+        ><template #icon
+          ><C_Icon
+            name="mdi:filter-outline"
+            size="1em"
+            aria-hidden="true" /></template
         >仅看异常</NButton
       >
     </div>
@@ -105,8 +109,12 @@
         <NButton
           size="small"
           @click="emit('navigate', currentStep.section)"
-          :render-icon="actionIcons.clipboardTextSearchOutline"
-        >
+          ><template #icon
+            ><C_Icon
+              name="mdi:clipboard-text-search-outline"
+              size="1em"
+              aria-hidden="true"
+          /></template>
           查看对应实绩
         </NButton>
       </div>
@@ -121,7 +129,6 @@
 </template>
 
 <script setup lang="ts">
-  import { actionIcons } from '../../../shared/actionIcons'
   import type { ActualHeat, ActualSectionKey } from '../../data'
   import { createActualProcessTrace } from '../../d_heatTrace'
 

@@ -127,7 +127,6 @@
     FormInstance,
     TableColumn,
   } from '@robot-admin/naive-ui-components'
-
   import {
     SECURITY_SETTINGS,
     PASSWORD_FORM_OPTIONS,

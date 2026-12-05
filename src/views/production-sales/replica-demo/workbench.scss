@@ -73,32 +73,6 @@
   min-width: 0;
 }
 
-.replica-fields {
-  display: grid;
-  grid-template-columns: repeat(4, minmax(0, 1fr));
-  gap: 10px 14px;
-  align-items: center;
-}
-
-.replica-field {
-  display: grid;
-  grid-template-columns: 108px minmax(0, 1fr);
-  gap: 8px;
-  align-items: center;
-  min-width: 0;
-  font-size: 12px;
-
-  > label {
-    color: var(--replica-secondary);
-    text-align: right;
-  }
-
-  :deep(.n-input-number),
-  :deep(.n-date-picker) {
-    width: 100%;
-  }
-}
-
 .replica-actions,
 .replica-toolbar {
   display: flex;
@@ -130,20 +104,4 @@
   min-width: 0;
   min-height: 0;
   overflow: hidden;
-}
-
-@media (max-width: 1120px) {
-  .replica-fields {
-    grid-template-columns: repeat(2, minmax(0, 1fr));
-  }
-}
-
-@media (max-width: 640px) {
-  .replica-fields {
-    grid-template-columns: minmax(0, 1fr);
-  }
-
-  .replica-field {
-    grid-template-columns: 90px minmax(0, 1fr);
-  }
 }

@@ -42,7 +42,7 @@ export function useMessageGovernance() {
   const editorKind = ref<'template' | 'dispatch'>('dispatch')
   const editId = ref<string | undefined>()
   const editRevision = ref<number | undefined>()
-  const editor = ref<MessageEditor>(createMessageEditor())
+  const editor = ref(createMessageEditor())
   const formRef = ref<FormInstance<MessageEditor> | null>(null)
   const selectedTemplate = ref<string | null>(null)
   const scheduledAt = ref<number | null>(null)

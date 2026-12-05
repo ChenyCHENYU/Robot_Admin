@@ -15,69 +15,114 @@
     }"
     data-testid="remote-workbench"
   >
-    <PageHeading
-      title="远程订单协同"
-      eyebrow="产销业务 / 销售中心"
-      description="点击订单行查看明细，点击单号打开详情。"
-      :badge="view.remote ? '业务查询 · 只读' : '本地示例'"
-    >
-      <NPopover
-        v-if="!view.remote"
-        trigger="click"
-        placement="bottom-end"
-        :width="320"
-      >
-        <template #trigger
-          ><NButton
+    <header class="business-page-heading">
+      <div>
+        <p class="business-page-heading__eyebrow">产销业务 / 销售中心</p>
+        <div class="business-page-heading__title">
+          <h1>远程订单协同</h1>
+          <NTag
             size="small"
-            :render-icon="actionIcons.alertCircleOutline"
-            >异常演练</NButton
-          ></template
+            :bordered="false"
+            round
+            type="info"
+            >{{ view.remote ? '业务查询 · 只读' : '本地示例' }}</NTag
+          >
+        </div>
+        <p>点击订单行查看明细，点击单号打开详情。</p>
+      </div>
+      <div class="business-page-heading__actions">
+        <NPopover
+          v-if="!view.remote"
+          trigger="click"
+          placement="bottom-end"
+          :width="320"
         >
-        <section
-          class="remote-exercises"
-          aria-label="异常演练"
-        >
-          <strong>本地接口演练</strong
-          ><p>只影响本页下一次指定查询，无真实业务写入。</p>
-          <NButton
-            size="small"
-            :render-icon="actionIcons.history"
-            @click="view.exercises.run('slow')"
-            :disabled="!view.editor.order"
-            >慢速明细后切换订单</NButton
+          <template #trigger
+            ><NButton size="small">
+              <template #icon
+                ><C_Icon
+                  name="mdi:alert-circle-outline"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              异常演练</NButton
+            ></template
           >
-          <NButton
-            size="small"
-            :render-icon="actionIcons.alertCircleOutline"
-            @click="view.exercises.run('orders')"
-            :disabled="view.ledger.query.loading.value"
-            >订单查询失败一次</NButton
+          <section
+            class="remote-exercises"
+            aria-label="异常演练"
           >
-          <NButton
-            size="small"
-            :render-icon="actionIcons.alertCircleOutline"
-            @click="view.exercises.run('details')"
-            :disabled="!view.editor.order || view.details.query.loading.value"
-            >明细查询失败一次</NButton
-          >
-          <NButton
-            size="small"
-            :render-icon="actionIcons.inboxOutline"
-            @click="view.exercises.run('empty')"
-            :disabled="!view.editor.order || view.details.query.loading.value"
-            >返回空明细</NButton
-          >
-          <NButton
-            size="small"
-            :render-icon="actionIcons.bookOpenVariantOutline"
-            @click="view.exercises.run('dictionary')"
-            :disabled="view.dictionary.status.loading.value"
-            >状态字典失败一次</NButton
-          >
-        </section>
-      </NPopover>
-    </PageHeading>
+            <strong>本地接口演练</strong
+            ><p>只影响本页下一次指定查询，无真实业务写入。</p>
+            <NButton
+              size="small"
+              @click="view.exercises.run('slow')"
+              :disabled="!view.editor.order"
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:history"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              慢速明细后切换订单</NButton
+            >
+            <NButton
+              size="small"
+              @click="view.exercises.run('orders')"
+              :disabled="view.ledger.query.loading.value"
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:alert-circle-outline"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              订单查询失败一次</NButton
+            >
+            <NButton
+              size="small"
+              @click="view.exercises.run('details')"
+              :disabled="!view.editor.order || view.details.query.loading.value"
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:alert-circle-outline"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              明细查询失败一次</NButton
+            >
+            <NButton
+              size="small"
+              @click="view.exercises.run('empty')"
+              :disabled="!view.editor.order || view.details.query.loading.value"
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:inbox-outline"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              返回空明细</NButton
+            >
+            <NButton
+              size="small"
+              @click="view.exercises.run('dictionary')"
+              :disabled="view.dictionary.status.loading.value"
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:book-open-variant-outline"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              状态字典失败一次</NButton
+            >
+          </section>
+        </NPopover>
+      </div>
+    </header>
     <C_FormSearch
       class="ps-search"
       v-model="view.search.model"
@@ -102,10 +147,16 @@
         v-if="view.dictionary.status.error.value"
         text
         size="small"
-        :render-icon="actionIcons.refresh"
         :loading="view.dictionary.status.loading.value"
         @click="view.dictionary.retry"
-        >重载字典</NButton
+      >
+        <template #icon
+          ><C_Icon
+            name="mdi:refresh"
+            size="1em"
+            aria-hidden="true"
+        /></template>
+        重载字典</NButton
       >
     </div>
     <div class="remote-workspace">
@@ -130,10 +181,16 @@
               </div>
               <NButton
                 size="small"
-                :render-icon="actionIcons.refresh"
                 :loading="view.ledger.query.loading.value"
                 @click="view.ledger.query.retry"
-                >{{
+              >
+                <template #icon
+                  ><C_Icon
+                    name="mdi:refresh"
+                    size="1em"
+                    aria-hidden="true"
+                /></template>
+                {{
                   view.ledger.query.error.value ? '重试订单' : '刷新订单'
                 }}</NButton
               >
@@ -141,7 +198,8 @@
             <div class="ps-grid remote-order-grid">
               <MachTable
                 :ref="view.ledger.grid.ref"
-                v-bind="view.ledger.bindings"
+                :preset="['list', 'production-remote']"
+                v-bind="view.ledger.query.bindings.value"
                 :column-defs="view.ledger.columns"
                 :row-style-rules="view.ledger.rowStyles"
                 @row-clicked="view.ledger.select"
@@ -203,22 +261,12 @@
                   <div
                     v-if="!view.remote"
                     class="remote-document-actions"
-                    ><NButton
-                      size="small"
-                      :render-icon="actionIcons.restore"
-                      :disabled="!view.editor.dirty || view.editor.busy"
-                      @click="view.editor.restore"
-                      >恢复草稿</NButton
-                    ><NButton
-                      size="small"
-                      type="primary"
-                      :render-icon="actionIcons.contentSaveOutline"
-                      :disabled="!view.editor.dirty || view.editor.busy"
-                      :loading="view.editor.saving"
-                      @click="view.editor.save"
-                      >保存当前订单</NButton
-                    ></div
                   >
+                    <C_ActionBar
+                      :actions="draftActions"
+                      :config="{ size: 'small', wrap: true }"
+                    />
+                  </div>
                 </template>
                 <div
                   v-else
@@ -255,11 +303,17 @@
                     />
                     <NButton
                       size="small"
-                      :render-icon="actionIcons.refresh"
                       :loading="view.details.query.loading.value"
                       :disabled="!view.editor.order"
                       @click="view.details.query.retry"
-                      >{{
+                    >
+                      <template #icon
+                        ><C_Icon
+                          name="mdi:refresh"
+                          size="1em"
+                          aria-hidden="true"
+                      /></template>
+                      {{
                         view.details.query.error.value ? '重试明细' : '刷新明细'
                       }}</NButton
                     >
@@ -279,7 +333,12 @@
                 <div class="ps-grid remote-detail-grid"
                   ><MachTable
                     :ref="view.details.grid.ref"
-                    v-bind="view.details.bindings"
+                    :preset="[
+                      'list',
+                      'production-remote',
+                      'compact-pagination',
+                    ]"
+                    v-bind="view.details.query.bindings.value"
                     :column-defs="view.details.columns"
                     row-selection="multiple"
                     :select-on-row-click="false"
@@ -291,68 +350,65 @@
       </C_SplitPane>
     </div>
     <NModal
-      v-model:show="view.inspection.visible"
       preset="card"
-      class="remote-order-modal ps-detail-modal"
+      size="small"
+      :bordered="false"
+      class="ps-detail-modal remote-order-modal"
+      style="--ps-detail-width: 720px"
+      v-model:show="view.inspection.visible"
       title="销售订单详情"
-      :style="{ width: 'min(720px, calc(100vw - 32px))' }"
-      v-bind="BUSINESS_DETAIL_DIALOG"
     >
-      <NDescriptions
-        v-if="view.inspection.record"
-        v-bind="BUSINESS_DETAIL"
-        :column="2"
-      >
-        <NDescriptionsItem label="订单编号">{{
-          view.inspection.record.orderNo
-        }}</NDescriptionsItem
-        ><NDescriptionsItem label="计划状态">{{
-          view.inspection.labels.status
-        }}</NDescriptionsItem>
-        <NDescriptionsItem label="订货客户">{{
-          view.inspection.record.customer
-        }}</NDescriptionsItem
-        ><NDescriptionsItem label="业务人员">{{
-          view.inspection.record.owner
-        }}</NDescriptionsItem>
-        <NDescriptionsItem label="交付日期">{{
-          view.inspection.record.delivery
-        }}</NDescriptionsItem
-        ><NDescriptionsItem label="交付要求">{{
-          view.inspection.labels.urgent
-        }}</NDescriptionsItem>
-        <NDescriptionsItem label="订货量 (t)">{{
-          view.inspection.record.weight.toFixed(3)
-        }}</NDescriptionsItem
-        ><NDescriptionsItem label="订单备注">{{
-          view.inspection.record.note || '—'
-        }}</NDescriptionsItem>
-      </NDescriptions>
-      <template #footer
-        ><NButton
-          size="small"
-          :render-icon="actionIcons.close"
-          @click="view.inspection.visible = false"
-          >关闭详情</NButton
-        ></template
-      >
+      <C_Descriptions
+        :data="view.inspection.record"
+        :fields="ORDER_DESCRIPTIONS"
+        :columns="2"
+        density="compact"
+      />
+      <template #footer>
+        <C_ActionBar
+          :actions="[
+            {
+              key: 'close',
+              label: '关闭详情',
+              onClick: () => (view.inspection.visible = false),
+            },
+          ]"
+          :config="{ size: 'small' }"
+        />
+      </template>
     </NModal>
   </main>
 </template>
 <script setup lang="ts">
+  import '@/assets/data/production-sales-icons'
   import '@agile-team/mach-table-vue/styles.css'
-  import {
-    actionIcons,
-    VARIANTS,
-    BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
-  } from './data'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+  import { VARIANTS, ORDER_DESCRIPTIONS } from './data'
   import { useRemoteWorkbench } from './useRemoteWorkbench'
-  import PageHeading from '../components/PageHeading/index.vue'
+
   defineOptions({ name: 'RemoteOrderWorkbench' })
   const controller = useRemoteWorkbench()
   const view = proxyRefs(controller)
   const { container, form } = controller
+
+  const draftDisabled = () => !view.editor.dirty || view.editor.busy
+  const draftActions = defineActions([
+    {
+      key: 'restore',
+      label: '恢复草稿',
+      icon: 'mdi:restore',
+      disabled: draftDisabled,
+      onClick: view.editor.restore,
+    },
+    {
+      key: 'save',
+      label: '保存当前订单',
+      icon: 'mdi:content-save-outline',
+      disabled: draftDisabled,
+      loading: () => view.editor.saving,
+      onClick: view.editor.save,
+    },
+  ])
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

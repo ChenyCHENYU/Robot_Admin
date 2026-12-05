@@ -35,7 +35,11 @@ test('工程报告与产物一致，图表保持容器尺寸，切换体积口�
   await expect(page.locator('.obs-metric strong').nth(1)).toHaveText(
     String(report.inventory.components)
   )
+  await expect(page.locator('.obs-status')).toContainText(
+    report.buildSnapshotAt ? '最近本地构建' : '本次构建产物'
+  )
   await expect(page.locator('.observatory-chart svg')).toHaveCount(2)
+  await expect(page.locator('.bundle-panel svg text').first()).toBeVisible()
   const sizes = await page
     .locator('.observatory-chart svg')
     .evaluateAll(items =>
@@ -56,6 +60,57 @@ test('工程报告与产物一致，图表保持容器尺寸，切换体积口�
   await expect(page.locator('.runtime-metrics')).toContainText('FCP')
   await expect(page.locator('.architecture-grid a')).toHaveCount(4)
   expect(errors).toEqual([])
+})
+
+test('资源表保留同名请求，列宽随可用空间重新分配', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    const getEntries = performance.getEntriesByType.bind(performance)
+    performance.getEntriesByType = type => {
+      const entries = getEntries(type)
+      if (type !== 'resource') return entries
+      const samples = ['first', 'first', 'other'].map((directory, index) => ({
+        name: `${location.origin}/${directory}/analysis-fixture.js`,
+        startTime: 50,
+        duration: 100_000 + index,
+        decodedBodySize: 1024,
+      }))
+      return [...entries, ...(samples as PerformanceResourceTiming[])]
+    }
+  })
+  const warnings: string[] = []
+  page.on('console', entry => {
+    if (entry.text().includes('缺失或重复的行键')) warnings.push(entry.text())
+  })
+  await page.setViewportSize({ width: 1550, height: 1000 })
+  await page.goto('/#/dashboard/analysis')
+  const table = page.locator('.resource-panel .obs-table-wrap')
+  await expect(
+    table.getByText('analysis-fixture.js', { exact: true })
+  ).toHaveCount(3)
+  await expect(page.getByText(/缺失或重复的行键/)).toHaveCount(0)
+
+  const tableLayout = () =>
+    table.evaluate(wrapper => {
+      const lastHeader = wrapper.querySelector('thead th:last-child')!
+      const last = lastHeader.getBoundingClientRect()
+      return {
+        endGap: wrapper.getBoundingClientRect().right - last.right,
+        lastColumn: last.width,
+      }
+    })
+  await expect
+    .poll(async () => (await tableLayout()).endGap)
+    .toBeLessThanOrEqual(4)
+  const desktopWidth = (await tableLayout()).lastColumn
+  await page.setViewportSize({ width: 1040, height: 900 })
+  await expect
+    .poll(async () => (await tableLayout()).lastColumn)
+    .toBeLessThan(desktopWidth)
+  await expect
+    .poll(async () => (await tableLayout()).endGap)
+    .toBeLessThanOrEqual(4)
+  expect(warnings).toEqual([])
 })
 
 test('真实导航记录 PV，查询参数变化不重复统计，恢复会话不冒充成功登录', async ({
@@ -156,8 +211,10 @@ test('事件分页末页与空筛选保持固定高度，演示与远端记录�
   await page.goto('/#/dashboard/statistics')
   await expect(page.locator('.recent-table tbody tr')).toHaveCount(6)
   const { height } = (await page.locator('.recent-table').boundingBox())!
-  await page.getByRole('button', { name: '下一页' }).click()
-  await page.getByRole('button', { name: '下一页' }).click()
+  const pagination = page.locator('.recent-table .n-pagination')
+  await pagination.getByText('2', { exact: true }).click()
+  await expect(page.locator('.recent-table tbody tr')).toHaveCount(6)
+  await pagination.getByText('3', { exact: true }).click()
   await expect(page.locator('.recent-table tbody tr')).toHaveCount(3)
   expect((await page.locator('.recent-table').boundingBox())!.height).toBe(
     height

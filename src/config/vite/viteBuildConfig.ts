@@ -21,6 +21,7 @@ const buildConfig: BuildOptions = {
             test: id =>
               id.endsWith('plugin-vue:export-helper') ||
               /[\\/]src[\\/]utils[\\/]d_tablePreferences\.ts$/.test(id) ||
+              /[\\/]src[\\/]config[\\/]table-pagination\.ts$/.test(id) ||
               /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:export-helper|theme)\.js$/.test(
                 id
               ),

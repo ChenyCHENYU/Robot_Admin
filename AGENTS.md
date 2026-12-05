@@ -2,7 +2,7 @@
 
 > 适用于：**Claude Code · Cursor · Codex CLI · Windsurf · Cline** 等所有 AI 编码工具
 >
-> 完整规范 → `docs/coding-guide.md`
+> 开发命令与接入 → [docs/README.md](docs/README.md) · [docs/commands.md](docs/commands.md)
 > 可用 Skills → `.github/skills/`（7 个流程化技能）
 > MCP 工具 → `bun run mcp/server.ts`（组件库 / 路由 / API 实时查询）
 
@@ -49,6 +49,12 @@ npm / yarn / pnpm
 </style>
 ```
 
+### 类型与格式
+
+- 使用 `<script setup lang="ts">`。Props 用类型声明并按需设置默认值，Emits 用泛型的命名元组写法。
+- TypeScript 使用单引号、两个空格缩进和无尾分号格式。函数声明、方法和类补充 JSDoc。遵循 ESLint 的嵌套深度与复杂度约束。
+- 按外部样式、框架与组件包、项目别名和相对路径组织导入。类型使用 `import type`，项目内优先使用既有 `@/` 和 `_views/` 别名。
+
 ---
 
 ## 自动导入（无需手动 import）
@@ -65,9 +71,29 @@ NaiveUI: NCard · NButton · NSpace · NInput · NSelect · NTag · NModal · ND
 C_*:     C_Table · C_Form · C_ActionBar · C_Icon · C_Tree … (78 个，用 MCP 查询)
 ```
 
-`src/components/global` 的 `C_` 和 `src/components/local` 的 `c_` 在模板中按原名自动导入。仅服务当前页面或业务模块的组件放在 `src/views/<模块>/components/`，使用 PascalCase，由消费页面显式导入。大型页面在确有独立职责或内部复用需求时再拆组件。
+`src/components/global` 的 `C_` 和 `src/components/local` 的 `c_` 在模板中按原名自动导入。明确要求提取页面或模块私有组件时，放在 `src/views/<模块>/components/`，使用 PascalCase，由消费页面显式导入。
 
 领域 Store 和页面控制器显式导入。通用组合函数自动扫描 `src/composables/`。
+
+---
+
+## 页面、状态与请求
+
+- 页面默认使用 `index.vue`、`data.ts` 和 `index.scss`，按职责就地维护。明确要求提取时，再拆出有独立职责的模块或组件。
+- `index.vue` 负责模板骨架、样式引入和组件接线。在 `<script setup>` 就地维护页面状态及短交互，例如切换页签、打开详情、搜索、重置和保存后刷新。
+- `data.ts` 负责字段、列、校验、枚举、默认值、示例数据和对应的类型。可用纯函数生成配置或转换数据。列配置可接收动作回调，由持有相关状态的页面或 composable 实现动作。组件专用类型和导入放在使用处。
+- `index.scss` 负责页面布局、间距和局部样式，由 `index.vue` 引入。
+- 状态保留单一来源，简单接线直接在页面完成。明确要求抽出草稿、确认或提交前复核等独立流程时，使用页面目录下具名的 `useXxx` composable。
+- 同一个业务字段的名称、数据类型、字典和通用校验在 `data.ts` 中共用一份定义。搜索、编辑表单和表格各自声明使用哪些字段、排列顺序及本处配置。表格可以显示服务端状态、关联信息与计算值，表单也可以维护列表无需展示的字段。主键、版本号等请求字段按接口契约传递。
+- 路由页保留真实 DOM 根节点，`C_Density` 等上下文组件置于根节点内部。路由使用现有动态菜单与权限注册。涉及根结构、缓存或身份切换时，验证真实菜单和页签往返，核对草稿及旧请求清理。
+- 接口经 `src/api/` 和 `@robot-admin/request-core` 访问。输入与返回值使用现有契约和类型，透传支持的取消信号。服务端确认权限与保存结果。流程须区分加载、空数据和请求失败。
+- 公共表格与表单优先沿用组件和插件默认行为，通过公开 Props、事件和类型配置页面差异。字典由应用插件加载，业务页通过普通选项、状态和格式化函数消费。保持静默加载和身份作用域隔离。
+- 通用交互和已有规则必须使用项目的组件库、表格插件及 `@robot-admin/form-validate` 的公开能力。通过 Props、事件、预设和公开扩展点接入，应用层统一声明项目默认值。页面保留业务规则和有实际用途的配置，避免仅透传参数、事件或重复现有能力的封装。
+- 业务组件样式使用组件公开 Token 与按需入口。页面配色走应用主题配置，第三方样式按组件边界隔离。涉及全局样式时运行 `bun run check:styles` 并验证亮暗主题。
+
+## 检查与提交
+
+针对实际改动运行静态检查、类型检查及相关测试，发布前使用 `bun run verify`。普通业务提交遵循 `<type>(<scope>): 中文描述`。工作区级的分支、提交与合并规则见工作区根目录的 `AGENTS.md`。
 
 ---
 
@@ -132,7 +158,3 @@ MCP Server 路径：`mcp/server.ts`，配置见 `.vscode/mcp.json`
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 ```
-
----
-
-> 详细规范 → `docs/coding-guide.md`

@@ -14,7 +14,15 @@
       :model-value="initialQuery"
       :aria-label="definition.title + '查询'"
       :form-item-list="view.searchFields"
-      :config="REPLICA_SEARCH"
+      :config="{
+        layout: 'grid',
+        columns: 4,
+        fieldMinWidth: 215,
+        labelPlacement: 'left',
+        labelWidth: 96,
+        requireValue: false,
+        searchOnReset: true,
+      }"
       @search="view.search"
     />
     <section
@@ -24,7 +32,7 @@
       <C_ActionBar
         class="replica-toolbar"
         :actions="view.toolbar"
-        :config="REPLICA_TOOLBAR"
+        :config="{ size: 'small', wrap: true }"
       />
       <h2 class="replica-heading">{{ definition.listTitle }}</h2>
       <div
@@ -56,12 +64,9 @@
       <div class="replica-grid">
         <MachTable
           ref="tableRef"
-          v-bind="REPLICA_GRID"
-          column-layout="auto"
+          :preset="['list', 'replica-paged']"
           :column-defs="view.columns"
           :row-data="view.rows"
-          :pagination="REPLICA_PAGINATION"
-          :theme="theme.isDark ? 'dark' : 'light'"
           row-selection="multiple"
           @row-clicked="view.click"
         />
@@ -70,7 +75,12 @@
     <C_FormModal
       :editor="editor"
       :options="editorFields"
-      :config="REPLICA_EDITOR"
+      :config="{
+        layout: 'grid',
+        labelWidth: 100,
+        validateOnChange: true,
+        grid: { cols: 3, minItemWidth: 248, xGap: 12 },
+      }"
       :width="900"
       create-text="确定"
       save-text="确定"
@@ -79,21 +89,14 @@
 </template>
 
 <script setup lang="ts">
+  import '@agile-team/mach-table-vue/styles.css'
+  import '@/assets/data/production-sales-icons'
   import { useId } from 'vue'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { s_themeStore } from '@/stores/theme'
-  import {
-    REPLICA_EDITOR,
-    REPLICA_GRID,
-    REPLICA_PAGINATION,
-    REPLICA_SEARCH,
-    REPLICA_TOOLBAR,
-  } from '../../presentation'
   import { useReferenceLedger, type ReferenceDefinition } from './data'
 
   defineOptions({ name: 'ReplicaReferenceLedger' })
   const { definition } = defineProps<{ definition: ReferenceDefinition }>()
-  const theme = s_themeStore()
   const id = useId()
   const { view, tableRef, initialQuery, editor, editorFields } =
     useReferenceLedger(definition)

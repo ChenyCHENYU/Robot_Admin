@@ -12,9 +12,9 @@ import {
   selectionColumn,
   useMachTable,
 } from '@agile-team/mach-table-vue'
-import { statusTag, weightCodec } from '../shared/presentation'
 import {
   createCargoLots,
+  formatShippingWeight,
   STOCK_LIMITS,
   validateLoad,
   VEHICLE_CONFIG,
@@ -109,13 +109,13 @@ export function useShippingAllocation({
     {
       field: 'weightKg',
       headerName: '批次重量 (t)',
-      valueFormatter: ({ value }) => weightCodec.format(Number(value) / 1000),
+      valueFormatter: ({ value }) => formatShippingWeight(Number(value)),
     },
     {
       field: 'quality',
       headerName: '质量状态',
       width: 120,
-      render: row => statusTag(row.quality, 'success'),
+      status: { 合格放行: 'success' },
     },
   ])
   const recommend = () => {
@@ -128,9 +128,9 @@ export function useShippingAllocation({
     )
       return
     api.selection.selectAll(false)
-    const total = weightCodec.format(matchedKg.value / 1000)
+    const total = formatShippingWeight(matchedKg.value)
     notice.value = missingStockKg.value
-      ? `已选全部可用库存 ${total} t，仍缺 ${weightCodec.format(missingStockKg.value / 1000)} t。`
+      ? `已选全部可用库存 ${total} t，仍缺 ${formatShippingWeight(missingStockKg.value)} t。`
       : `已匹配 ${lots.value.length} 个可追溯批次，共 ${total} t。`
   }
   const restore = (row: Shipment) => {

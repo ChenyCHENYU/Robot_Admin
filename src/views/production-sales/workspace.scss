@@ -1,11 +1,50 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-29
- * @FilePath: \Robot_Admin\src\views\production-sales\shared\workspace.scss
+ * @FilePath: \Robot_Admin\src\views\production-sales\workspace.scss
  * @Description: 产销页面局部布局语言；仅通过页面 scoped 样式消费
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+@mixin heading {
+  .business-page-heading {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 10px 16px;
+    padding-bottom: 2px;
+    h1 {
+      margin: 0;
+      font-size: 21px;
+      line-height: 1.4;
+      font-weight: 650;
+    }
+    p {
+      margin: 2px 0 0;
+      color: var(--app-text-secondary);
+      font-size: 12px;
+    }
+    .business-page-heading__eyebrow {
+      font-size: 11px;
+      margin: 0 0 1px;
+    }
+    &__title,
+    &__actions {
+      display: flex;
+      align-items: center;
+      flex-wrap: wrap;
+      gap: 8px;
+    }
+    @media (max-width: 680px) {
+      h1 {
+        font-size: 18px;
+      }
+    }
+  }
+}
+
 @mixin page {
+  @include heading;
   .ps-page {
     --ps-accent: var(--app-primary);
     --ps-border: color-mix(
@@ -108,9 +147,6 @@
       color: var(--app-text-secondary);
     }
   }
-  .ps-detail-modal :deep(.mach-root) {
-    --mach-primary: var(--app-primary);
-  }
   .ps-grid {
     min-width: 0;
     padding-bottom: 8px;
@@ -124,6 +160,10 @@
     border: 0;
   }
   .ps-page :deep(.ps-record-link) {
+    max-inline-size: 100%;
+    overflow: hidden;
+    white-space: nowrap;
+    text-overflow: ellipsis;
     background: none;
     border: 0;
     padding: 0;
@@ -158,16 +198,6 @@
   }
   .ps-form {
     padding: 14px;
-  }
-  .ps-two-columns {
-    display: grid;
-    grid-template-columns: minmax(0, 1.45fr) minmax(300px, 1fr);
-    gap: 14px;
-  }
-  @media (max-width: 1000px) {
-    .ps-two-columns {
-      grid-template-columns: minmax(0, 1fr);
-    }
   }
   @media (max-width: 680px) {
     .ps-page {

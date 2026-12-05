@@ -4,18 +4,16 @@
  * @Description: 组织搜索、层级导航与节点详情
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { createUserPickerSource } from '@robot-admin/naive-ui-components/C_UserPicker'
 import type {
   DataPickerRequest,
   OrgChartDirection,
   OrgChartExpose,
   OrgChartLineStyle,
   OrgChartNode,
+  UserPickerFields,
+  UserPickerOrganization,
 } from '@robot-admin/naive-ui-components'
-import {
-  createUserPickerSource,
-  type UserPickerFields,
-  type UserPickerOrganization,
-} from '@robot-admin/naive-ui-components/C_UserPicker'
 import { orgData } from './data'
 interface OrgEntry {
   node: OrgChartNode

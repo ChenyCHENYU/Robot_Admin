@@ -71,7 +71,7 @@
 </template>
 
 <script setup lang="ts">
-  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+  import { defineActions } from '@robot-admin/naive-ui-components/workflows'
   import type { C_DetailProps, DetailItem } from './data'
 
   defineOptions({ name: 'C_Detail' })
