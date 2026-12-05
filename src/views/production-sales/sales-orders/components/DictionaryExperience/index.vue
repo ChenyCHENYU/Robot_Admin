@@ -27,28 +27,44 @@
         <NButton
           size="small"
           @click="page.switchOrganization"
-          :render-icon="actionIcons.swapHorizontal"
+          ><template #icon
+            ><C_Icon
+              name="mdi:swap-horizontal"
+              size="1em"
+              aria-hidden="true" /></template
           >切换体验工厂</NButton
         >
         <NButton
           size="small"
           :disabled="page.state.loading.value"
           @click="page.simulate('error')"
-          :render-icon="actionIcons.alertCircleOutline"
+          ><template #icon
+            ><C_Icon
+              name="mdi:alert-circle-outline"
+              size="1em"
+              aria-hidden="true" /></template
           >模拟加载失败</NButton
         >
         <NButton
           size="small"
           :disabled="page.state.loading.value"
           @click="page.simulate('empty')"
-          :render-icon="actionIcons.inboxOutline"
+          ><template #icon
+            ><C_Icon
+              name="mdi:inbox-outline"
+              size="1em"
+              aria-hidden="true" /></template
           >体验空字典</NButton
         >
         <NButton
           size="small"
           :loading="page.state.loading.value"
           @click="page.reload"
-          :render-icon="actionIcons.refresh"
+          ><template #icon
+            ><C_Icon
+              name="mdi:refresh"
+              size="1em"
+              aria-hidden="true" /></template
           >重新加载字典</NButton
         >
         <span data-testid="dictionary-requests"
@@ -70,7 +86,11 @@
           type="primary"
           size="small"
           @click="page.reload"
-          :render-icon="actionIcons.refresh"
+          ><template #icon
+            ><C_Icon
+              name="mdi:refresh"
+              size="1em"
+              aria-hidden="true" /></template
           >重试仓库字典</NButton
         >
       </NAlert>
@@ -139,10 +159,9 @@
           ><h3>MachTable · 同源异步翻译</h3
           ><MachTable
             :ref="page.table.ref"
-            v-bind="BUSINESS_CONTENT_GRID"
+            :preset="['list', 'production-content']"
             :row-data="page.visibleRows"
             :column-defs="page.columns"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
         /></section>
       </div>
       <p
@@ -155,21 +174,21 @@
       ><NButton
         size="small"
         @click="emit('close')"
-        :render-icon="actionIcons.close"
+        ><template #icon
+          ><C_Icon
+            name="mdi:close"
+            size="1em"
+            aria-hidden="true" /></template
         >关闭体验</NButton
       ></template
     >
   </NModal>
 </template>
 <script setup lang="ts">
-  import { actionIcons } from '../../../shared/actionIcons'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { s_themeStore } from '@/stores/theme'
-  import { BUSINESS_CONTENT_GRID } from '../../../shared/presentation'
   import { TABLE_CONFIG, useDictionaryExperience } from './data'
   defineOptions({ name: 'DictionaryExperience' })
   const emit = defineEmits<{ close: [] }>()
-  const themeStore = s_themeStore()
   const page = proxyRefs(useDictionaryExperience())
 </script>
 <style lang="scss" scoped>

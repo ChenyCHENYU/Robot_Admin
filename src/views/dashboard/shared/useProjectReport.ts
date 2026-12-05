@@ -8,7 +8,7 @@
 import type { ProjectMetrics } from '@/types/observability'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 
-/** 缺失报告明确降级，不读取旧产物或造示例数字。 */
+/** 缺失报告时保留明确的未采集状态。 */
 export const useProjectReport = () => {
   const { run, loading } = useLatestRequest()
   const report = ref<ProjectMetrics | null>(null)

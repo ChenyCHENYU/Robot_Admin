@@ -5,9 +5,8 @@
  * @Description: 炉次实绩的录入、对照、成分核对和复核状态
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
-import { useValidationScope } from '@robot-admin/naive-ui-components/workflows'
-import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import {
   ACTUAL_SECTIONS,
   HEATS,
@@ -29,7 +28,7 @@ import { REVIEW_FIELDS, useActualReview } from './operations'
 /** 多分区表单共用业务模型，跨炉次切换保护未保存内容。 */
 export function useProductionActual() {
   const route = useRoute()
-  const dialog = useDialog()
+  const { confirm } = useComponentFeedback()
   const container = useTemplateRef<HTMLElement>('container')
   const savedRecords = shallowReactive(
     HEATS.map((_, index) => createActualRecord(index))
@@ -53,17 +52,6 @@ export function useProductionActual() {
   const traceNodes = computed(() => heatTraceNodes(current.value))
   const activeSection = ref<ActualSectionKey>('charge')
   const forms = new Map<ActualSectionKey, FormInstance<ActualModel>>()
-  const validation = useValidationScope()
-  for (const { key } of ACTUAL_SECTIONS) {
-    validation.register({
-      id: key,
-      validate: () => {
-        const form = forms.get(key)
-        if (!form) throw new Error('录入区域尚未就绪')
-        return form.validate()
-      },
-    })
-  }
   const notice = ref('录入原始实绩并保存；成分偏差会保留并提示复核。')
   const saving = ref(false)
   const dirty = computed(() =>
@@ -122,47 +110,55 @@ export function useProductionActual() {
     activeSection.value = 'chemistry'
     await forms.get('chemistry')?.revealField(field)
   }
-  const clearValidation = () => {
-    validation.clear()
-    forms.forEach(form => form.clearValidation())
-  }
   const activate = (id: string) => {
     const index = HEATS.findIndex(heat => heat.id === id)
     if (index < 0) return
     activeHeatIndex.value = index
     model.value = { ...saved.value }
     traceRecord.value = 'shipment'
-    clearValidation()
+    forms.forEach(form => form.clearValidation())
   }
-  const chooseHeat = (id: string) => {
-    if (id === current.value.id || saving.value) return
-    if (!dirty.value) {
-      activate(id)
-      return
+  const chooseHeat = async (id: string) => {
+    const currentId = current.value.id
+    if (id === currentId || saving.value) return
+    if (dirty.value) {
+      const accepted = await confirm({
+        type: 'warning',
+        title: '当前炉次有未保存实绩',
+        content: '切换后将放弃当前未保存修改。',
+        positiveText: '放弃并切换',
+        negativeText: '保留当前炉次',
+      })
+      if (!accepted || saving.value || current.value.id !== currentId) return
     }
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      title: '当前炉次有未保存实绩',
-      content: '切换后将放弃当前未保存修改。',
-      positiveText: '放弃并切换',
-      negativeText: '保留当前炉次',
-      onPositiveClick: () => activate(id),
-    })
+    activate(id)
   }
   const restore = () => {
     if (review.locked.value || saving.value) return
     model.value = { ...saved.value }
-    clearValidation()
+    forms.forEach(form => form.clearValidation())
     notice.value = '已恢复当前炉次最近一次保存的记录。'
+  }
+  const validateRegion = async (key: ActualSectionKey): Promise<boolean> => {
+    const form = forms.get(key)
+    if (!form) return false
+    try {
+      await form.validate()
+      return true
+    } catch {
+      return false
+    }
   }
   const save = async () => {
     if (saving.value || review.locked.value) return
     saving.value = true
     try {
-      if (!(await validation.validate())) {
-        const source = validation.issues.value[0]?.source
-        const section = ACTUAL_SECTIONS.find(({ key }) => key === source)
-        if (section) navigate(section.key)
+      const results = await Promise.all(
+        ACTUAL_SECTIONS.map(({ key }) => validateRegion(key))
+      )
+      const invalid = results.findIndex(result => !result)
+      if (invalid >= 0) {
+        navigate(ACTUAL_SECTIONS[invalid].key)
         notice.value = '请补齐表单中标记的实绩数据。'
         return
       }

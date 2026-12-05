@@ -8,6 +8,7 @@
 import { h } from 'vue'
 import { NTag, type FormItemRule } from 'naive-ui/es'
 import type { TableColumn } from '@robot-admin/naive-ui-components'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 
 export type {
   DataPermissionRule,
@@ -122,10 +123,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
     editType: 'input',
     editProps: {
       placeholder: '请输入权限名称',
-      rules: [
-        { required: true, message: '请输入权限名称' },
-        { min: 2, max: 50, message: '权限名称长度在 2 到 50 个字符' },
-      ],
+      rules: PERMISSION_FORM_RULES.name,
     },
   },
   {
@@ -252,7 +250,10 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
 // ==================== 表单校验规则 ====================
 export const PERMISSION_FORM_RULES: Record<string, FormItemRule[]> = {
   name: [
-    { required: true, message: '请输入权限名称', trigger: ['input', 'blur'] },
+    {
+      ...PRESET_RULES.required('权限名称', ['input', 'blur']),
+      message: '请输入权限名称',
+    },
     {
       min: 2,
       max: 50,
@@ -261,19 +262,30 @@ export const PERMISSION_FORM_RULES: Record<string, FormItemRule[]> = {
     },
   ],
   code: [
-    { required: true, message: '请输入权限编码', trigger: ['input', 'blur'] },
     {
-      pattern: /^[a-zA-Z][a-zA-Z0-9_:]*$/,
-      message:
-        '权限编码格式不正确，必须以字母开头，只能包含字母、数字、下划线和冒号',
+      ...PRESET_RULES.required('权限编码', ['input', 'blur']),
+      message: '请输入权限编码',
+    },
+    {
+      ...PRESET_RULES.pattern(
+        '权限编码',
+        /^[a-zA-Z][a-zA-Z0-9_:]*$/,
+        '权限编码格式不正确，必须以字母开头，只能包含字母、数字、下划线和冒号'
+      ),
       trigger: ['input', 'blur'],
     },
   ],
   type: [
-    { required: true, message: '请选择权限类型', trigger: ['change', 'blur'] },
+    {
+      ...PRESET_RULES.required('权限类型', ['change', 'blur']),
+      message: '请选择权限类型',
+    },
   ],
   module: [
-    { required: true, message: '请选择所属模块', trigger: ['change', 'blur'] },
+    {
+      ...PRESET_RULES.required('所属模块', ['change', 'blur']),
+      message: '请选择所属模块',
+    },
   ],
   sort: [
     {

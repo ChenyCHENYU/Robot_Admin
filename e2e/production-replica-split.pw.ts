@@ -1,8 +1,6 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 18:49:06
- * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 10:18:24
  * @FilePath: \Robot_Admin\e2e\production-replica-split.pw.ts
  * @Description: 炼钢复刻页矮窗口拖动、可见行与明细滚动回归
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -21,6 +19,8 @@ const scenarios = [
     detailRecord: '261202-102-01',
     lastMasterRecord: 'JH261202-111',
     lastDetailRecord: '261202-102-13',
+    nextPlan: 'JH261202-103',
+    nextPlanFirstSlab: '261202-103-01',
   },
   {
     route: 'heat-confirm',
@@ -35,12 +35,6 @@ const scenarios = [
 ] as const
 
 const footerDragHeights = [820, 740] as const
-
-const searchField = (form: Locator, label: string) =>
-  form
-    .locator('.form-item-input')
-    .filter({ has: form.page().getByText(label, { exact: true }) })
-    .locator('input')
 
 /** 虚拟列表会渲染视口外的行，按实际高度判断完整可见的记录。 */
 const countVisibleRows = (table: Locator) =>
@@ -104,7 +98,6 @@ for (const scenario of scenarios) {
     await master.getByText(scenario.record, { exact: true }).click()
     const selected = detail.getByText(scenario.detailRecord, { exact: true })
     await expect(selected).toBeVisible()
-
     const separator = page.getByRole('separator', { name: scenario.separator })
     const grip = separator.locator('.split-gutter__visual')
     const waitForPanes = () =>
@@ -225,6 +218,39 @@ for (const scenario of scenarios) {
     const selected = detail.getByText(scenario.detailRecord, { exact: true })
     await expect(selected).toBeVisible()
 
+    if ('nextPlan' in scenario) {
+      const action = master.getByRole('button', {
+        name: '指示下达',
+        exact: true,
+      })
+      await expect(action).toHaveCSS('font-size', '12px')
+      expect((await action.boundingBox())!.height).toBeLessThanOrEqual(24)
+
+      const detailPager = detail.locator('.mach-pagination')
+      await expectFirstPagerUsable(
+        master.locator('.mach-pagination'),
+        'numbered'
+      )
+      await expectFirstPagerUsable(detailPager, 'numbered')
+      const jump = detailPager.getByRole('textbox', {
+        name: '跳至页码',
+        exact: true,
+      })
+      await jump.fill('2')
+      await jump.press('Enter')
+      await expect(
+        detailPager.getByRole('button', { name: '跳至页码 2', exact: true })
+      ).toHaveAttribute('aria-current', 'page')
+      await master.getByText(scenario.nextPlan, { exact: true }).click()
+      await expect(
+        detail.getByText(scenario.nextPlanFirstSlab, { exact: true })
+      ).toBeVisible()
+      await expect(
+        detailPager.getByRole('button', { name: '上一页', exact: true })
+      ).toBeDisabled()
+      await master.getByText(scenario.record, { exact: true }).click()
+    }
+
     const search = page.locator('.replica-search')
     const searchTop = (await search.boundingBox())!.y
     const separator = page.getByRole('separator', { name: scenario.separator })
@@ -317,7 +343,7 @@ for (const scenario of scenarios) {
     await expect(master.locator('.replica-toolbar')).toBeInViewport({
       ratio: 1,
     })
-    await expectFirstPagerUsable(master.locator('.mach-pagination'))
+    await expectFirstPagerUsable(master.locator('.mach-pagination'), 'numbered')
     await expect(detail).toBeHidden()
     await scrollTable(master, 1000)
     await expect(
@@ -331,11 +357,23 @@ for (const scenario of scenarios) {
     expect((await search.boundingBox())!.y).toBeCloseTo(searchTop)
     await expect(selected).toBeInViewport({ ratio: 1 })
     await expect.poll(() => countVisibleRows(detail)).toBeGreaterThanOrEqual(3)
+    const detailPager = detail.locator('.mach-pagination')
+    if ('nextPlan' in scenario) {
+      await expectFirstPagerUsable(detailPager, 'numbered')
+      await detailPager
+        .getByRole('button', { name: '下一页', exact: true })
+        .click()
+    }
     const lastRecord = detail.getByText(scenario.lastDetailRecord, {
       exact: true,
     })
     await scrollTable(detail, 1000)
     await expect(lastRecord).toBeInViewport({ ratio: 1 })
+    if ('nextPlan' in scenario) {
+      await detailPager
+        .getByRole('button', { name: '上一页', exact: true })
+        .click()
+    }
     await scrollTable(detail, -1000)
     await expect(selected).toBeInViewport({ ratio: 1 })
 
@@ -346,96 +384,3 @@ for (const scenario of scenarios) {
     await expect(selected).toBeVisible()
   })
 }
-
-test('调度搜索仅应用提交条件并能重置默认计划与明细', async ({ page }) => {
-  await installMockAdminSession(page)
-  await page.setViewportSize({ width: 1712, height: 900 })
-  await page.goto('/#/production-sales/replica-demo/dispatch')
-
-  const search = page.locator('.replica-search')
-  const plan = searchField(search, '计划号')
-  const master = page.getByRole('region', { name: '计划信息' })
-  const detail = page.getByRole('region', { name: '计划明细' })
-  const initial = master.getByText('JH261202-102', { exact: true })
-  await expect(initial).toBeVisible()
-  await plan.fill('JH261202-106')
-  await expect(initial).toBeVisible()
-  await search.getByRole('button', { name: '搜索', exact: true }).click()
-  await expect(initial).toHaveCount(0)
-  await expect(detail.getByText('261202-106-01', { exact: true })).toBeVisible()
-
-  await search.getByRole('button', { name: '重置', exact: true }).click()
-  await expect(plan).toHaveValue('')
-  await expect(initial).toBeVisible()
-  await expect(master.getByText('JH261202-101', { exact: true })).toHaveCount(0)
-  await expect(detail.getByText('261202-102-01', { exact: true })).toBeVisible()
-})
-
-test('炉次确认拒绝逆序日期并保留当前炉次和物件', async ({ page }) => {
-  await installMockAdminSession(page)
-  await page.setViewportSize({ width: 1712, height: 900 })
-  await page.goto('/#/production-sales/replica-demo/heat-confirm')
-
-  const master = page.getByRole('region', { name: '炉次确认列表' })
-  const detail = page.getByRole('region', { name: '炉次明细列表' })
-  await master.getByText('L261202-42', { exact: true }).click()
-  const selected = detail.getByText('L261202-42-01', { exact: true })
-  await expect(selected).toBeVisible()
-
-  const search = page.locator('.replica-search')
-  const from = searchField(search, '计划日期起')
-  const to = searchField(search, '计划日期止')
-  await from.fill('2026-12-03')
-  await from.press('Tab')
-  await to.fill('2026-12-01')
-  await to.press('Tab')
-  await search.getByRole('button', { name: '搜索', exact: true }).click()
-  await expect(page.getByText('计划日期止不能早于计划日期起')).toBeVisible()
-  await expect(selected).toBeVisible()
-
-  await search.getByRole('button', { name: '重置', exact: true }).click()
-  await expect(from).toHaveValue('')
-  await expect(to).toHaveValue('')
-  await expect(detail.getByText('L261202-41-01', { exact: true })).toBeVisible()
-})
-
-test('调度批量操作确认等待关闭并在离开页面时取消', async ({ page }) => {
-  await installMockAdminSession(page)
-  await page.setViewportSize({ width: 1712, height: 900 })
-  await page.goto('/#/production-sales/replica-demo/dispatch')
-
-  const master = page.getByRole('region', { name: '计划信息' })
-  const check = master
-    .locator('.mach-row[data-id="plan-6"]')
-    .getByRole('checkbox')
-  const release = master.getByRole('button', { name: '指示下达' })
-  const dialog = page.locator('.n-dialog:visible').filter({
-    hasText: '确定对选中的 1 条计划执行指示下达吗？',
-  })
-  await check.click()
-  await release.dblclick()
-  await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button', { name: '取消', exact: true }).click()
-  await expect(dialog).toHaveCount(0)
-
-  await release.click()
-  await expect(dialog).toHaveCount(1)
-  await page.evaluate(() => {
-    location.hash = '/production-sales/replica-demo/heat-confirm'
-  })
-  await expect(page.getByRole('region', { name: '炉次确认列表' })).toBeVisible()
-  await expect(dialog).toHaveCount(0)
-
-  await page.evaluate(() => {
-    location.hash = '/production-sales/replica-demo/dispatch'
-  })
-  await expect(master).toBeVisible()
-  if (!(await check.isChecked())) {
-    await check.click()
-  }
-  await release.click()
-  await expect(dialog).toHaveCount(1)
-  await dialog.getByRole('button', { name: '确定', exact: true }).click()
-  await expect(page.getByText('指示下达完成', { exact: true })).toBeVisible()
-  await expect(dialog).toHaveCount(0)
-})

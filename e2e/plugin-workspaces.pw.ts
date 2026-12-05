@@ -6,10 +6,9 @@
  */
 import { expect, test } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
-import { fileURLToPath } from 'node:url'
 import { installMockAdminSession } from './auth-fixture'
 import { placeMapMarker } from './map-assertions'
-const ROOT = fileURLToPath(new URL('..', import.meta.url))
+import { DOCX_TYPE } from '../src/config/vite/demoOfficeFiles'
 test.beforeEach(async ({ page }) => {
   await installMockAdminSession(page)
   await page.setViewportSize({ width: 1657, height: 1100 })
@@ -73,11 +72,15 @@ test('文件库默认直接阅读真实 Word，Excel 和 PDF 可切换，本地�
     'width',
     /^[1-9]\d+$/
   )
-  await page
-    .getByLabel('选择预览文件')
-    .setInputFiles(ROOT + '/public/demo-files/project-brief.docx')
+  const sample = await page.request.get('/demo-files/project-brief.docx')
+  expect(sample.ok()).toBe(true)
+  await page.getByLabel('选择预览文件').setInputFiles({
+    name: '项目协作本地副本.docx',
+    mimeType: DOCX_TYPE,
+    buffer: await sample.body(),
+  })
   await expect(page.locator('.document-main .workspace-toolbar')).toContainText(
-    'project-brief.docx'
+    '项目协作本地副本.docx'
   )
   await expect(page.locator('.document-preview')).toContainText(
     '把需求、设计与交付放在同一条清晰的协作路径中'

@@ -5,7 +5,7 @@
  * @Description: 远程订单协同的局部蓝灰布局，沿用产销主题
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 
 .remote-page {

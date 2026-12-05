@@ -65,28 +65,28 @@ Development enables Mock by default. The public demo uses an explicit `demo` dep
 
 | Capability              | Implemented behavior                                                                                                                                                         | Start here                                                                      |
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Forms and dialogs       | Dynamic fields/rules, dependencies, grid/step/dynamic layouts; async validation, submission locks, cancellation and draft protection; compact density with complete feedback | [Form configuration](./docs/form-configuration.md)                              |
-| Search                  | Configurable 3/4-column tracks, container adaptation, expand/collapse, history, field settings, fixed conditions and a shared search/reset query callback                    | [Search and selection](./docs/core-components.md#搜索与选择) (Chinese)          |
+| Forms and dialogs       | Dynamic fields/rules, dependencies, grid/step/dynamic layouts; async validation, submission locks, cancellation and draft protection; compact density with complete feedback | [Form configuration](./docs/README.md#表单配置)                                 |
+| Search                  | Configurable 3/4-column tracks, container adaptation, expand/collapse, history, field settings, fixed conditions and a shared search/reset query callback                    | [Search and selection](./docs/README.md#搜索与选择) (Chinese)                   |
 | Dates and options       | Dates, times, ranges, dependent constraints, remote options and free-text suggestions; multiple tags, long-label overflow and explicit clearing                              | [Demo entries](#component-and-grid-entries)                                     |
 | Entity selection        | Paged search, selected-value display and confirm/cancel; select a customer inside the current edit form                                                                      | [Sales implementation](./src/views/production-sales/sales-orders/operations.ts) |
 | Business tables         | `C_Table`: configured columns, CRUD editors, tree/expanded rows, native paging, row numbers, status tags, content sizing and row actions                                     | [Choosing a grid](#choosing-a-grid)                                             |
-| Dense data grids        | MachTable: virtualization, pinning, editing, merges, selection, paste, row ordering, import validation and complete snapshot output                                          | [MachTable scenarios](./docs/core-components.md#machtable-场景) (Chinese)       |
-| Dictionaries and enums  | Remote loading, deduplicated cache, typed values, distinct empty/error states and local retries; shared labels across forms, search, tables and details                      | [Dictionary integration](./docs/dictionaries.md)                                |
+| Dense data grids        | MachTable: virtualization, pinning, editing, merges, selection, paste, row ordering, import validation and complete snapshot output                                          | [MachTable scenarios](./docs/README.md#machtable-场景) (Chinese)                |
+| Dictionaries and enums  | Remote loading, deduplicated cache, typed values, distinct empty/error states and local retries; shared labels across forms, search, tables and details                      | [Dictionary integration](./docs/README.md#字典接入)                             |
 | Business composition    | Linked master/detail regions, independent pagination, resizable panes, precise totals, cross-region validation, batch preview and failed-item retries                        | [Production and sales](#production-and-sales)                                   |
 | Editing and workflows   | Code, Markdown, rich text, Cron previews, formula evaluation, diagrams and configurable workflow nodes                                                                       | [Workflow example](./src/views/demo/28-work-flow-editor/index.vue)              |
 | Files and visualization | Excel/CSV/ZIP, upload/download, previews, printing, signatures, crop, audio/video, calendars, timelines, Gantt and charts                                                    | [Live demo](https://robotadmin.cn)                                              |
 
 ### Identity, workspace and observability
 
-| Domain                     | Current implementation                                                                                                                                      |
-| -------------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Company sessions           | Activate an authorized company after verifying credentials; primary/additional memberships, company roles and company switching                             |
-| Permissions and governance | Users, roles, menus, dictionaries, dynamic routes, button permissions and temporary role grants; writes follow backend capability and revision checks       |
-| Workspace                  | 6 layouts, light/dark/system mode, tabs, page caching, theme settings and feature tours                                                                     |
-| Notifications              | Shared inbox, todos, templates, dispatches, audit and preferences; [local demo and remote contract](./docs/enterprise-notifications.md)                     |
-| Engineering and usage      | Current repository/build analysis, loading timeline, navigation PV, feature actions and duration percentiles; [metric definitions](./docs/observability.md) |
+| Domain                     | Current implementation                                                                                                                                        |
+| -------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Company sessions           | Activate an authorized company after verifying credentials; primary/additional memberships, company roles and company switching                               |
+| Permissions and governance | Users, roles, menus, dictionaries, dynamic routes, button permissions and temporary role grants; writes follow backend capability and revision checks         |
+| Workspace                  | 6 layouts, light/dark/system mode, tabs, page caching, theme settings and feature tours                                                                       |
+| Notifications              | Shared inbox, todos, templates, dispatches, audit and preferences; [local demo and remote contract](./docs/README.md#企业消息)                                |
+| Engineering and usage      | Current repository/build analysis, loading timeline, navigation PV, feature actions and duration percentiles; [metric definitions](./docs/README.md#工程观测) |
 
-Company switching clears old permissions, routes, tabs and cached pages. Identity generations reject stale requests. Remote governance writes follow the capability API; a frontend field-permission or data-scope demonstration does not establish backend write support. See [authentication](./docs/enterprise-auth.md) and [production integration](./docs/production-readiness.md).
+Company switching clears old permissions, routes, tabs and cached pages. Identity generations reject stale requests. Remote governance writes follow the capability API; a frontend field-permission or data-scope demonstration does not establish backend write support. See [authentication](./docs/README.md#企业认证) and [production integration](./docs/README.md#生产接入).
 
 ## Scene experiences
 
@@ -111,7 +111,7 @@ In the MachTable demo's default CRUD view, hover over or focus the order amount 
 
 Desktop panes resize, narrow layouts stack, and short viewports scroll. Grids retain internal scrolling, reachable paging and horizontal rails. Short order, heat and stock details shrink to content; larger bodies scroll within their limit.
 
-Public previews use local samples. The remote order workbench also supports authorized, read-only application queries. See the [order gateway contract](./docs/production-readiness.md#订单工作台只读接入) for fields, pagination and dynamic columns. The old `/#/demo/business-workbench` redirects to sales.
+Public previews use local samples. The remote order workbench also supports authorized, read-only application queries. See the [order gateway contract](./docs/README.md#订单工作台只读接入) for fields, pagination and dynamic columns. The old `/#/demo/business-workbench` redirects to sales.
 
 ### Component and grid entries
 
@@ -127,11 +127,9 @@ Public previews use local samples. The remote order workbench also supports auth
 | Dictionary composition | Sales coordination → “字典联动体验”                            | Shared requests, empty dictionaries, retries, scope switching, `0/false/"0"/"001"` and multiple values                |
 | Workflow               | `/#/editor/work-flow-editor`                                   | Nodes, approval modes, conditions, read-only preview, local drafts and export                                         |
 
-The demo directory contains **58 demo pages + 8 form layouts + 4 embedded components (70 index.vue files)**, counted separately from the six production/sales pages. See the [current integration guide](./docs/core-components.md) (Chinese) for further entries and composition examples.
+The demo directory contains **58 demo pages + 8 form layouts + 4 embedded components (70 index.vue files)**, counted separately from the six production/sales pages. See the [current integration guide](./docs/README.md#组件接入) (Chinese) for further entries and composition examples.
 
 MachTable ordering supports multi-item drag, keyboard movement, undo/redo and simulated save failure/version conflicts. Import validation previews normalized values and row problems before committing. The large-data viewport generates logical data in blocks of 200 rows and caches at most 8 blocks; it does not allocate a ten-million-row array.
-
-The order grid sizes columns from their content and shares spare space across them. When minimum widths exceed the viewport, the grid scrolls horizontally. Selection, row numbers, and actions retain their widths. The feature settings let you switch to proportional fit or natural widths.
 
 ### Page previews
 
@@ -177,7 +175,7 @@ These fragments use the project's installed auto-imports and asynchronous grid p
 
 Dynamic reports include a stable report/column-scheme ID in the preference key. The owner/key controls preference storage; selection belongs to the query and row identity, while dirty state belongs to the edit draft. Changing a preference key does not automatically clear selection or unsaved edits. Pages still own selection resets and draft protection at their business boundaries.
 
-Base appearance lives in [MachTable config](./src/config/mach-table.ts) and the [component plugin](./src/plugins/naive-ui-plugin.ts). MachTable inherits the light/dark theme from [App.vue](./src/App.vue); pages declare their scenes and business differences. See [composition examples](./docs/core-components.md) (Chinese) for forms, search, dictionaries and tables.
+Shared appearance lives in [MachTable config](./src/config/mach-table.ts) and the [component plugin](./src/plugins/naive-ui-plugin.ts). See [composition examples](./docs/README.md#组件接入) (Chinese) for forms, search, dictionaries and tables.
 
 ## Architecture options
 
@@ -190,7 +188,7 @@ Choose by **collaboration model and deployment boundaries**. Each architecture l
 | **Module Federation** | Separate `remoteEntry.js` artifact, Vue bridge, logistics consumer and integration checks      | Runtime consumption of remote modules and separate releases            | [`module-federation`](https://github.com/ChenyCHENYU/Robot_Admin/tree/module-federation) · [branch guide](https://github.com/ChenyCHENYU/Robot_Admin/blob/module-federation/README.md) |
 | **MicroApp**          | Portal, independent applications, iframe sandbox, theme and context communication              | Existing systems behind a portal and independently maintained teams    | [`micro-app`](https://github.com/ChenyCHENYU/Robot_Admin/tree/micro-app) · [upgrade guide](https://github.com/ChenyCHENYU/Robot_Admin/blob/micro-app/docs/MICRO_APP_UPGRADE.md)        |
 
-Versions and capabilities follow each branch's manifests. Switching architecture requires its integration and acceptance process. The Monorepo SaaS application is currently an architecture demonstration shell. The `systemApp / public / template` platform split is a [future plan](./docs/module-federation-platform-plan.md), distinct from the existing Module Federation branch.
+Versions and capabilities follow each branch's manifests. Switching architecture requires its integration and acceptance process. The Monorepo SaaS application is currently an architecture demonstration shell. The `systemApp / public / template` platform split is a [future plan](./docs/README.md#架构分支), distinct from the existing Module Federation branch.
 
 ## Package ecosystem
 
@@ -208,14 +206,14 @@ flowchart TB
 
 These are **the versions pinned by this application**. Full APIs and upstream capabilities follow each package's documentation.
 
-Pages bind public props to business data and reuse package types when extracting configuration. Search reset shares the query callback. Components handle nested table selection, list reordering, and editor lifecycle. See the [integration guide](./docs/core-components.md) for examples.
+Pages bind public props to business data and reuse package types when extracting configuration. Search reset shares the query callback. Components handle nested table selection, list reordering, and editor lifecycle. See the [integration guide](./docs/README.md#组件接入) for examples.
 
 | Package                                                                                              | Pinned version | Core capabilities                                                                       | Application responsibility                                        |
 | ---------------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.6`       | 78 business components, subpath imports, auto-import Resolver and independent styles    | Forms, tables, menus, editors and shared feedback                 |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`        | Static enums, resilient remote dictionaries, scoped cache and detail field bindings     | Shared translation for forms, search, details and both grids      |
 | [`@robot-admin/request-core`](https://www.npmjs.com/package/@robot-admin/request-core)               | `0.7.0`        | Instance-based request orchestration, auth recovery, cancellation and Headless CRUD     | Typed APIs, session consistency, list and editor state            |
-| [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.4.4`        | Core rules, composition, batch validation, Naive UI / Element Plus adapters             | Integrated into `C_Form`; configure rules directly                |
+| [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.5.0`        | Core rules, composition, batch validation, Naive UI / Element Plus adapters             | Integrated into `C_Form`; configure rules directly                |
 | [`@robot-admin/layout`](https://www.npmjs.com/package/@robot-admin/layout)                           | `3.3.4`        | 6 layouts, framework-independent settings protocol, Vue Headless and Naive entry points | Host-owned menus, routes and slots; package-owned layout behavior |
 | [`@robot-admin/theme`](https://www.npmjs.com/package/@robot-admin/theme)                             | `0.6.1`        | Theme core, Vue state, Naive UI adapter, light / dark / system                          | Shared component appearance and theme state                       |
 | [`@robot-admin/directives`](https://www.npmjs.com/package/@robot-admin/directives)                   | `2.1.0`        | 11 directives for permissions, copy, drag, debounce, throttle and more                  | Declarative interactions with unmount cleanup                     |
@@ -233,7 +231,7 @@ The grid integration uses **MachTable 0.42.15** · [`@agile-team/mach-table-vue`
 | Bundle budgets                    | Entry, preload, CSS, initial total, request count and largest async chunk; `bun run check:bundle`                                        |
 | Types and behavior                | Dual lint, style boundaries, type checks, Bun logic tests and mounted Vue components                                                     |
 | Browser regression                | Published-package builds, grid interaction, light/dark, narrow/short screens, tag navigation, account/company switching and actual paint |
-| Build identity                    | `/build-info.json` records version, environment, deployment profile, commit and build time; [traceability](./docs/build-identity.md)     |
+| Build identity                    | `/build-info.json` records version, environment, deployment profile, commit and build time; [traceability](./docs/README.md#构建身份)    |
 
 ```bash
 bun run verify                   # Lint, styles, types, logic/components, both build modes, budgets
@@ -241,9 +239,9 @@ bunx playwright install chromium  # First browser installation
 bun run test:e2e                  # Page regression against built artifacts
 ```
 
-The [CI configuration](./.github/workflows/ci.yml) includes verification, dependency audit, browser and high-DPI paint checks. Counts and measurements correspond to a specific commit and environment, rather than permanent performance promises. See [observability](./docs/observability.md).
+The [CI configuration](./.github/workflows/ci.yml) includes verification, dependency audit, browser and high-DPI paint checks. Counts and measurements correspond to a specific commit and environment, rather than permanent performance promises. See [observability](./docs/README.md#工程观测).
 
-[AGENTS.md](./AGENTS.md) and the [coding guide](./docs/coding-guide.md) define naming, layout, imports, styles and commits. Seven project Skills cover development workflows. Run `bun mcp/server.ts` to query component APIs, routes, endpoints and validation presets through the [MCP server](./mcp/server.ts).
+[AGENTS.md](./AGENTS.md) defines naming, layout, imports, styles and commits. Seven project Skills cover development workflows. Run `bun mcp/server.ts` to query component APIs, routes, endpoints and validation presets through the [MCP server](./mcp/server.ts).
 
 ## Business integration
 
@@ -260,7 +258,7 @@ VITE_API_BASE=/api
 API_PROXY_TARGET=https://your-api.example.com
 ```
 
-`bun run build` generates the public demo in `dist/`; `bun run build:application` creates application staging acceptance artifacts in `dist/application/`. Remote failures do not fall back to demo data. Configure real APIs and the gateway using the [production baseline](./docs/production-readiness.md).
+`bun run build` generates the public demo in `dist/`; `bun run build:application` creates application staging acceptance artifacts in `dist/application/`. Remote failures do not fall back to demo data. Configure real APIs and the gateway using the [production baseline](./docs/README.md#生产接入).
 
 ### 2. Align session, resource and write contracts
 
@@ -273,17 +271,17 @@ API_PROXY_TARGET=https://your-api.example.com
 | Governance boundary     | Capability-driven writes; data-scope summaries, constraints and audit are currently read-only. Field permissions are not integrated; capability errors keep writes disabled           |
 | Personal account        | Remote saves nickname/email/mobile, with explicit `null` clearing contacts. Avatar/bio and security toggles follow current read-only boundaries; password changes use a dedicated API |
 
-See [authentication](./docs/enterprise-auth.md) for membership/company activation and `src/api/*contract.ts` for resource fields. When integrating [Robot Cloud](https://github.com/ChenyCHENYU/Robot_Cloud), retain both build identities and gateway responses, and verify conflicts, revoked access, disabled membership and temporary-grant boundaries.
+See [authentication](./docs/README.md#企业认证) for membership/company activation and `src/api/*contract.ts` for resource fields. When integrating [Robot Cloud](https://github.com/ChenyCHENYU/Robot_Cloud), retain both build identities and gateway responses, and verify conflicts, revoked access, disabled membership and temporary-grant boundaries.
 
 ### 3. Add telemetry and deployment
 
-Usage statistics default to local browser samples. Site-wide aggregation requires same-origin collection/query APIs. Vercel Analytics / Speed Insights load only in production when explicitly enabled. [vercel.json](./vercel.json) supplies route fallback and security headers; other platforms follow the [production guide](./docs/production-readiness.md).
+Usage statistics default to local browser samples. Site-wide aggregation requires same-origin collection/query APIs. Vercel Analytics / Speed Insights load only in production when explicitly enabled. [vercel.json](./vercel.json) supplies route fallback and security headers; other platforms follow the [production guide](./docs/README.md#生产接入).
 
 ## Internationalization and design
 
 CSS variables and Naive UI providers share light/dark/system state across six layouts. Languages are `zh-cn / en / ja / ko`; Chinese is the source and only the selected external dictionary loads. Ordinary development and production builds do not call translation services.
 
-Generate new terms explicitly with `bun run i18n:generate`, review the language files and commit them. Language switching retains one refresh to synchronize static labels, menus and tabs. See [i18n maintenance](./docs/internationalization.md) and the [design system](./docs/design-system/README.md).
+Generate new terms explicitly with `bun run i18n:generate`, review the language files and commit them. Language switching retains one refresh to synchronize static labels, menus and tabs. See [i18n maintenance](./docs/README.md#国际化维护) and the [design system](./docs/README.md#主题与设计).
 
 ## Technology and structure
 
@@ -335,7 +333,7 @@ Robot_Admin/
 | Conventional commit                   | `bun run commit`                                                         |
 | dev / main branch sync                | `bun run deploy` detects the current branch and syncs after confirmation |
 
-Source-package development, isolated caches, port troubleshooting and further commands are covered in the [development guide](./docs/development.md). Release Please manages application versions and formal changelogs; history lives in [CHANGELOG.md](./CHANGELOG.md).
+Source-package development, isolated caches, port troubleshooting and further commands are covered in the [development guide](./docs/commands.md#联调与排查). Release Please manages application versions and formal changelogs; history lives in [CHANGELOG.md](./CHANGELOG.md).
 
 ## Robot ecosystem
 
@@ -354,17 +352,17 @@ The cover uses Robot H5's blue-violet R / robot mark, navy grid and typography. 
 
 ## Documentation and contribution
 
-| Topic                                  | Entry                                                                                                                                                                                |
-| -------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------ |
-| Current capabilities and composition   | [Components, search, grids and business scenarios](./docs/core-components.md) (Chinese)                                                                                              |
-| Dictionaries, enums and detail labels  | [Dictionary integration](./docs/dictionaries.md)                                                                                                                                     |
-| Forms, validation and async submission | [Form configuration](./docs/form-configuration.md)                                                                                                                                   |
-| Development and maintenance            | [Development](./docs/development.md) · [Documentation index](./docs/README.md)                                                                                                       |
-| Production integration                 | [Baseline](./docs/production-readiness.md) · [Authentication](./docs/enterprise-auth.md) · [Environment](./envs/README.md)                                                           |
-| Metrics, builds and regression         | [Observability](./docs/observability.md) · [Build identity](./docs/build-identity.md) · [Runtime regression](./docs/runtime-regression.md)                                           |
-| Grid business validation               | [Composite grid regression](./docs/table-regression.md) (Chinese): three browser engines, dynamic columns, resizing, modal validation, tags and account/company preference isolation |
-| Design and collaboration               | [Design system](./docs/design-system/README.md) · [Contributing](./CONTRIBUTING.md) · [Agent guide](./AGENTS.md)                                                                     |
-| History                                | [CHANGELOG](./CHANGELOG.md) · [Releases](https://github.com/ChenyCHENYU/Robot_Admin/releases)                                                                                        |
+| Topic                                  | Entry                                                                                                                                                                                   |
+| -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
+| Current capabilities and composition   | [Components, search, grids and business scenarios](./docs/README.md#组件接入) (Chinese)                                                                                                 |
+| Dictionaries, enums and detail labels  | [Dictionary integration](./docs/README.md#字典接入)                                                                                                                                     |
+| Forms, validation and async submission | [Form configuration](./docs/README.md#表单配置)                                                                                                                                         |
+| Development and maintenance            | [Development](./docs/commands.md#联调与排查) · [Documentation index](./docs/README.md)                                                                                                  |
+| Production integration                 | [Baseline](./docs/README.md#生产接入) · [Authentication](./docs/README.md#企业认证) · [Environment](./envs/README.md)                                                                   |
+| Metrics, builds and regression         | [Observability](./docs/README.md#工程观测) · [Build identity](./docs/README.md#构建身份) · [Runtime regression](./docs/README.md#运行时回归)                                            |
+| Grid business validation               | [Composite grid regression](./docs/README.md#表格业务回归) (Chinese): three browser engines, dynamic columns, resizing, modal validation, tags and account/company preference isolation |
+| Design and collaboration               | [Design system](./docs/README.md#主题与设计) · [Contributing](./CONTRIBUTING.md) · [Agent guide](./AGENTS.md)                                                                           |
+| History                                | [CHANGELOG](./CHANGELOG.md) · [Releases](https://github.com/ChenyCHENYU/Robot_Admin/releases)                                                                                           |
 
 Include the route, reproduction steps, browser version and build identity when reporting [GitHub Issues](https://github.com/ChenyCHENYU/Robot_Admin/issues). Author: [CHENY](https://github.com/ChenyCHENYU) · [ycyplus@gmail.com](mailto:ycyplus@gmail.com).
 

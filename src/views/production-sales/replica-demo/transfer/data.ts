@@ -8,30 +8,33 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
+  ActionItem,
   FormOption,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
 import {
   defineVueColumns,
+  defineVueTableConfig,
   selectionColumn,
   useMachTable,
   type CellValueChangedEvent,
   type RowClickEvent,
 } from '@agile-team/mach-table-vue'
-import { BUSINESS_DIALOG_BUTTONS } from '../../shared/actionIcons'
-import { FACTORIES, REPLICA_GRID } from '../presentation'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
+import { STEEL_DEMO_FACTORY_OPTIONS } from '@/config/enums'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
-
-export const TRANSFER_GRID = {
-  ...REPLICA_GRID,
-  columnLayout: 'auto',
-  domLayout: 'autoHeight',
-} as const
 
 export const TRANSFER_TABS = [
   { key: 'allocation', label: '物料分摊' },
   { key: 'history', label: '转移履历' },
 ] as const
+
+export const TRANSFER_DETAIL_GRID = defineVueTableConfig({
+  preset: ['list', 'replica'],
+  columnLayout: 'auto',
+  domLayout: 'autoHeight',
+  maxBodyHeight: 180,
+})
 
 const PROCESS_OPTIONS = ['EAF', 'LC', 'LF', 'VOD', '搅拌'].map(value => ({
   label: value,
@@ -40,7 +43,7 @@ const PROCESS_OPTIONS = ['EAF', 'LC', 'LF', 'VOD', '搅拌'].map(value => ({
 
 const seedSources = () =>
   PROCESS_OPTIONS.flatMap(({ value: process }, index) =>
-    FACTORIES.map(factory => ({
+    STEEL_DEMO_FACTORY_OPTIONS.map(factory => ({
       id: `${factory.value}-${process}`,
       plant: factory.value,
       factory: factory.label,
@@ -84,6 +87,22 @@ interface History {
   reason: string
   cancellation: string
 }
+
+interface CancellationDraft {
+  id: History['id']
+  reason: string
+}
+
+export const CANCELLATION_FIELDS: FormOption<CancellationDraft>[] = [
+  {
+    prop: 'reason',
+    label: '取消原因',
+    type: 'input',
+    required: true,
+    placeholder: '请输入取消原因',
+    attrs: { maxlength: 100, inputProps: { 'aria-label': '取消原因' } },
+  },
+]
 
 export const SOURCE_COLUMNS = defineVueColumns<Source>([
   { field: 'factory', headerName: '厂别' },
@@ -193,7 +212,7 @@ export const TRANSFER_SEARCH: SearchFormItem<ReturnType<typeof defaults>>[] = [
     type: 'select',
     label: '厂别',
     defaultValue: 'YTS0',
-    list: FACTORIES,
+    list: STEEL_DEMO_FACTORY_OPTIONS,
     attrs: { clearable: false },
   },
   { prop: 'process', type: 'select', label: '工序', list: PROCESS_OPTIONS },
@@ -209,7 +228,7 @@ function share(total: number, size: number, index: number) {
 /** 将转移状态从履历派生，确认和取消共用一份事实记录。 */
 export function useSteelTransfer() {
   const message = useMessage()
-  const dialog = useDialog()
+  const { confirm } = useComponentFeedback()
   const sourceTable = useMachTable<Source>()
   const targetTable = useMachTable<Target>({ selection: true })
   const sourceRows = ref(seedSources())
@@ -347,8 +366,6 @@ export function useSteelTransfer() {
     selectSource('')
   }
 
-  const cancellation = reactive({ open: false, reason: '' })
-
   /** 仅过滤显示范围，勾选及手调份额继续由原表和草稿保留。 */
   function filterTargets(keyword = targetSearch.value) {
     if (active.value?.status !== '可转移') {
@@ -408,17 +425,23 @@ export function useSteelTransfer() {
   }
 
   /** 只有总物耗守恒且来源可转移时才登记履历。 */
-  function confirm() {
+  function confirmAllocation() {
     const source = active.value
     if (!source || !canConfirm.value) return
     const rows = allocation.value
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
+    const explanation = reason.value.trim()
+    void confirm({
       title: '确认分摊',
       content: `确定将炉次 ${source.heat} 的钢水和物耗分摊至 ${rows.length} 个目标炉次吗？`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: () => {
+      action: () => {
+        if (
+          active.value !== source ||
+          allocation.value !== rows ||
+          !canConfirm.value
+        ) {
+          message.warning('分摊草稿已变化，请重新确认')
+          return false
+        }
         journal.value = [
           {
             id: crypto.randomUUID(),
@@ -433,7 +456,7 @@ export function useSteelTransfer() {
             material: source.material,
             status: '已确认',
             time: new Date().toLocaleString('sv-SE'),
-            reason: reason.value.trim(),
+            reason: explanation,
             cancellation: '',
           },
           ...journal.value,
@@ -444,31 +467,86 @@ export function useSteelTransfer() {
     })
   }
 
-  /** 取消履历后释放来源，保留取消原因及历史记录。 */
-  function cancel(): boolean {
-    const current = currentHistory.value
-    const explanation = cancellation.reason.trim()
-    if (!current || current.status !== '已确认' || !explanation) {
-      message.warning('请填写取消原因')
-      return false
-    }
-    journal.value = journal.value.map(row =>
-      row.id === current.id
-        ? { ...row, status: '已取消', cancellation: explanation }
-        : row
-    )
-    message.success('钢水转移已取消')
-    return true
-  }
+  const { editor: cancellationEditor, open: openCancellation } =
+    useFormModalEditor(({ id, reason: draftReason }: CancellationDraft) => {
+      const current = historyRows.value.find(row => row.id === id)
+      if (current?.status !== '已确认')
+        throw new Error('该记录已不可取消，请刷新履历后重试')
+      const explanation = draftReason.trim()
+      if (!explanation) throw new Error('请填写取消原因')
+
+      journal.value = journal.value.map(row =>
+        row.id === id
+          ? { ...row, status: '已取消', cancellation: explanation }
+          : row
+      )
+      message.success('钢水转移已取消')
+    })
+
+  const actions = {
+    revise: [
+      {
+        key: 'edit',
+        label: '调整原实绩',
+        type: 'warning',
+        buttonProps: { secondary: true },
+        disabled: () => active.value?.status !== '可转移',
+        onClick: reviseActual,
+      },
+    ],
+    restore: [
+      {
+        key: 'restore',
+        label: '恢复等额',
+        icon: 'mdi:restore',
+        buttonProps: { secondary: true },
+        disabled: () => !manual.value || editing.value,
+        onClick: () => overrides.clear(),
+      },
+    ],
+    confirm: [
+      {
+        key: 'confirm',
+        label: '确认分摊',
+        type: 'primary',
+        disabled: () => !canConfirm.value,
+        onClick: confirmAllocation,
+      },
+    ],
+    refreshHistory: [
+      {
+        key: 'refresh',
+        label: '刷新',
+        onClick: () => {
+          lastHistoryId.value = ''
+          message.success('履历已刷新')
+        },
+      },
+    ],
+    cancel: [
+      {
+        key: 'cancel',
+        label: '取消选中转移',
+        type: 'warning',
+        buttonProps: { secondary: true },
+        disabled: () => currentHistory.value?.status !== '已确认',
+        onClick: () => {
+          const row = currentHistory.value
+          if (row?.status === '已确认')
+            openCancellation({ id: row.id, reason: '' }, '取消钢水转移')
+        },
+      },
+    ],
+  } satisfies Record<string, ActionItem[]>
 
   const view = reactive({
     initialQuery,
     search,
+    actions,
     source: {
       rows: sources,
       active,
       materials,
-      revise: reviseActual,
       select: ({ rowNode }: RowClickEvent<Source>) => {
         if (rowNode.data && rowNode.data.id !== activeId.value)
           selectSource(rowNode.data.id)
@@ -486,34 +564,21 @@ export function useSteelTransfer() {
       remaining,
       hint: allocationHint,
       error: allocationError,
-      canConfirm,
-      manual,
       editing,
       reason,
-      confirm,
-      restore: () => overrides.clear(),
       edit: editAllocation,
     },
     history: {
       rows: historyRows,
-      current: currentHistory,
-      cancellation,
-      cancel,
       select: ({ rowNode }: RowClickEvent<History>) => {
         lastHistoryId.value = rowNode.data?.id ?? ''
-      },
-      openCancel: () => {
-        Object.assign(cancellation, { open: true, reason: '' })
-      },
-      refresh: () => {
-        lastHistoryId.value = ''
-        message.success('履历已刷新')
       },
     },
   })
   return {
     view,
     actualEditor,
+    cancellationEditor,
     sourceTable,
     targetTable,
   }

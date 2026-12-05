@@ -40,7 +40,6 @@ export function useMessageWorkspace() {
     'inbox'
   )
   const demoBusy = ref(false)
-  const advancedFilters = ref(false)
   const failureOperation = ref('mutation')
   const failureOptions = [
     { label: '下一次状态操作', value: 'mutation' },
@@ -51,6 +50,15 @@ export function useMessageWorkspace() {
   let release: (() => void) | undefined
   let routeIntent = 0
   const isInboxRoute = () => route.name === 'account-messages'
+
+  /** 主动关闭详情时移除深链接，保留当前收件筛选。 */
+  const dismissDetail = async () => {
+    closeDetail()
+    const { message: linkedMessage, ...query } = route.query
+    if (!isInboxRoute() || linkedMessage === undefined) return
+    routeIntent++
+    await router.replace({ query, hash: route.hash })
+  }
 
   const updateRoute = async (select: () => Promise<boolean>) => {
     const intent = ++routeIntent
@@ -313,7 +321,7 @@ export function useMessageWorkspace() {
     reader: proxyRefs({
       id: detailId,
       open: openDetail,
-      close: closeDetail,
+      close: dismissDetail,
       openBusiness,
     }),
     navigation: proxyRefs({
@@ -325,7 +333,6 @@ export function useMessageWorkspace() {
       workflowViews,
       activeWorkflowView,
       inboxTitle,
-      advancedFilters,
     }),
     demo: proxyRefs({
       busy: demoBusy,

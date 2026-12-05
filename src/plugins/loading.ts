@@ -27,8 +27,8 @@ export function removeLoading(): void {
   loading.setAttribute('data-leaving', '')
   loading.setAttribute('aria-hidden', 'true')
   const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 160,
-    easing: 'ease-out',
+    duration: 140,
+    easing: 'ease-in-out',
     fill: 'forwards',
   })
   void fade.finished.then(cleanUp, cleanUp)

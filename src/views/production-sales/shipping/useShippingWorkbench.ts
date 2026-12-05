@@ -5,18 +5,16 @@
  * @Description: 任务台账、配载控制器、看板与预约视图组合
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import {
-  BUSINESS_CONFIRM_DIALOG,
-  BUSINESS_DIALOG_BUTTONS,
-} from '../shared/actionIcons'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 import { defineTableColumns } from '@robot-admin/naive-ui-components/C_Table'
 import type {
   SearchConfig,
   TaskBoardMove,
 } from '@robot-admin/naive-ui-components'
-import { recordLink, weightCodec } from '../shared/presentation'
+import { withModifiers } from 'vue'
 import {
   createShipments,
+  formatShippingWeight,
   getShippingBooking,
   INITIAL_QUERY,
   SHIPMENT_STATES,
@@ -31,7 +29,7 @@ import { useShippingAllocation } from './useShippingAllocation'
 
 /** 库存、车辆与任务状态只在本页模型中协同，不产生任何后端写入。 */
 export function useShippingWorkbench() {
-  const dialog = useDialog()
+  const { confirm } = useComponentFeedback()
   const rows = ref(createShipments())
   const currentId = ref('SHIP-1')
   const pagination = reactive({ page: 1, pageSize: 10 })
@@ -124,10 +122,8 @@ export function useShippingWorkbench() {
       current.value &&
       !visibleRows.value.some(row => row.id === current.value.id)
   )
-  const taskPosition = computed(() =>
-    visibleRows.value.findIndex(row => row.id === currentId.value)
-  )
-  watch([currentId, taskPosition], ([, index]) => {
+  watch([currentId, () => visibleRows.value.length], () => {
+    const index = visibleRows.value.findIndex(row => row.id === currentId.value)
     if (index >= 0)
       pagination.page = Math.floor(index / pagination.pageSize) + 1
   })
@@ -162,18 +158,20 @@ export function useShippingWorkbench() {
     currentId.value = id
     allocation.restore(row)
   }
-  const choose = (id: string) => {
-    if (id === currentId.value || vehicle.busy) return
+  const choose = async (id: string) => {
+    const previous = currentId.value
+    if (id === previous || vehicle.busy) return
     if (allocation.isDirty()) {
-      dialog.warning({
-        ...BUSINESS_DIALOG_BUTTONS,
+      const accepted = await confirm({
+        type: 'warning',
         title: '车辆安排有未保存修改',
         content: '切换任务将放弃当前尚未生成装车单的车辆修改。',
         positiveText: '放弃并切换',
         negativeText: '保留当前任务',
-        onPositiveClick: () => activate(id),
       })
-    } else activate(id)
+      if (!accepted || currentId.value !== previous) return
+    }
+    activate(id)
   }
   const filterStage = (status: string | null) => {
     query.value.status = status
@@ -186,7 +184,9 @@ export function useShippingWorkbench() {
     activate,
     vehicleDirty: () => allocation.isDirty() || vehicle.busy,
   })
-  const rowProps = (row: Shipment) => ({ 'data-shipment-id': row.id })
+  const rowProps = (row: Shipment) => ({
+    'data-shipment-id': row.id,
+  })
   const isRowActionDisabled = (row: Shipment) =>
     row.status !== 'waiting' || allocation.isDirty() || vehicle.busy
   const taskTableConfig = computed(() => ({
@@ -214,14 +214,24 @@ export function useShippingWorkbench() {
       key: 'no',
       title: '发运单号',
       fixed: 'left',
-      render: row => recordLink(row.no, () => operations.openDetail(row)),
+      render: row =>
+        h(
+          'button',
+          {
+            class: 'ps-record-link',
+            type: 'button',
+            title: '查看详情',
+            onClick: withModifiers(() => operations.openDetail(row), ['stop']),
+          },
+          row.no
+        ),
     },
     { key: 'customer', title: '客户名称', resizable: true },
     { key: 'grade', title: '钢种' },
     {
       key: 'weightKg',
       title: '计划量 (t)',
-      render: row => weightCodec.format(row.weightKg / 1000),
+      render: row => formatShippingWeight(row.weightKg),
     },
     { key: 'destination', title: '目的地' },
     { key: 'window', title: '装车窗口', resizable: true },
@@ -242,24 +252,21 @@ export function useShippingWorkbench() {
     },
     { key: '_actions', title: '操作', fixed: 'right' },
   ])
-  const depart = () => {
-    if (current.value?.status !== 'loading' || vehicle.busy) return
-    const { id } = current.value
-    dialog.info({
-      ...BUSINESS_CONFIRM_DIALOG,
+  const depart = async () => {
+    const task = current.value
+    if (task?.status !== 'loading' || vehicle.busy) return
+    const accepted = await confirm({
+      type: 'info',
       title: '确认车辆出厂',
-      content: `${current.value.no} · ${current.value.plate}，请确认装车与出厂校核已完成。`,
+      content: `${task.no} · ${task.plate}，请确认装车与出厂校核已完成。`,
       positiveText: '确认出厂',
       negativeText: '取消',
-      onPositiveClick: () => {
-        rows.value = rows.value.map(row =>
-          row.id === id && row.status === 'loading'
-            ? { ...row, status: 'departed' }
-            : row
-        )
-        notice.value = '发运任务已确认出厂（本地演示）。'
-      },
     })
+    if (!accepted || vehicle.busy || current.value !== task) return
+    rows.value = rows.value.map(row =>
+      row.id === task.id ? { ...row, status: 'departed' } : row
+    )
+    notice.value = '发运任务已确认出厂（本地演示）。'
   }
   const canMoveTask = ({ task, to }: TaskBoardMove<ShippingBoardTask>) => {
     if (task.key !== currentId.value || vehicle.busy) return false
@@ -273,7 +280,7 @@ export function useShippingWorkbench() {
   const moveTask = (request: TaskBoardMove<ShippingBoardTask>) => {
     if (!canMoveTask(request)) return
     if (request.to.status === 'loading') void vehicle.assign()
-    else depart()
+    else void depart()
   }
   return {
     notice,
@@ -288,6 +295,7 @@ export function useShippingWorkbench() {
       rowProps,
       allRows: rows,
       current,
+      currentId,
       rows: visibleRows,
       outsideFilter: currentOutsideFilter,
       config: taskTableConfig,
@@ -295,7 +303,6 @@ export function useShippingWorkbench() {
       stages,
       columns,
       choose,
-      activateRow: (row: Shipment) => choose(row.id),
       actions: operations.taskActions,
       editor: operations.taskEditor,
     }),
@@ -319,6 +326,15 @@ export function useShippingWorkbench() {
     }),
     inspection: proxyRefs({
       shipment: operations.detailShipment,
+      details: computed(() => {
+        const shipment = operations.detailShipment.value
+        if (!shipment) return null
+        return {
+          ...shipment,
+          driver: shipment.vehicle?.driver || '待安排',
+          gate: shipment.vehicle?.gate || '待安排',
+        }
+      }),
       visible: operations.detailVisible,
     }),
   }

@@ -2,7 +2,7 @@
 
 # RobotAdmin 中文命令速查
 
-在项目根目录运行命令。`bun run` 会列出项目脚本，`bun run --help` 会显示 Bun 自带的参数说明。详细配置见[开发环境](./development.md)。
+在项目根目录运行命令。`bun run` 会列出项目脚本，`bun run --help` 会显示 Bun 自带的参数说明。项目配置和接入说明见[开发与接入](./README.md)。
 
 ## 开发与源码联调
 
@@ -54,3 +54,17 @@
 - `bun run prepare`　安装 Husky Git hooks，安装依赖时通常自动执行。
 - `bun run commit`　交互式生成符合项目规范的 Git 提交。
 - `bun run commitlint`　校验提交说明格式，通常由提交钩子调用。
+
+## 联调与排查
+
+- 普通开发、构建和类型检查使用已安装的发布包。仅联调本地 MachTable 时，使用 `USE_LOCAL_MACH_TABLE=true bun run dev`，其余依赖仍使用发布包。
+- 本地组件库与 MachTable 默认位于同级目录。用根目录 `.env.local` 中的 `NAIVE_UI_COMPONENTS_LOCAL_ROOT`、`MACH_TABLE_LOCAL_ROOT` 指向其他工作树。Vite 与本地类型检查共用目录配置；公开 API 变更后，在对应仓库重新构建声明。 [本地解析配置](../src/config/vite/localPackagesAlias.ts)
+- `bun run dev --host --port 1988` 可开放本机网卡访问。通过本机 IP 和 localhost 打开时，浏览器会分别保存会话和偏好。端口占用时先确认服务的工作目录。`VITE_DEVTOOLS=true bun run dev` 启用 DevTools，`VITE_CONSOLE_BANNER=false bun run dev` 关闭启动横幅。
+- 首次执行浏览器回归可用 `bunx playwright install chromium` 安装对应浏览器。联调组件源码时使用 `bunx --no-install playwright test --config e2e/config/playwright.local-components.config.ts`。
+
+## 发布流程
+
+1. 在明确授权的个人开发分支运行 `bun run verify`，完成提交并检查工作区。共享分支和游离 HEAD 无法作为发布源。
+2. `bun run deploy <个人分支>` 只读核对工作树、上游和远端。`bun run deploy` 会交互确认当前个人分支；非交互同步使用 `bun run deploy <个人分支> --sync`。
+3. 按个人分支 → `dev` → `main` 同步。脚本从最新远端目标创建合并，推送前核对父提交，推送后验证远端提交和祖先关系。网络失败、远端变化和合并冲突会停止后续步骤。功能分支默认保留。
+4. Release Please 的版本 PR 进入 `main` 后，用 `bun run sync-deploy-branch --check` 预览，再用 `bun run sync-deploy-branch` 合回发布记录。脚本核对版本、清单和日志，发现超出发布范围的改动或冲突会停止。

@@ -5,28 +5,38 @@
  * @Description: 企业消息中心选项、表单配置与安全展示规则
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import {
-  PRESET_RULES,
-  type FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import type {
+  FormOption,
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import type {
   NotificationCategory,
   NotificationChannel,
   NotificationPriority,
   NotificationStatus,
+  NotificationTaskStatus,
+  NotificationWorkflowRelationship,
+  NotificationWorkflowStatus,
 } from '@/api/notifications.contract'
 
 export const CATEGORY_OPTIONS = [
   { label: '系统通知', value: 'system' },
   { label: '业务消息', value: 'business' },
   { label: '风险告警', value: 'alarm' },
-]
+] satisfies {
+  label: string
+  value: NotificationCategory
+}[]
 export const PRIORITY_OPTIONS = [
   { label: '低', value: 'low' },
   { label: '普通', value: 'normal' },
   { label: '高', value: 'high' },
   { label: '紧急', value: 'urgent' },
-]
+] satisfies {
+  label: string
+  value: NotificationPriority
+}[]
 export const CHANNEL_OPTIONS = [
   { label: '站内信', value: 'inbox' },
   { label: '邮件', value: 'email' },
@@ -49,18 +59,103 @@ export const WORKFLOW_STATUS_OPTIONS = [
   { label: '已退回', value: 'returned' },
   { label: '已撤回', value: 'withdrawn' },
   { label: '已取消', value: 'cancelled' },
-]
+] satisfies {
+  label: string
+  value: NotificationWorkflowStatus
+}[]
 export const TASK_STATUS_OPTIONS = [
   { label: '待办理', value: 'pending' },
   { label: '处理中', value: 'in_progress' },
   { label: '已办结', value: 'done' },
   { label: '已取消', value: 'cancelled' },
-]
+] satisfies {
+  label: string
+  value: NotificationTaskStatus
+}[]
 export const WORKFLOW_RELATION_OPTIONS = [
   { label: '由我审批', value: 'assignee' },
   { label: '我发起的', value: 'initiator' },
   { label: '抄送给我', value: 'cc' },
+] satisfies {
+  label: string
+  value: NotificationWorkflowRelationship
+}[]
+export interface InboxSearchFilters {
+  keyword: string
+  category: NotificationCategory | null
+  priority: NotificationPriority | null
+  source: string
+  taskStatus: NotificationTaskStatus | null
+  workflowStatus: NotificationWorkflowStatus | null
+  relationship: NotificationWorkflowRelationship | null
+  dateRange: [number, number] | null
+}
+
+/** 返回独立草稿，搜索重置由字段类型统一提供空值。 */
+export const createInboxSearchFilters = (): InboxSearchFilters => ({
+  keyword: '',
+  category: null,
+  priority: null,
+  source: '',
+  taskStatus: null,
+  workflowStatus: null,
+  relationship: null,
+  dateRange: null,
+})
+
+export const INBOX_SEARCH_FIELDS: SearchFormItem<InboxSearchFilters>[] = [
+  {
+    prop: 'keyword',
+    type: 'input',
+    label: '关键词',
+    placeholder: '搜索标题、正文、业务编号',
+    attrs: { inputProps: { 'aria-label': '消息关键词' } },
+  },
+  {
+    prop: 'category',
+    type: 'select',
+    label: '消息分类',
+    list: CATEGORY_OPTIONS,
+    attrs: { 'aria-label': '消息分类' },
+  },
+  {
+    prop: 'priority',
+    type: 'select',
+    label: '消息优先级',
+    list: PRIORITY_OPTIONS,
+    attrs: { 'aria-label': '消息优先级' },
+  },
+  {
+    prop: 'source',
+    type: 'input',
+    label: '消息来源',
+    placeholder: '输入来源名称',
+    attrs: { inputProps: { 'aria-label': '消息来源' } },
+  },
+  {
+    prop: 'taskStatus',
+    type: 'select',
+    label: '办理状态',
+    list: TASK_STATUS_OPTIONS,
+    attrs: { 'aria-label': '办理状态' },
+  },
+  {
+    prop: 'workflowStatus',
+    type: 'select',
+    label: '审批状态',
+    list: WORKFLOW_STATUS_OPTIONS,
+    attrs: { 'aria-label': '审批状态' },
+  },
+  {
+    prop: 'relationship',
+    type: 'select',
+    label: '参与关系',
+    list: WORKFLOW_RELATION_OPTIONS,
+    attrs: { 'aria-label': '参与关系' },
+  },
+  { prop: 'dateRange', type: 'date-range', label: '收到日期', span: 2 },
 ]
+
 export const DISPATCH_STATUS = {
   draft: '草稿',
   scheduled: '待定时发送',
@@ -172,9 +267,8 @@ export const getEditorOptions = (
     attrs: { multiple: true },
     rules: [
       {
-        type: 'array',
+        ...PRESET_RULES.array('投递通道', 1),
         required: true,
-        min: 1,
         message: '至少选择一个投递通道',
         trigger: 'change',
       },

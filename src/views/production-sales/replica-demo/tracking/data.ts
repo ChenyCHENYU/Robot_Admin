@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:02:24
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 10:37:00
+ * @LastEditTime: 2026-12-03 18:58:22
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\tracking\data.ts
  * @Description: 生产进程、炉次成分、异常和时间维护
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -10,11 +10,13 @@
 import type {
   ActionItem,
   FormOption,
+  ResourceScheduleBookingTone,
+  ResourceScheduleRange,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
 import { defineVueColumns } from '@agile-team/mach-table-vue'
-import { actionIcons } from '../../shared/actionIcons'
-import { FACTORIES } from '../presentation'
+import { STEEL_DEMO_FACTORY_OPTIONS } from '@/config/enums'
+import { useDetailRecord } from '../useDetailRecord'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 
 const PROCESSES = [
@@ -31,6 +33,7 @@ const PROCESSES = [
 ] as const
 type Process = (typeof PROCESSES)[number]
 const PROCESS_OPTIONS = PROCESSES.map(value => ({ label: value, value }))
+const RESOURCES = PROCESSES.map(process => ({ key: process, label: process }))
 
 export const TRACK_STATUS = {
   normal: '整备',
@@ -40,6 +43,14 @@ export const TRACK_STATUS = {
   device: '设备故障',
 } as const
 type TrackStatus = keyof typeof TRACK_STATUS
+
+const BOOKING_TONES = {
+  normal: 'success',
+  planned: 'neutral',
+  waiting: 'warning',
+  accident: 'error',
+  device: 'info',
+} satisfies Record<TrackStatus, ResourceScheduleBookingTone>
 
 const TRACK_REASON = {
   normal: '',
@@ -64,20 +75,50 @@ interface ProgressRecord {
 }
 
 export const TRACK_DATE = '2026-12-02'
+export const TRACK_TIME_ZONE = 'Asia/Shanghai'
+const MINUTE = 60_000
+const HOUR = 60 * MINUTE
+const DAY = 24 * HOUR
+const dayFormatter = new Intl.DateTimeFormat('sv-SE', {
+  dateStyle: 'short',
+  timeZone: TRACK_TIME_ZONE,
+})
+const timeFormatter = new Intl.DateTimeFormat('zh-CN', {
+  hour: '2-digit',
+  minute: '2-digit',
+  hourCycle: 'h23',
+  timeZone: TRACK_TIME_ZONE,
+})
 
 const asTime = (minutes: number) =>
   [Math.floor(minutes / 60), minutes % 60]
     .map(value => value.toString().padStart(2, '0'))
     .join(':')
 
-/** 把同日时刻换算成分钟，供时间轴定位。 */
+/** 将作业时刻换算成日内分钟，不受浏览器所在时区影响。 */
 function asMinutes(time: string) {
   const [hour, minute] = time.split(':').map(Number)
   return hour * 60 + minute
 }
 
-const elapsed = (record: ProgressRecord) =>
-  asMinutes(record.end) - asMinutes(record.start)
+/** 结束时刻早于开始时刻时，工序在次日结束。 */
+function elapsed(record: ProgressRecord) {
+  const minutes = asMinutes(record.end) - asMinutes(record.start)
+  return minutes < 0 ? minutes + DAY / MINUTE : minutes
+}
+
+/** 生产日期使用工厂日界，结束边界为次日零点。 */
+function dayRange(date: string): ResourceScheduleRange {
+  const midnight = Date.parse(`${date}T00:00:00+08:00`)
+  return [midnight, midnight + DAY]
+}
+
+/** 显示结束日期，避免跨午夜记录被显示为同日倒序。 */
+function endStamp(row: ProgressRecord) {
+  const end =
+    dayRange(row.date)[0] + (asMinutes(row.start) + elapsed(row)) * MINUTE
+  return `${dayFormatter.format(end)} ${row.end}`
+}
 
 /** 构造可联动的炉次工序，时间全部在同一演示日。 */
 function createProgress(): ProgressRecord[] {
@@ -199,20 +240,33 @@ const emptyQuery = () => ({
   process: null as Process | null,
 })
 
-const SUMMARY = {
-  炉次号: (row: ProgressRecord) => row.heat,
-  工单号: (row: ProgressRecord) => row.workOrder,
-  订单号: (row: ProgressRecord) => row.order,
-  钢种: (row: ProgressRecord) => row.grade,
-  当前工序: (row: ProgressRecord) => row.process,
-  工序次数: () => 1,
-  实际开始: (row: ProgressRecord) => `${row.date} ${row.start}`,
-  实际结束: (row: ProgressRecord) => `${row.date} ${row.end}`,
-  '花费时间(min)': elapsed,
-  '标准时长(min)': () => 60,
-  '超时时长(min)': (row: ProgressRecord) => Math.max(0, elapsed(row) - 60),
-  最近异常原因: (row: ProgressRecord) => TRACK_REASON[row.status],
+/** 摘要无记录时仍保留原字段顺序，由描述组件渲染空值。 */
+function summarize(
+  row?: ProgressRecord
+): Record<string, string | number | undefined> {
+  const { heat, workOrder, order, grade, process } = row ?? {}
+  const minutes = row && elapsed(row)
+  return {
+    炉次号: heat,
+    工单号: workOrder,
+    订单号: order,
+    钢种: grade,
+    当前工序: process,
+    工序次数: row && 1,
+    实际开始: row && `${row.date} ${row.start}`,
+    实际结束: row && endStamp(row),
+    '花费时间(min)': minutes,
+    '标准时长(min)': row && 60,
+    '超时时长(min)':
+      minutes === undefined ? undefined : Math.max(0, minutes - 60),
+    最近异常原因: row && TRACK_REASON[row.status],
+  }
 }
+
+export const SUMMARY_FIELDS = Object.keys(summarize()).map(label => ({
+  key: label,
+  label,
+}))
 
 export const TRACKING_SEARCH: SearchFormItem<ReturnType<typeof emptyQuery>>[] =
   [
@@ -221,7 +275,7 @@ export const TRACKING_SEARCH: SearchFormItem<ReturnType<typeof emptyQuery>>[] =
       type: 'select',
       label: '工厂',
       defaultValue: 'YTS0',
-      list: FACTORIES,
+      list: STEEL_DEMO_FACTORY_OPTIONS,
       attrs: { clearable: false },
     },
     {
@@ -247,7 +301,7 @@ function toException(row: ProgressRecord) {
     type: TRACK_STATUS[row.status],
     reason: TRACK_REASON[row.status],
     start: `${row.date} ${row.start}`,
-    end: `${row.date} ${row.end}`,
+    end: endStamp(row),
     minutes,
     delay: Math.max(0, minutes - 60),
     handled: row.status === 'waiting' ? '待处理' : '已记录',
@@ -273,13 +327,33 @@ const hasException = (row: ProgressRecord) =>
   row.status === 'device' ||
   row.status === 'accident'
 
-export const timeBlockLabel = (row: ProgressRecord) =>
-  `${row.heat} · ${row.process} · ${row.start}–${row.end} · ${TRACK_STATUS[row.status]}`
+/** 保留原始记录供时间轴事件联动，不再由页面计算像素或百分比。 */
+function toBooking(row: ProgressRecord) {
+  const start = dayRange(row.date)[0] + asMinutes(row.start) * MINUTE
+  return {
+    key: row.id,
+    resourceKey: row.process,
+    label: row.heat,
+    start,
+    end: start + elapsed(row) * MINUTE,
+    tone: BOOKING_TONES[row.status],
+    exception: hasException(row),
+    row,
+  }
+}
 
-export const timeBlockStyle = (row: ProgressRecord) => ({
-  left: `${asMinutes(row.start) / 14.4}%`,
-  width: `${elapsed(row) / 14.4}%`,
-})
+type TrackingBooking = ReturnType<typeof toBooking>
+
+/** 工厂当天末端仍标为 24:00，避免与起点 00:00 混淆。 */
+function formatTick(time: number, end: number) {
+  return time === end ? '24:00' : timeFormatter.format(time)
+}
+
+/** 鼠标提示与读屏均包含业务状态及异常详情入口。 */
+function bookingLabel({ row, exception }: TrackingBooking) {
+  const label = `${row.heat} · ${row.process} · ${row.start}–${row.end} · ${TRACK_STATUS[row.status]}`
+  return exception ? `${label} · 双击或按 Enter 查看异常明细` : label
+}
 
 /** 同一炉次在时间轴、摘要和成分表中共享选择，维护弹窗保留独立草稿。 */
 export function useTrackingDemo() {
@@ -287,7 +361,7 @@ export function useTrackingDemo() {
   const records = ref(createProgress())
   const initialQuery = emptyQuery()
   const applied = ref(initialQuery)
-  const activeId = ref('')
+  const range = ref(dayRange(TRACK_DATE))
   const matches = computed(() =>
     records.value.filter(
       row =>
@@ -297,27 +371,14 @@ export function useTrackingDemo() {
         (!applied.value.process || row.process === applied.value.process)
     )
   )
-  const active = computed(
-    () =>
-      matches.value.find(row => row.id === activeId.value) ?? matches.value[0]
+  const { active, showDetail } = useDetailRecord(matches)
+
+  const bookings = computed(() => matches.value.map(toBooking))
+  const axisTicks = computed(() =>
+    Array.from({ length: 25 }, (_, hour) => range.value[0] + hour * HOUR)
   )
 
-  const lanes = computed(() =>
-    matches.value.length
-      ? PROCESSES.map(process => ({
-          process,
-          rows: matches.value.filter(row => row.process === process),
-        }))
-      : []
-  )
-
-  const summary = computed(() => {
-    const row = active.value
-    return Object.entries(SUMMARY).map(([label, format]) => ({
-      label,
-      value: row ? format(row) : undefined,
-    }))
-  })
+  const summary = computed(() => summarize(active.value))
   const limits = computed((): Chemistry[] => {
     if (!active.value) return []
     const { grade } = active.value
@@ -345,7 +406,8 @@ export function useTrackingDemo() {
   /** 应用当前查询，并以首条匹配工序作为起点。 */
   function search(params: typeof initialQuery) {
     applied.value = params
-    activeId.value = ''
+    range.value = dayRange(params.date ?? matches.value[0]?.date ?? TRACK_DATE)
+    showDetail()
   }
 
   const workFields = computed<FormOption<ProgressRecord>[]>(() => [
@@ -375,12 +437,12 @@ export function useTrackingDemo() {
   ])
   const { editor: workEditor, open: openWorkEditor } = useFormModalEditor(
     ({ id, start, end }: ProgressRecord) => {
-      if (!start || !end || start >= end)
-        throw new Error('实际结束时间必须晚于开始时间')
+      if (!start || !end || start === end)
+        throw new Error('实际开始和结束时间必须填写，且不能相同')
       records.value = records.value.map(row =>
         row.id === id ? { ...row, start, end } : row
       )
-      activeId.value = id
+      showDetail(id)
       message.success('作业时间已保存')
     }
   )
@@ -406,7 +468,7 @@ export function useTrackingDemo() {
       .map(toException)
   )
 
-  /** 打开当日异常列表，或定位到单个异常工序。 */
+  /** 打开查询日期的异常列表，或定位到单个异常工序。 */
   function openExceptions(row?: ProgressRecord) {
     if (row && !hasException(row)) return
     Object.assign(exception, {
@@ -423,7 +485,8 @@ export function useTrackingDemo() {
       label: '作业时间维护',
       type: 'warning',
       disabled: () => !active.value,
-      buttonProps: { secondary: true, renderIcon: actionIcons.pencilOutline },
+      icon: 'mdi:pencil-outline',
+      buttonProps: { secondary: true },
       onClick: () => {
         if (active.value) openWorkEditor(active.value, '作业时间维护')
       },
@@ -432,7 +495,7 @@ export function useTrackingDemo() {
       key: 'exceptions',
       label: '生产异常',
       type: 'error',
-      buttonProps: { renderIcon: actionIcons.alertCircleOutline },
+      icon: 'mdi:alert-circle-outline',
       onClick: () => openExceptions(),
     },
   ]
@@ -441,21 +504,23 @@ export function useTrackingDemo() {
     initialQuery,
     search,
     timeline: {
-      lanes,
+      resources: RESOURCES,
+      bookings,
+      range,
+      axisTicks,
+      dateLabel: computed(() => dayFormatter.format(range.value[0])),
+      formatTick: (time: number) => formatTick(time, range.value[1]),
+      bookingLabel,
+      tone: (booking: TrackingBooking) => booking.tone,
+      activatable: (booking: TrackingBooking) => booking.exception,
       active,
       statusLabel: computed(() =>
         active.value
           ? `${TRACK_STATUS[active.value.status]} / ${elapsed(active.value)} min`
           : '—'
       ),
-      hasException,
-      activate: (row: ProgressRecord) => {
-        activeId.value = row.id
-        openExceptions(row)
-      },
-      select: (id: string) => {
-        activeId.value = id
-      },
+      activate: (booking: TrackingBooking) => openExceptions(booking.row),
+      select: showDetail,
     },
     chemistry: { limits, samples },
     summary,
@@ -463,7 +528,6 @@ export function useTrackingDemo() {
     exception: {
       panel: exception,
       rows: exceptionRows,
-      show: openExceptions,
     },
   })
   return { view, workEditor, workFields }

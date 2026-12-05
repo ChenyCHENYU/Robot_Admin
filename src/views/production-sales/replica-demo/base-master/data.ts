@@ -14,7 +14,6 @@ import {
   referenceDefinition,
   type ReferenceField,
 } from '../components/ReferenceLedger/data'
-import { YES_NO } from '../presentation'
 
 const plant: ReferenceField = {
   key: 'plant',
@@ -46,7 +45,7 @@ export const MATERIAL_MASTER = referenceDefinition(
       key => ({
         key,
         label: key + '标识',
-        options: YES_NO,
+        options: ['是', '否'].map(value => ({ label: value, value })),
         width: 100,
       })
     ),

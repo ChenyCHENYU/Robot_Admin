@@ -5,7 +5,7 @@
  * @Description: 发运阶段导航、任务池、车辆安排与库存匹配组合布局
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 .shipping-views {
   padding: 12px;
@@ -200,4 +200,19 @@
   .shipping-stages {
     grid-template-columns: repeat(2, minmax(0, 1fr));
   }
+}
+
+.shipping-queue :deep(tr[aria-selected='true'] td) {
+  background: color-mix(in srgb, var(--ps-accent) 9%, var(--app-bg-content));
+}
+.shipping-queue :deep(tr[aria-selected='true'] td:first-child) {
+  box-shadow: inset 2px 0 var(--ps-accent);
+}
+.shipping-queue :deep(tbody tr) {
+  cursor: pointer;
+}
+
+.shipping-queue :deep(tbody tr:focus-visible) {
+  outline: 2px solid var(--app-primary);
+  outline-offset: -2px;
 }

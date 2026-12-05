@@ -11,13 +11,11 @@ import { defineComponent, h, nextTick, ref, type VNodeChild } from 'vue'
 import {
   NDialogProvider,
   NMessageProvider,
+  NButton,
   NInput,
   useDialogReactiveList,
 } from 'naive-ui'
-import {
-  C_Form,
-  type SubmitEventPayload,
-} from '@robot-admin/naive-ui-components/C_Form'
+import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
 import { useDictionaryManagement } from '@/views/sys-manage/dictionary-manage/useDictionaryManagement'
 import { useMenuManagement } from '@/views/sys-manage/menu-manage/useMenuManagement'
 import { useRoleManagement } from '@/views/sys-manage/role-manage/useRoleManagement'
@@ -27,6 +25,7 @@ import { useUserManagement } from '@/views/sys-manage/user-manage/useUserManagem
 import { C_Table } from '@robot-admin/naive-ui-components/C_Table'
 import { DEFAULT_DICT_FORM_DATA } from '@/views/sys-manage/dictionary-manage/data'
 import { DEFAULT_FORM_DATA } from '@/views/sys-manage/menu-manage/data'
+import { DEFAULT_ROLE_FORM_DATA } from '@/views/sys-manage/role-manage/data'
 import { MOCK_PERMISSION_RESOURCES } from '@/views/sys-manage/permission-manage/data'
 import { addDictApi, deleteDictApi } from '@/api/dictionary-manage'
 import { addMenuApi, deleteMenuApi, updateMenuApi } from '@/api/menu-manage'
@@ -36,7 +35,7 @@ import {
   updateRoleApi,
 } from '@/api/role-manage'
 import type { RoleFormData } from '@/api/role-manage.contract'
-import type { ResetPasswordForm, UserData } from '@/api/user-manage.contract'
+import type { UserData } from '@/api/user-manage.contract'
 import {
   createUserApi,
   getUserListApi,
@@ -212,31 +211,38 @@ test('菜单与字典保存使用已校验模型，并保留领域归一化与�
   const menu = mountController(useMenuManagement).controller
   await flushPromises()
   dictionary.editor.add()
-  const { state } = dictionary.editor
-  state.setModel({ ...DEFAULT_DICT_FORM_DATA, name: '未校验的新输入' })
-  menu.editor.model.name = '未校验的新输入'
-
+  const dictionaryState = dictionary.editor.state
+  dictionaryState.setModel({
+    ...DEFAULT_DICT_FORM_DATA,
+    name: '未校验的新输入',
+  })
   const validated = {
     ...DEFAULT_DICT_FORM_DATA,
     name: ' 已校验字典 ',
     typeCode: 'USER_STATUS',
   }
   vi.mocked(addDictApi).mockRejectedValueOnce(new Error('字典暂时无法写入'))
-  await expect(state.submit(validated)).resolves.toBe(false)
-  expect(state.model.value?.name).toBe('未校验的新输入')
-  await expect(state.submit(validated)).resolves.toBe(true)
-  await menu.editor.config.onSubmit?.({
-    model: { ...DEFAULT_FORM_DATA, name: ' 已校验菜单 ', path: ' /saved ' },
-  } as SubmitEventPayload<typeof menu.editor.model>)
-  await menu.editor.config.onSubmit?.({
-    model: {
-      ...DEFAULT_FORM_DATA,
-      id: 'menu-a',
-      revision: 9,
-      name: ' 已校验菜单 ',
-      path: ' /saved ',
-    },
-  } as SubmitEventPayload<typeof menu.editor.model>)
+  await expect(dictionaryState.submit(validated)).resolves.toBe(false)
+  expect(dictionaryState.model.value?.name).toBe('未校验的新输入')
+  await expect(dictionaryState.submit(validated)).resolves.toBe(true)
+
+  menu.editor.add()
+  const menuState = menu.editor.state
+  menuState.setModel({ ...DEFAULT_FORM_DATA, name: '未校验的新输入' })
+  await menuState.submit({
+    ...DEFAULT_FORM_DATA,
+    name: ' 已校验菜单 ',
+    path: ' /saved ',
+  })
+  const savedMenu = {
+    ...DEFAULT_FORM_DATA,
+    id: 'menu-a',
+    revision: 9,
+    name: ' 已校验菜单 ',
+    path: ' /saved ',
+  }
+  menu.editor.edit(savedMenu)
+  await menuState.submit(savedMenu)
 
   expect(addDictApi).toHaveBeenCalledWith(
     expect.objectContaining({ name: '已校验字典', code: 'USER_STATUS' })
@@ -248,44 +254,53 @@ test('菜单与字典保存使用已校验模型，并保留领域归一化与�
     expect.objectContaining({ id: 'menu-a', revision: 9, name: '已校验菜单' }),
     'company-a'
   )
-  expect(dictionary.editor.state.visible.value).toBe(false)
-  expect(menu.editor.model.name).toBe('未校验的新输入')
+  expect(dictionaryState.visible.value).toBe(false)
+  expect(menuState.model.value).toBeNull()
 })
 
-test('角色表单通过真实校验后只提交一次，锁定输入且提交状态不会反向禁用提交入口', async () => {
+test('角色弹窗通过真实校验后只提交一次，保存期间锁定输入并在成功后关闭', async () => {
   const pending = deferred<Awaited<ReturnType<typeof createRoleApi>>>()
   vi.mocked(createRoleApi).mockReturnValueOnce(pending.promise)
   const { controller, wrapper } = mountController(useRoleManagement, role =>
-    h(C_Form<RoleFormData>, {
-      ref: role.formRef,
-      modelValue: role.editor.model,
-      options: role.editor.options,
-      config: role.editor.config,
-      'onUpdate:modelValue': model => Object.assign(role.editor.model, model),
+    h(C_FormModal<RoleFormData>, {
+      ...role.roleEditor,
+      createText: '确认添加',
     })
   )
-  await flushPromises()
-  controller.formRef.value?.setFields({
-    name: '业务审核员',
-    code: 'business_auditor',
-    type: 'custom',
-    sort: 1,
-  })
-  await nextTick()
+  try {
+    controller.ledger.toolbar.find(action => action.key === 'add')?.onClick?.()
+    await flushPromises()
+    const inputs = wrapper.findAllComponents(NInput)
+    const name = inputs.find(
+      input => input.props('placeholder') === '请输入角色名称'
+    )
+    const code = inputs.find(
+      input => input.props('placeholder') === '请输入角色编码'
+    )
+    expect(name).toBeDefined()
+    expect(code).toBeDefined()
+    await name!.get('input').setValue('业务审核员')
+    await code!.get('input').setValue('business_auditor')
+    await nextTick()
 
-  const submitted = controller.formRef.value!.submit()
-  await flushPromises()
-  expect(createRoleApi).toHaveBeenCalledTimes(1)
-  expect(controller.formRef.value!.isSubmitting).toBe(true)
-  expect(controller.editor.config.disabled).not.toBe(true)
-  expect(
-    wrapper.findAllComponents(NInput).every(input => input.props('disabled'))
-  ).toBe(true)
-  await expect(controller.formRef.value!.submit()).resolves.toBe(false)
-  pending.resolve(undefined)
-  await expect(submitted).resolves.toBe(true)
-  expect(createRoleApi).toHaveBeenCalledTimes(1)
-  expect(controller.formRef.value!.isSubmitting).toBe(false)
+    const save = wrapper
+      .findAllComponents(NButton)
+      .find(button => button.text() === '确认添加')
+    expect(save).toBeDefined()
+    await save!.trigger('click')
+    await flushPromises()
+    expect(createRoleApi).toHaveBeenCalledTimes(1)
+    expect(controller.roleEditor.editor.loading.value).toBe(true)
+    expect(name!.get('input').element.closest('[inert]')).not.toBeNull()
+    expect(code!.get('input').element.closest('[inert]')).not.toBeNull()
+    await save!.trigger('click')
+    pending.resolve(undefined)
+    await flushPromises()
+    expect(createRoleApi).toHaveBeenCalledTimes(1)
+    expect(controller.roleEditor.editor.visible.value).toBe(false)
+  } finally {
+    wrapper.unmount()
+  }
 })
 
 test('旧公司打开的菜单和字典确认在切公司后均不能写入', async () => {
@@ -330,7 +345,7 @@ test('角色内置表格保存拒绝向组件传播，失败不会被误判为�
   vi.mocked(updateRoleApi).mockRejectedValueOnce(new Error('版本已变化'))
   await expect(
     controller.ledger.saveRow({
-      ...controller.editor.model,
+      ...DEFAULT_ROLE_FORM_DATA,
       id: 'role-a',
       name: '审核员',
       code: 'auditor',
@@ -397,22 +412,16 @@ test('密码草稿关闭即清空，切公司后旧目标不能发起密码重�
       revision: 8,
       membershipRevision: 3,
     })
-    Object.assign(controller.panel.model, {
+    controller.editor.setModel({
       newPassword: 'unit-example-key',
       confirmPassword: 'unit-example-key',
     })
     activeCompanyId = 'company-b'
-    await expect(
-      controller.panel.config.onSubmit?.({
-        model: { ...controller.panel.model },
-      } as SubmitEventPayload<ResetPasswordForm>)
-    ).rejects.toThrow('当前公司已切换')
+    await expect(controller.editor.submit()).resolves.toBe(false)
     expect(resetUserPasswordApi).not.toHaveBeenCalled()
-    controller.panel.visible = false
-    expect(controller.panel.model).toEqual({
-      newPassword: '',
-      confirmPassword: '',
-    })
+    expect(controller.editor.visible.value).toBe(true)
+    controller.editor.close()
+    expect(controller.editor.model.value).toBeNull()
   } finally {
     wrapper.unmount()
   }
@@ -430,6 +439,61 @@ test('权限表格编辑打开领域表单并保留记录，点击编辑不会�
   expect(controller.resourceEditor.data.id).toBe(permission.id)
   expect(controller.resourceEditor.data.name).toBe(permission.name)
   expect(permission).toEqual(MOCK_PERMISSION_RESOURCES[0])
+})
+
+test('临时授权候选使用真实页码、筛选启用成员并丢弃旧公司响应', async () => {
+  const { controller, wrapper } = mountController(usePermissionManagement)
+  const member: UserData = {
+    id: 'staff-a',
+    username: 'checker',
+    nickname: '检查员',
+    status: 1,
+    userType: 'internal',
+    roleIds: [],
+    createTime: '2026-10-18',
+  }
+  const stale = deferred<Awaited<ReturnType<typeof getUserListApi>>>()
+  const response = {
+    code: '0',
+    msg: '',
+    data: {
+      list: [member, { ...member, id: 'staff-disabled', status: 0 }],
+      total: 37,
+      page: 2,
+      pageSize: 20,
+    },
+  }
+  vi.mocked(getUserListApi)
+    .mockResolvedValueOnce(response)
+    .mockReturnValueOnce(stale.promise)
+  try {
+    const source = controller.temporaryGrants.options.find(
+      option => option.prop === 'userId'
+    )?.source
+    if (!source || typeof source === 'function')
+      throw new Error('目标成员表单必须配置远程数据源')
+    const { signal } = new AbortController()
+    const query = { search: '检查', page: 2, pageSize: 20, signal }
+    const load = () => source.request({ ...query, filters: source.filters })
+
+    await expect(load()).resolves.toEqual({ rows: [member], total: 37 })
+    expect(getUserListApi).toHaveBeenLastCalledWith(
+      {
+        keyword: '检查',
+        page: 2,
+        pageSize: 20,
+        status: 1,
+        contextId: 'company-a',
+      },
+      signal
+    )
+    const pending = load()
+    activeCompanyId = 'company-b'
+    stale.resolve(response)
+    await expect(pending).rejects.toMatchObject({ name: 'AbortError' })
+  } finally {
+    wrapper.unmount()
+  }
 })
 
 test('用户批量操作成功后清空表格真实勾选，列表刷新不会恢复旧选择', async () => {

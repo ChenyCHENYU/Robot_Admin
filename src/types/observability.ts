@@ -53,6 +53,8 @@ export interface ProjectMetrics {
   schemaVersion: 1
   generatedAt: string
   version: string
+  /** 开发服务所读取的本地构建时间，与本次源码清单采集时间独立。 */
+  buildSnapshotAt?: string
   inventory: {
     vueFiles: number
     components: number

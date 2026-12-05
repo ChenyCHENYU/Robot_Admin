@@ -6,6 +6,8 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { FormItemRule } from 'naive-ui/es'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import { REGEX_PATTERNS } from '@robot-admin/form-validate'
 import type {
   UserType,
   UserFormData,
@@ -103,9 +105,12 @@ export const TABLE_COLUMN_CONFIG = {
 } as const
 
 // ==================== 表单验证规则 ====================
-export const USER_FORM_RULES: Record<string, FormItemRule[]> = {
+export const USER_FORM_RULES = {
   username: [
-    { required: true, message: '请输入用户名', trigger: ['input', 'blur'] },
+    {
+      ...PRESET_RULES.required('用户名', ['input', 'blur']),
+      message: '请输入用户名',
+    },
     {
       min: 3,
       max: 20,
@@ -114,10 +119,16 @@ export const USER_FORM_RULES: Record<string, FormItemRule[]> = {
     },
   ],
   nickname: [
-    { required: true, message: '请输入昵称', trigger: ['input', 'blur'] },
+    {
+      ...PRESET_RULES.required('昵称', ['input', 'blur']),
+      message: '请输入昵称',
+    },
   ],
   userType: [
-    { required: true, message: '请选择用户类型', trigger: ['change', 'blur'] },
+    {
+      ...PRESET_RULES.required('用户类型', ['change', 'blur']),
+      message: '请选择用户类型',
+    },
   ],
   email: [
     {
@@ -128,13 +139,16 @@ export const USER_FORM_RULES: Record<string, FormItemRule[]> = {
   ],
   phone: [
     {
-      pattern: /^1[3-9]\d{9}$/,
+      pattern: REGEX_PATTERNS.CHINA_MOBILE.source,
       message: '请输入正确的手机号',
       trigger: ['input', 'blur'],
     },
   ],
   password: [
-    { required: true, message: '请输入密码', trigger: ['input', 'blur'] },
+    {
+      ...PRESET_RULES.required('密码', ['input', 'blur']),
+      message: '请输入密码',
+    },
     {
       min: 8,
       max: 64,
@@ -142,12 +156,15 @@ export const USER_FORM_RULES: Record<string, FormItemRule[]> = {
       trigger: ['input', 'blur'],
     },
     {
-      pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/,
-      message: '密码必须同时包含大写字母、小写字母和数字',
+      ...PRESET_RULES.pattern(
+        '密码',
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d).+$/,
+        '密码必须同时包含大写字母、小写字母和数字'
+      ),
       trigger: ['input', 'blur'],
     },
   ],
-}
+} satisfies Record<string, FormItemRule[]>
 
 // ==================== 默认数据 ====================
 export const DEFAULT_USER_FORM_DATA: UserFormData = {

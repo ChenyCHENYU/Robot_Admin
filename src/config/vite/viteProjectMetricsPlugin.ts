@@ -120,7 +120,29 @@ export const readBuildMetrics = (
   }
 }
 
-/** 开发态不使用旧 dist 数据；生产指标与部署产物一同生成。 */
+/** 仅采用当前版本、同一输出目录的真实构建报告。 */
+function readBuildSnapshot(outDir: string, version: string) {
+  try {
+    const snapshot = JSON.parse(
+      readFileSync(join(outDir, FILE_NAME), 'utf8')
+    ) as ProjectMetrics
+    if (
+      snapshot.schemaVersion === 1 &&
+      snapshot.version === version &&
+      Number.isFinite(Date.parse(snapshot.generatedAt)) &&
+      Array.isArray(snapshot.build?.assets) &&
+      snapshot.build.assets.some(
+        asset => asset.kind === 'js' && asset.bytes > 0
+      )
+    )
+      return { build: snapshot.build, buildSnapshotAt: snapshot.generatedAt }
+  } catch {
+    // 尚未构建，或正在重新写入报告时，源码清单仍可读取。
+  }
+  return null
+}
+
+/** 生产指标随部署产物生成；开发服务另外标明本地构建的采集时间。 */
 export const createProjectMetricsPlugin = (): Plugin => {
   let root = process.cwd()
   let outDir = 'dist'
@@ -157,7 +179,7 @@ export const createProjectMetricsPlugin = (): Plugin => {
         )
       )
     },
-    /** 本机开发仅提供源码清单，构建体积保持未测状态。 */
+    /** 开发模式始终读取当前源码清单，构建指标取最近生成的本地产物。 */
     configureServer(server) {
       server.middlewares.use((request, response, next) => {
         if (
@@ -167,9 +189,11 @@ export const createProjectMetricsPlugin = (): Plugin => {
           next()
           return
         }
+        const metrics = report(null)
+        const snapshot = readBuildSnapshot(outDir, metrics.version)
         response.setHeader('Content-Type', 'application/json')
         response.setHeader('Cache-Control', 'no-store')
-        response.end(JSON.stringify(report(null)))
+        response.end(JSON.stringify({ ...metrics, ...snapshot }))
       })
     },
   }

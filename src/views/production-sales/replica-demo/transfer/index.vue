@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:17:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 10:37:00
+ * @LastEditTime: 2026-12-03 18:58:22
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\transfer\index.vue
  * @Description: 钢水转移的来源、物耗、分摊预览和履历
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -17,7 +17,15 @@
       :model-value="view.initialQuery"
       aria-label="钢水转移查询"
       :form-item-list="TRANSFER_SEARCH"
-      :config="REPLICA_SEARCH"
+      :config="{
+        layout: 'grid',
+        columns: 4,
+        fieldMinWidth: 215,
+        labelPlacement: 'left',
+        labelWidth: 96,
+        requireValue: false,
+        searchOnReset: true,
+      }"
       @search="view.search"
     />
     <C_Tabs
@@ -36,11 +44,10 @@
           <div class="transfer-source-grid">
             <MachTable
               :ref="sourceTable.ref"
-              v-bind="TRANSFER_GRID"
+              :preset="['list', 'replica-paged']"
+              dom-layout="autoHeight"
               :row-data="view.source.rows"
               :column-defs="SOURCE_COLUMNS"
-              :pagination="REPLICA_PAGINATION"
-              :theme="colorMode"
               :max-body-height="240"
               row-selection="single"
               select-on-row-click
@@ -78,15 +85,10 @@
         </div>
         <div class="transfer-source-actions">
           <span>钢水量与物耗在原实绩中调整；已转移时须先取消</span>
-          <NButton
-            size="small"
-            type="warning"
-            secondary
-            :render-icon="actionIcons.pencilOutline"
-            :disabled="view.source.active?.status !== '可转移'"
-            @click="view.source.revise"
-            >调整原实绩</NButton
-          >
+          <C_ActionBar
+            :actions="view.actions.revise"
+            :config="{ size: 'small', wrap: true }"
+          />
         </div>
         <div class="transfer-pair">
           <section class="replica-panel transfer-card">
@@ -96,11 +98,9 @@
               class="transfer-small-grid"
             >
               <MachTable
-                v-bind="TRANSFER_GRID"
+                v-bind="TRANSFER_DETAIL_GRID"
                 :row-data="view.source.materials"
                 :column-defs="MATERIAL_COLUMNS"
-                :theme="colorMode"
-                :max-body-height="180"
               />
             </div>
             <NEmpty
@@ -133,6 +133,7 @@
                   ><template #icon
                     ><C_Icon
                       name="mdi:magnify"
+                      size="1em"
                       aria-hidden="true" /></template
                   >查询</NButton
                 >
@@ -144,13 +145,11 @@
             >
               <MachTable
                 :ref="targetTable.ref"
-                v-bind="TRANSFER_GRID"
+                v-bind="TRANSFER_DETAIL_GRID"
                 :row-data="view.target.rows"
                 :column-defs="TARGET_COLUMNS"
-                :theme="colorMode"
                 row-selection="multiple"
                 :row-number="false"
-                :max-body-height="180"
               >
                 <template #empty
                   ><NEmpty
@@ -174,14 +173,10 @@
           <header class="transfer-heading">
             <h2>物料分摊预览</h2>
             <small>双击或按 Enter 编辑物耗，未手调的炉次均摊剩余物耗</small>
-            <NButton
-              size="small"
-              secondary
-              :disabled="!view.allocation.manual || view.allocation.editing"
-              :render-icon="actionIcons.restore"
-              @click="view.allocation.restore"
-              >恢复等额</NButton
-            >
+            <C_ActionBar
+              :actions="view.actions.restore"
+              :config="{ size: 'small', wrap: true }"
+            />
           </header>
           <div class="transfer-context">
             <span
@@ -205,11 +200,9 @@
             class="transfer-preview-grid"
           >
             <MachTable
-              v-bind="TRANSFER_GRID"
+              v-bind="TRANSFER_DETAIL_GRID"
               :row-data="view.allocation.rows"
               :column-defs="ALLOCATION_COLUMNS"
-              :theme="colorMode"
-              :max-body-height="180"
               @cell-editing-started="view.allocation.editing = true"
               @cell-editing-stopped="view.allocation.editing = false"
               @cell-value-changed="view.allocation.edit"
@@ -232,14 +225,10 @@
               size="small"
               clearable
             />
-            <NButton
-              size="small"
-              type="primary"
-              :disabled="!view.allocation.canConfirm"
-              :render-icon="actionIcons.check"
-              @click="view.allocation.confirm"
-              >确认分摊</NButton
-            >
+            <C_ActionBar
+              :actions="view.actions.confirm"
+              :config="{ size: 'small', wrap: true }"
+            />
           </div>
         </section>
       </template>
@@ -247,20 +236,17 @@
         <section class="replica-panel transfer-card">
           <header class="transfer-heading">
             <h2>钢水转移物料分摊履历</h2>
-            <NButton
-              size="small"
-              :render-icon="actionIcons.restore"
-              @click="view.history.refresh"
-              >刷新</NButton
-            >
+            <C_ActionBar
+              :actions="view.actions.refreshHistory"
+              :config="{ size: 'small', wrap: true }"
+            />
           </header>
           <div class="transfer-history-grid">
             <MachTable
-              v-bind="TRANSFER_GRID"
+              :preset="['list', 'replica-paged']"
+              dom-layout="autoHeight"
               :row-data="view.history.rows"
               :column-defs="HISTORY_COLUMNS"
-              :pagination="REPLICA_PAGINATION"
-              :theme="colorMode"
               :max-body-height="320"
               @row-clicked="view.history.select"
             >
@@ -274,15 +260,10 @@
             </MachTable>
           </div>
           <div class="replica-actions">
-            <NButton
-              size="small"
-              type="warning"
-              secondary
-              :disabled="view.history.current?.status !== '已确认'"
-              :render-icon="actionIcons.close"
-              @click="view.history.openCancel"
-              >取消选中转移</NButton
-            >
+            <C_ActionBar
+              :actions="view.actions.cancel"
+              :config="{ size: 'small', wrap: true }"
+            />
           </div>
         </section>
       </template>
@@ -290,54 +271,32 @@
     <C_FormModal
       :editor="actualEditor"
       :options="ACTUAL_FIELDS"
-      :config="REPLICA_COMPACT_EDITOR"
+      :config="editorConfig"
       :width="550"
       save-text="保存"
     />
-    <NModal
-      v-bind="BUSINESS_DIALOG_BUTTONS"
-      v-model:show="view.history.cancellation.open"
-      preset="dialog"
-      title="取消钢水转移"
-      aria-label="取消钢水转移"
-      style="width: min(550px, calc(100vw - 32px))"
-      positive-text="确定"
-      negative-text="取消"
-      @positive-click="view.history.cancel"
-    >
-      <NFormItem
-        label="取消原因"
-        required
-      >
-        <NInput
-          v-model:value="view.history.cancellation.reason"
-          :input-props="{ 'aria-label': '取消原因' }"
-          placeholder="请输入取消原因"
-          :maxlength="100"
-        />
-      </NFormItem>
-    </NModal>
+    <C_FormModal
+      :editor="cancellationEditor"
+      :options="CANCELLATION_FIELDS"
+      :config="editorConfig"
+      :width="550"
+      save-text="确定"
+    />
   </main>
 </template>
 
 <script setup lang="ts">
+  import '@agile-team/mach-table-vue/styles.css'
+  import '@/assets/data/production-sales-icons'
   import { MachTable } from '@agile-team/mach-table-vue'
   import { s_themeStore } from '@/stores/theme'
   import {
-    actionIcons,
-    BUSINESS_DIALOG_BUTTONS,
-  } from '../../shared/actionIcons'
-  import {
-    REPLICA_COMPACT_EDITOR,
-    REPLICA_PAGINATION,
-    REPLICA_SEARCH,
-  } from '../presentation'
-  import {
     ACTUAL_FIELDS,
     ALLOCATION_COLUMNS,
+    CANCELLATION_FIELDS,
     HISTORY_COLUMNS,
     MATERIAL_COLUMNS,
-    TRANSFER_GRID,
+    TRANSFER_DETAIL_GRID,
     TRANSFER_SEARCH,
     TRANSFER_TABS,
     SOURCE_COLUMNS,
@@ -347,9 +306,15 @@
 
   defineOptions({ name: 'ReplicaSteelTransfer' })
 
+  const editorConfig = {
+    layout: 'grid',
+    labelWidth: 100,
+    validateOnChange: true,
+    grid: { cols: 1 },
+  } as const
   const theme = s_themeStore()
-  const colorMode = computed(() => (theme.isDark ? 'dark' : 'light'))
-  const { view, actualEditor, sourceTable, targetTable } = useSteelTransfer()
+  const { view, actualEditor, cancellationEditor, sourceTable, targetTable } =
+    useSteelTransfer()
 </script>
 
 <style lang="scss" scoped>

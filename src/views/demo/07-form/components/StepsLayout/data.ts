@@ -7,9 +7,12 @@
  */
 
 import type { FormOption } from '@robot-admin/naive-ui-components'
-import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import {
+  NAIVE_COMBOS,
+  PRESET_RULES,
+} from '@robot-admin/naive-ui-components/C_Form'
 
-const { required, length, email } = PRESET_RULES
+const { required, length } = PRESET_RULES
 
 // 步骤配置
 export const getLayoutConfig = () => ({
@@ -102,7 +105,7 @@ export const getFormOptions = (): FormOption[] => [
     label: '邮箱地址',
     placeholder: '请输入邮箱地址',
     layout: { step: 'step2' },
-    rules: [required('邮箱地址'), email('邮箱地址')],
+    rules: NAIVE_COMBOS.email('邮箱地址'),
   },
   {
     type: 'input',

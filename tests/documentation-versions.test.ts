@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-08
  * @FilePath: \Robot_Admin\tests\documentation-versions.test.ts
- * @Description: AI 指南版本表与项目声明一致，避免旧文档指导新代码
+ * @Description: 校验项目文档中的技术栈版本与依赖声明一致
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { expect, test } from 'bun:test'
@@ -10,7 +10,7 @@ import packageJson from '../package.json'
 import { readdirSync } from 'node:fs'
 import { readProjectInfo } from '../src/config/vite/viteProjectInfoPlugin'
 
-test('两版 README 的精确技术栈版本匹配实际安装，与指南声明范围区分', async () => {
+test('两版 README 的精确技术栈版本匹配实际安装，与依赖声明范围区分', async () => {
   const info = readProjectInfo(new URL('../', import.meta.url).pathname)
   const items = [...info.dependencies, ...info.devDependencies]
   const frameworks: Record<string, string> = {
@@ -41,9 +41,9 @@ test('两版 README 的精确技术栈版本匹配实际安装，与指南声明
   }
 })
 
-test('AI 技术栈及生态包版本表匹配 package.json', async () => {
+test('接入文档的技术栈及生态包版本表匹配 package.json', async () => {
   const source = await Bun.file(
-    new URL('../docs/coding-guide.md', import.meta.url)
+    new URL('../docs/README.md', import.meta.url)
   ).text()
   const dependencies: Record<string, string> = {
     ...packageJson.dependencies,

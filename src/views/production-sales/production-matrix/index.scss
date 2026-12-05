@@ -5,7 +5,7 @@
  * @Description: 检测矩阵的紧凑蓝灰工作区，样式仅限本页
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 .matrix-page {
   height: 100%;

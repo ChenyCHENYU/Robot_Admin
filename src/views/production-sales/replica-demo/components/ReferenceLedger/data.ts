@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-02 16:18:00
  * @LastEditors: ChenYu ycyplus@gmail.com
- * @LastEditTime: 2026-12-03 10:37:00
+ * @LastEditTime: 2026-12-03 18:58:22
  * @FilePath: \Robot_Admin\src\views\production-sales\replica-demo\components\ReferenceLedger\data.ts
  * @Description: 炼钢基础资料的通用查询和维护台账
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
@@ -12,17 +12,13 @@ import type {
   FormOption,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
-import {
-  actionIcons,
-  BUSINESS_DIALOG_BUTTONS,
-} from '../../../shared/actionIcons'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 import {
   defineVueColumns,
   selectionColumn,
   type RowClickEvent,
   useMachTable,
 } from '@agile-team/mach-table-vue'
-import { statusTag } from '../../../shared/presentation'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 
 type Value = string | number | null
@@ -39,7 +35,7 @@ export interface ReferenceField {
   width?: number
   options?: { label: string; value: string }[]
   numeric?: boolean
-  tag?: Record<string, 'default' | 'info' | 'success' | 'warning' | 'error'>
+  tag?: Record<string, 'neutral' | 'info' | 'success' | 'warning' | 'danger'>
 }
 
 export interface ReferenceDefinition {
@@ -52,10 +48,17 @@ export interface ReferenceDefinition {
   picker?: { label: string; code: string; text: string; preview: string[] }
 }
 
-export const WORKSHOP = ['电炉', 'LC', 'LF1', 'LF2', 'LF3', 'VOD1', '连铸']
 export const optionsFor = (values: readonly string[]) =>
   values.map(value => ({ label: value, value }))
-export const WORKSHOP_OPTIONS = optionsFor(WORKSHOP)
+export const WORKSHOP_OPTIONS = optionsFor([
+  '电炉',
+  'LC',
+  'LF1',
+  'LF2',
+  'LF3',
+  'VOD1',
+  '连铸',
+])
 export const PLANTS = optionsFor(['烟台工厂', '演示二厂'])
 
 /** 将字段、样例和选项保持在同一页签配置中。 */
@@ -82,8 +85,7 @@ export function referenceDefinition(
 
 /** 每个页签持有独立表单和数据，切换时由缓存保留原输入。 */
 export function useReferenceLedger(definition: ReferenceDefinition) {
-  const message = useMessage()
-  const dialog = useDialog()
+  const { confirm, success, warning } = useComponentFeedback()
   const records = ref([...definition.rows])
   const newRow = (): ReferenceRow => ({
     ...Object.fromEntries(
@@ -116,8 +118,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
   }))
   const initialQuery = newRow()
   const applied = ref(initialQuery)
-  const currentId = ref('')
-  const picker = ref(null as string | null)
+  const currentId = ref<string | null>(null)
 
   const rows = computed(() =>
     records.value.filter(row =>
@@ -165,26 +166,12 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
         field: field.key,
         headerName: field.tableLabel ?? field.label,
         width: field.width,
-        ...(field.tag && {
-          render: (row: ReferenceRow) => {
-            const value = row[field.key]
-            return typeof value === 'string' && value
-              ? statusTag(value, field.tag?.[value] ?? 'default')
-              : ''
-          },
-        }),
+        status: field.tag,
       })),
   ])
 
-  /** 编辑只读字段的值随原记录展示，保存时保留。 */
+  /** 为通过表单校验的新记录补主键和审计信息。 */
   function prepareRow(draft: ReferenceRow): ReferenceRow {
-    const missing = editFields.find(
-      ({ key, required }) =>
-        required &&
-        (draft[key] == null ||
-          (typeof draft[key] === 'string' && !draft[key].trim()))
-    )
-    if (missing) throw new Error(`请填写${missing.label}`)
     if (draft.id) return draft
     const row = { ...draft, id: crypto.randomUUID() }
     return definition.toggles
@@ -202,15 +189,14 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       mode === 'create'
         ? [row, ...records.value]
         : records.value.map(item => (item.id === row.id ? row : item))
-    message.success('记录已保存')
+    success('记录已保存')
   })
   const edit = (row: ReferenceRow) => open(row, `修改${definition.title}`)
 
   /** 用下拉选料直接定位并维护原物料主档。 */
   function pick(id: string | null) {
     const row = records.value.find(item => item.id === id)
-    picker.value = row?.id ?? null
-    currentId.value = row?.id ?? ''
+    currentId.value = row?.id ?? null
     if (row) edit(row)
   }
 
@@ -218,30 +204,30 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
   function batch(label: '删除' | '启用' | '停用') {
     const rows = selected()
     if (!rows.length) {
-      message.warning(`请先勾选要${label}的记录`)
+      warning(`请先勾选要${label}的记录`)
       return
     }
     const eligible =
       label === '删除' ? rows : rows.filter(row => row.enabled !== label)
     if (!eligible.length) {
-      message.warning(`选中的记录已全部${label}`)
+      warning(`选中的记录已全部${label}`)
       return
     }
     const ids = new Set(eligible.map(row => row.id))
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
+    void confirm({
       title: label,
       content: `确定${label}选中的 ${ids.size} 条记录吗？`,
-      positiveText: '确定',
-      negativeText: '取消',
-      onPositiveClick: () => {
-        records.value =
-          label === '删除'
-            ? records.value.filter(row => !ids.has(row.id))
-            : records.value.map(row =>
-                ids.has(row.id) ? { ...row, enabled: label } : row
-              )
-        message.success(`${label}完成`)
+      action: () => {
+        if (label === '删除') {
+          records.value = records.value.filter(row => !ids.has(row.id))
+          if (currentId.value !== null && ids.has(currentId.value))
+            currentId.value = null
+        } else {
+          records.value = records.value.map(row =>
+            ids.has(row.id) ? { ...row, enabled: label } : row
+          )
+        }
+        success(`${label}完成`)
       },
     })
   }
@@ -256,7 +242,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       label: definition.toggles ? '编辑' : '修改',
       onClick: () => {
         const [row, ...others] = selected()
-        if (!row || others.length) message.warning('请勾选一条要修改的记录')
+        if (!row || others.length) warning('请勾选一条要修改的记录')
         else edit(row)
       },
     },
@@ -266,7 +252,8 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       label: '启用',
       type: 'success',
       show: Boolean(definition.toggles),
-      buttonProps: { renderIcon: actionIcons.check, secondary: true },
+      icon: 'mdi:check',
+      buttonProps: { secondary: true },
       onClick: () => batch('启用'),
     },
     {
@@ -274,7 +261,8 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       label: '停用',
       type: 'warning',
       show: Boolean(definition.toggles),
-      buttonProps: { renderIcon: actionIcons.close, secondary: true },
+      icon: 'mdi:close',
+      buttonProps: { secondary: true },
       onClick: () => batch('停用'),
     },
   ]
@@ -288,9 +276,9 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       applied.value = params
     },
     click: ({ rowNode }: RowClickEvent<ReferenceRow>) => {
-      currentId.value = rowNode.data?.id ?? ''
+      currentId.value = rowNode.data?.id ?? null
     },
-    picker: { current: picker, options: pickerOptions, pick, preview },
+    picker: { current: currentId, options: pickerOptions, pick, preview },
   })
   return { view, tableRef, initialQuery, editor, editorFields }
 }

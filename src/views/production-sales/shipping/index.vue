@@ -11,41 +11,42 @@
     data-testid="shipping-workbench"
   >
     <C_Density density="compact">
-      <PageHeading
-        title="发运协同指挥台"
-        eyebrow="产销业务 / 销售物流"
-        description="核对放行库存、配载重量与车辆载重，再生成装车单。"
-        ><NButton
-          size="small"
-          :aria-expanded="viewsVisible"
-          aria-controls="shipping-views"
-          :render-icon="actionIcons.clipboardListOutline"
-          @click="viewsVisible = !viewsVisible"
-          >看板与排班</NButton
-        ><NButton
-          size="small"
-          @click="reportVisible = true"
-          :render-icon="actionIcons.chartBoxOutline"
-          >发运汇总</NButton
-        ><NButton
-          size="small"
-          :disabled="view.tasks.current?.status !== 'loading'"
-          @click="view.depart"
-          :render-icon="actionIcons.truckCheckOutline"
-          >确认出厂</NButton
-        ><NButton
-          type="primary"
-          size="small"
-          :loading="view.vehicle.busy"
-          :disabled="
-            view.tasks.current?.status !== 'waiting' ||
-            view.inventory.missingKg > 0
-          "
-          @click="view.vehicle.assign"
-          :render-icon="actionIcons.clipboardTextOutline"
-          >生成装车单</NButton
-        ></PageHeading
-      >
+      <header class="business-page-heading">
+        <div>
+          <p class="business-page-heading__eyebrow">产销业务 / 销售物流</p>
+          <div class="business-page-heading__title">
+            <h1>发运协同指挥台</h1>
+            <NTag
+              size="small"
+              :bordered="false"
+              round
+              type="info"
+              >本地数据</NTag
+            >
+          </div>
+          <p>核对放行库存、配载重量与车辆载重，再生成装车单。</p>
+        </div>
+        <div class="business-page-heading__actions">
+          <NButton
+            size="small"
+            :aria-expanded="viewsVisible"
+            aria-controls="shipping-views"
+            @click="viewsVisible = !viewsVisible"
+          >
+            <template #icon
+              ><C_Icon
+                name="mdi:clipboard-list-outline"
+                size="1em"
+                aria-hidden="true"
+            /></template>
+            看板与排班</NButton
+          >
+          <C_ActionBar
+            :actions="headingActions"
+            :config="{ size: 'small', wrap: true }"
+          />
+        </div>
+      </header>
       <div
         class="shipping-stages"
         aria-label="发运阶段"
@@ -55,8 +56,11 @@
           :aria-pressed="view.search.stage === null"
           @click="view.search.filterStage(null)"
           ><span
-            ><component :is="actionIcons.clipboardListOutline" />01 ·
-            全部任务</span
+            ><C_Icon
+              name="mdi:clipboard-list-outline"
+              size="1em"
+              aria-hidden="true"
+            />01 · 全部任务</span
           ><strong>{{ view.tasks.allRows.length }}<small>笔</small></strong
           ><p>当前任务池</p></button
         ><button
@@ -67,8 +71,11 @@
           :aria-pressed="view.search.stage === stage.key"
           @click="view.search.filterStage(stage.key)"
           ><span
-            ><component :is="stage.icon" />0{{ index + 2 }} ·
-            {{ stage.label }}</span
+            ><C_Icon
+              :name="stage.icon"
+              size="1em"
+              aria-hidden="true"
+            />0{{ index + 2 }} · {{ stage.label }}</span
           ><strong>{{ stage.count }}<small>笔</small></strong
           ><p>{{ STAGE_NOTES[stage.key] }}</p></button
         ></div
@@ -94,17 +101,29 @@
             size="small"
             :type="shippingView === 'board' ? 'primary' : 'default'"
             :aria-pressed="shippingView === 'board'"
-            :render-icon="actionIcons.clipboardListOutline"
             @click="shippingView = 'board'"
-            >发运看板</NButton
+          >
+            <template #icon
+              ><C_Icon
+                name="mdi:clipboard-list-outline"
+                size="1em"
+                aria-hidden="true"
+            /></template>
+            发运看板</NButton
           >
           <NButton
             size="small"
             :type="shippingView === 'schedule' ? 'primary' : 'default'"
             :aria-pressed="shippingView === 'schedule'"
-            :render-icon="actionIcons.history"
             @click="shippingView = 'schedule'"
-            >装车排班</NButton
+          >
+            <template #icon
+              ><C_Icon
+                name="mdi:history"
+                size="1em"
+                aria-hidden="true"
+            /></template>
+            装车排班</NButton
           >
         </NSpace>
         <template v-if="shippingView === 'board'">
@@ -126,9 +145,15 @@
                 size="tiny"
                 text
                 :disabled="view.vehicle.busy"
-                :render-icon="actionIcons.clipboardTextOutline"
                 @click.stop="view.tasks.choose(task.key)"
-                >{{ task.title }}</NButton
+              >
+                <template #icon
+                  ><C_Icon
+                    name="mdi:clipboard-text-outline"
+                    size="1em"
+                    aria-hidden="true"
+                /></template>
+                {{ task.title }}</NButton
               >
               <span class="shipping-card-customer"
                 >{{ task.shipment.customer }} ·
@@ -174,11 +199,11 @@
           ><C_Table
             :columns="view.tasks.columns"
             :data="view.tasks.rows"
+            :active-row-key="view.tasks.currentId"
             :row-props="view.tasks.rowProps"
             :config="view.tasks.config"
-            :active-row-key="view.tasks.current?.id ?? null"
-            @row-activate="view.tasks.activateRow"
             @pagination-change="view.tasks.syncPagination"
+            @row-activate="row => view.tasks.choose(row.id)"
           >
             <template #empty>
               <NEmpty
@@ -197,9 +222,15 @@
                   <NButton
                     size="small"
                     secondary
-                    :render-icon="actionIcons.restore"
                     @click="view.search.clear"
-                    >清除任务筛选</NButton
+                  >
+                    <template #icon
+                      ><C_Icon
+                        name="mdi:restore"
+                        size="1em"
+                        aria-hidden="true"
+                    /></template>
+                    清除任务筛选</NButton
                   >
                 </template>
               </NEmpty>
@@ -223,8 +254,14 @@
                   view.tasks.current.status !== 'waiting' || view.vehicle.busy
                 "
                 @click="view.restoreVehicle"
-                :render-icon="actionIcons.restore"
-                >恢复车辆</NButton
+              >
+                <template #icon
+                  ><C_Icon
+                    name="mdi:restore"
+                    size="1em"
+                    aria-hidden="true"
+                /></template>
+                恢复车辆</NButton
               ><NTag
                 :type="SHIPMENT_STATES[view.tasks.current.status].type"
                 :bordered="false"
@@ -238,7 +275,7 @@
               >{{ view.tasks.current.customer }} →
               {{ view.tasks.current.destination }}</span
             ><b
-              >{{ weightCodec.format(view.tasks.current.weightKg / 1000) }}
+              >{{ formatShippingWeight(view.tasks.current.weightKg) }}
               <small>t 计划发运</small></b
             ><p
               v-if="view.tasks.outsideFilter"
@@ -261,17 +298,14 @@
               <div
                 ><dt>放行库存</dt
                 ><dd
-                  >{{
-                    weightCodec.format(view.inventory.availableKg / 1000)
-                  }}
-                  t</dd
+                  >{{ formatShippingWeight(view.inventory.availableKg) }} t</dd
                 ></div
               >
               <div
                 ><dt>待配重量</dt
                 ><dd
                   >{{
-                    weightCodec.format(view.inventory.unallocatedKg / 1000)
+                    formatShippingWeight(view.inventory.unallocatedKg)
                   }}
                   t</dd
                 ></div
@@ -283,7 +317,7 @@
               data-testid="shipping-stock-gap"
             >
               放行库存不足，还缺
-              {{ weightCodec.format(view.inventory.missingKg / 1000) }} t
+              {{ formatShippingWeight(view.inventory.missingKg) }} t
             </p>
             <p
               v-else-if="view.inventory.overloaded"
@@ -296,7 +330,7 @@
               class="shipping-load-check__warning"
             >
               已选库存超出计划
-              {{ weightCodec.format(view.inventory.excessKg / 1000) }} t
+              {{ formatShippingWeight(view.inventory.excessKg) }} t
             </p>
             <p v-else-if="view.inventory.unallocatedKg"
               >勾选库存后核对车辆载重</p
@@ -345,15 +379,21 @@
                 view.tasks.current.status !== 'waiting'
               "
               @click="view.inventory.recommend"
-              :render-icon="actionIcons.playlistCheck"
-              >推荐配载</NButton
+            >
+              <template #icon
+                ><C_Icon
+                  name="mdi:playlist-check"
+                  size="1em"
+                  aria-hidden="true"
+              /></template>
+              推荐配载</NButton
             ><span v-if="view.tasks.current.status !== 'waiting'"
               >已配 {{ view.inventory.matchedCount }} 批 ·
-              {{ weightCodec.format(view.inventory.matchedKg / 1000) }} t</span
+              {{ formatShippingWeight(view.inventory.matchedKg) }} t</span
             ><span v-else-if="view.inventory.rows.length"
               >已选 {{ view.inventory.matchedCount }} 批 ·
-              {{ weightCodec.format(view.inventory.matchedKg / 1000) }} t / 计划
-              {{ weightCodec.format(view.tasks.current.weightKg / 1000) }}
+              {{ formatShippingWeight(view.inventory.matchedKg) }} t / 计划
+              {{ formatShippingWeight(view.tasks.current.weightKg) }}
               t</span
             ><span
               v-else
@@ -362,7 +402,7 @@
             ></div
           ><div class="ps-grid shipping-stock-grid"
             ><MachTable
-              v-bind="BUSINESS_CONTENT_GRID"
+              :preset="['list', 'production-content']"
               :ref="view.inventory.grid.ref"
               :row-data="view.inventory.rows"
               :column-defs="view.inventory.columns"
@@ -374,8 +414,7 @@
               :row-selection="
                 view.tasks.current.status === 'waiting' ? 'multiple' : 'none'
               "
-              :select-on-row-click="false"
-              :theme="themeStore.isDark ? 'dark' : 'light'" /></div
+              :select-on-row-click="false" /></div
           ><p class="ps-footnote">{{
             view.tasks.current.status === 'waiting'
               ? '仅匹配当前单据的钢种与质量放行库存；配载数量一致后可生成装车单。'
@@ -395,54 +434,32 @@
       <C_FormModal
         :editor="view.tasks.editor"
         :options="SHIPMENT_EDIT_FIELDS"
-        :config="BUSINESS_FORM"
+        :config="{
+          density: 'compact',
+          layout: 'grid',
+          grid: { cols: 2, minItemWidth: 250, xGap: 16 },
+          labelWidth: 100,
+          validateOnChange: true,
+        }"
         :mask-closable="false"
         create-text="建立任务"
       />
-      <DetailDialog
+      <NModal
+        preset="card"
+        size="small"
+        :bordered="false"
+        class="ps-detail-modal"
+        style="--ps-detail-width: 800px"
         v-if="view.inspection.shipment"
         v-model:show="view.inspection.visible"
         title="发运单详情"
-        :width="800"
       >
-        <NDescriptions
-          v-bind="BUSINESS_DETAIL"
-          :column="2"
-        >
-          <NDescriptionsItem label="发运单号">{{
-            view.inspection.shipment.no
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="状态">{{
-            SHIPMENT_STATES[view.inspection.shipment.status].label
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="客户">{{
-            view.inspection.shipment.customer
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="目的地">{{
-            view.inspection.shipment.destination
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="钢种">{{
-            view.inspection.shipment.grade
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="计划量"
-            >{{
-              weightCodec.format(view.inspection.shipment.weightKg / 1000)
-            }}
-            t</NDescriptionsItem
-          >
-          <NDescriptionsItem label="车辆">{{
-            view.inspection.shipment.plate || '待安排'
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="窗口">{{
-            view.inspection.shipment.window
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="驾驶员">{{
-            view.inspection.shipment.vehicle?.driver || '待安排'
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="装车货位">{{
-            view.inspection.shipment.vehicle?.gate || '待安排'
-          }}</NDescriptionsItem>
-        </NDescriptions>
+        <C_Descriptions
+          :data="view.inspection.details"
+          :fields="SHIPMENT_DESCRIPTIONS"
+          :columns="2"
+          density="compact"
+        />
         <NDivider :style="{ margin: '12px 0' }">交付进程</NDivider
         ><C_Timeline
           :items="[
@@ -472,24 +489,31 @@
           ]"
           size="small"
         />
-      </DetailDialog>
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭详情',
+                onClick: () => (view.inspection.visible = false),
+              },
+            ]"
+            :config="{ size: 'small' }"
+          />
+        </template>
+      </NModal>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
-  import DetailDialog from '../components/DetailDialog.vue'
-  import { actionIcons } from '../shared/actionIcons'
+  import '@/assets/data/production-sales-icons'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { s_themeStore } from '@/stores/theme'
-  import {
-    BUSINESS_DETAIL,
-    BUSINESS_CONTENT_GRID,
-    BUSINESS_FORM,
-    weightCodec,
-  } from '../shared/presentation'
   import { SHIPMENT_EDIT_FIELDS } from './operations'
   import {
+    formatShippingWeight,
+    SHIPMENT_DESCRIPTIONS,
     SHIPMENT_STATES,
     SHIPPING_FIELDS,
     VEHICLE_FIELDS,
@@ -499,10 +523,9 @@
     SHIPPING_SHIFT,
   } from './data'
   import { useShippingWorkbench } from './useShippingWorkbench'
-  import PageHeading from '../components/PageHeading/index.vue'
+
   import ShippingReport from './components/ShippingReport/index.vue'
   defineOptions({ name: 'ShippingCollaborationWorkbench' })
-  const themeStore = s_themeStore()
   const reportVisible = ref(false)
   const viewsVisible = ref(false)
   const shippingView = ref('board')
@@ -511,6 +534,36 @@
   const controller = useShippingWorkbench()
   const view = proxyRefs(controller)
   const { form } = controller
+
+  const headingActions = defineActions([
+    {
+      key: 'report',
+      label: '发运汇总',
+      icon: 'mdi:chart-box-outline',
+      onClick: () => {
+        reportVisible.value = true
+      },
+    },
+    {
+      key: 'confirm',
+      label: '确认出厂',
+      icon: 'mdi:truck-check-outline',
+      type: 'default',
+      disabled: () => view.tasks.current?.status !== 'loading',
+      onClick: view.depart,
+    },
+    {
+      key: 'submit',
+      label: '生成装车单',
+      type: 'primary',
+      icon: 'mdi:clipboard-text-outline',
+      cooldownMs: 0, // 校验结束后可立即修正再提交，执行期间仍互斥。
+      disabled: () =>
+        view.tasks.current?.status !== 'waiting' ||
+        view.inventory.missingKg > 0,
+      onClick: view.vehicle.assign,
+    },
+  ])
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

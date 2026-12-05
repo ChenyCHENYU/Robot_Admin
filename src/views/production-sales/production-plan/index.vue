@@ -1,7 +1,7 @@
 <!--
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-29
- * @FilePath: \Robot_Admin\src\views\production-sales\production-plan\index.vue
+ * @FilePath: /Robot_Admin/src/views/production-sales/production-plan/index.vue
  * @Description: 生产计划调度 — 产线树、排产台账、炉次明细与产能协同
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
@@ -11,69 +11,72 @@
     data-testid="production-plan"
   >
     <C_Density density="compact">
-      <PageHeading
-        title="生产计划调度"
-        eyebrow="产销业务 / 生产中心"
-        description="按产线编排炉次，核对班次负荷后批量下达。"
-      >
-        <NButton
-          size="small"
-          @click="view.heats.tab = 'capacity'"
-          :render-icon="actionIcons.chartBar"
-          >查看产能负荷</NButton
-        ><NButton
-          type="primary"
-          size="small"
-          :disabled="view.release.readyCount === 0"
-          @click="view.release.confirm"
-          :render-icon="actionIcons.sendOutline"
-          >下达选中计划</NButton
+      <header class="business-page-heading">
+        <div>
+          <p class="business-page-heading__eyebrow">产销业务 / 生产中心</p>
+          <div class="business-page-heading__title">
+            <h1>生产计划调度</h1>
+            <NTag
+              size="small"
+              :bordered="false"
+              round
+              type="info"
+              >本地数据</NTag
+            >
+          </div>
+          <p>按产线编排炉次，核对班次负荷后批量下达。</p>
+        </div>
+        <div class="business-page-heading__actions">
+          <C_ActionBar
+            :actions="headingActions"
+            :config="{ size: 'small', wrap: true }"
+          />
+        </div>
+      </header>
+      <dl class="ps-metrics">
+        <div
+          v-for="metric in metrics"
+          :key="metric.label"
         >
-      </PageHeading>
-      <dl class="ps-metrics"
-        ><div
-          ><dt>当班排产</dt
-          ><dd>{{ view.ledger.allRows.length }}<small>项计划</small></dd></div
-        ><div
-          ><dt>计划总量</dt
-          ><dd>{{ view.metrics.weight }}<small>t</small></dd></div
-        ><div
-          ><dt>待下达</dt
-          ><dd>{{ view.metrics.pending }}<small>项待办</small></dd></div
-        ><div
-          ><dt>当班炉次</dt
-          ><dd>{{ view.metrics.heats }}<small>炉</small></dd></div
-        ></dl
-      >
+          <dt>{{ metric.label }}</dt>
+          <dd
+            >{{ metric.value }}<small>{{ metric.unit }}</small></dd
+          >
+        </div>
+      </dl>
       <C_FormSearch
+        ref="ledgerSearch"
         class="ps-search"
-        v-model="view.search.query"
+        v-model="query"
         :form-item-list="PLAN_FIELDS"
-        :config="view.search.config"
+        :config="searchConfig"
       >
         <template #actions>
           <C_DataPicker
-            :source="view.picker.source"
-            :columns="PLAN_PICKER_COLUMNS"
-            :initial-values="view.picker.initial"
-            :page-size="6"
+            v-bind="pickerBindings"
             require-selection
             title="进阶查询 · 定位计划"
-            @select="view.picker.locate"
           >
             <template #trigger="{ open, disabled }">
               <NButton
                 size="small"
                 :disabled="disabled"
                 @click="open"
-                :render-icon="actionIcons.filterOutline"
-                >进阶查询</NButton
               >
+                <template #icon>
+                  <C_Icon
+                    name="mdi:filter-outline"
+                    size="1em"
+                    aria-hidden="true"
+                  />
+                </template>
+                进阶查询
+              </NButton>
             </template>
             <template #query="{ initialValues, submit }">
               <C_FormSearch
                 class="plan-picker-query"
-                :model-value="initialValues ?? view.picker.initial"
+                :model-value="initialValues ?? pickerInitial"
                 :form-item-list="PLAN_PICKER_FIELDS"
                 :config="PLAN_PICKER_SEARCH"
                 :bordered="false"
@@ -88,20 +91,16 @@
         aria-label="生产计划选择"
       >
         <C_DataPicker
-          :source="view.picker.source"
-          :columns="PLAN_PICKER_COLUMNS"
-          :initial-values="view.picker.initial"
-          :page-size="6"
+          v-bind="pickerBindings"
           :popup="{ width: 560, maxHeight: 280 }"
           placeholder="输入计划号或客户，快速定位"
           title="快捷计划定位"
           presentation="popover"
           commit-on-select
-          @select="view.picker.locate"
         />
         <C_DataPicker
-          v-model="view.picker.batchValue"
-          :source="view.picker.batchSource"
+          v-model="batchPlanValue"
+          :source="batchPlanSource"
           :columns="PLAN_PICKER_COLUMNS"
           :max-selection="20"
           title="批量核对计划编号"
@@ -112,22 +111,23 @@
             <NButton
               size="small"
               :disabled="disabled"
-              :render-icon="actionIcons.clipboardListOutline"
               @click="open"
-              >批量核对计划</NButton
             >
+              <template #icon>
+                <C_Icon
+                  name="mdi:clipboard-list-outline"
+                  size="1em"
+                  aria-hidden="true"
+                />
+              </template>
+              批量核对计划
+            </NButton>
           </template>
         </C_DataPicker>
         <span
           class="ps-footnote"
           role="status"
-          >{{
-            view.picker.batchLabels.length
-              ? `已核对 ${view.picker.batchLabels.length} 项 · ${view.picker.batchLabels.join('、')}`
-              : view.ledger.allRows.length
-                ? `可复制计划号 ${view.ledger.allRows[0].planNo}，在批量选择中按行粘贴。`
-                : '可在批量选择中按行粘贴计划号。'
-          }}</span
+          >{{ batchHint }}</span
         >
       </section>
       <div class="plan-workspace">
@@ -138,14 +138,11 @@
             ><h2>生产资源</h2><span>钢后 · 连铸</span></header
           >
           <C_Tree
-            v-model:selected-keys="view.lines.selected"
-            v-model:expanded-keys="view.lines.expanded"
+            v-model:selected-keys="selectedLines"
+            v-model:expanded-keys="expandedLines"
             :data="LINE_TREE"
-            :tree-props="LINE_TREE_PROPS"
+            :tree-props="lineTreeProps"
             :show-toolbar="false"
-            :addable="false"
-            :refreshable="false"
-            :actions="[]"
             density="compact"
           />
           <div class="plan-shift"
@@ -162,66 +159,57 @@
             ><header class="ps-panel-heading"
               ><h2>排产计划台账</h2
               ><span
-                >{{ view.ledger.displayedCount }} 项 · 已选
-                {{ view.ledger.selectedIds.length }} 项</span
+                >{{ displayedCount }} 项 · 已选
+                {{ selectedPlans.length }} 项</span
               ></header
             >
             <div class="ps-toolbar plan-ledger-toolbar">
-              <C_ActionBar :actions="view.editing.actions" />
+              <C_ActionBar :actions="ledgerActions" />
               <span class="plan-scope">
-                {{ view.lines.label }}
-                <template v-if="view.release.readyCount">
-                  · {{ view.release.readyCount }} 项可下达</template
+                {{ lineLabel }}
+                <template v-if="readyToRelease">
+                  · {{ readyToRelease }} 项可下达</template
                 >
               </span>
             </div>
             <div
               class="ps-grid plan-main-grid"
               :class="{
-                'plan-main-grid--short':
-                  view.ledger.displayedCount > 0 &&
-                  view.ledger.displayedCount <= 3,
-                'plan-main-grid--empty': view.ledger.empty,
+                'plan-main-grid--short': shortLedger,
+                'plan-main-grid--empty': !displayedCount,
               }"
-              ><MachTable
-                v-bind="BUSINESS_GRID"
-                :pagination="BUSINESS_PAGINATION"
-                :ref="view.ledger.grid.ref"
-                column-layout="normal"
-                :dom-layout="
-                  view.ledger.displayedCount > 0 &&
-                  view.ledger.displayedCount <= 3
-                    ? 'autoHeight'
-                    : 'normal'
-                "
-                :row-data="view.ledger.rows"
-                :column-defs="view.ledger.columns"
-                :header-tooltips="PLAN_HEADER_TOOLTIPS"
-                :locale="view.ledger.locale"
-                @row-clicked="view.ledger.selectRow"
-                @model-updated="view.ledger.modelUpdated"
-                :row-style-rules="view.ledger.rowStyles"
-                row-selection="multiple"
-                :row-drag="view.ledger.canReorder"
-                :row-drag-policy="view.ledger.dragPolicy"
-                :theme="themeStore.isDark ? 'dark' : 'light'"
-                @selection-changed="view.ledger.syncSelection"
-                @row-drag-end="view.ledger.onReorder"
-            /></div>
+            >
+              <MachTable
+                :ref="table.ref"
+                v-bind="grid.bindings.value"
+                :row-data="visibleRows"
+                :column-defs="planColumns"
+                :dom-layout="shortLedger ? 'autoHeight' : 'normal'"
+                :locale="ledgerLocale"
+                :row-style-rules="rowStyles"
+              />
+            </div>
             <div
-              v-if="view.ledger.empty && view.lines.hasPlans"
+              v-if="!displayedCount && lineHasPlans"
               class="plan-empty-action"
             >
               <NButton
                 size="small"
                 secondary
-                :render-icon="actionIcons.restore"
-                @click="view.search.clear"
-                >清除台账筛选</NButton
+                @click="clearLedgerFilters"
               >
+                <template #icon>
+                  <C_Icon
+                    name="mdi:restore"
+                    size="1em"
+                    aria-hidden="true"
+                  />
+                </template>
+                清除台账筛选
+              </NButton>
             </div>
             <p
-              v-if="!view.ledger.empty"
+              v-if="displayedCount"
               class="ps-footnote"
               >悬停或聚焦计划量、炉数、状态表头可查看口径。点击行联动炉次，蓝色计划号查看详情。淡黄色表示已下达。未筛选时可拖动待下达计划的顺序。</p
             >
@@ -231,17 +219,14 @@
             aria-label="计划协同详情"
             ><header class="ps-panel-heading"
               ><h2>{{
-                view.heats.plan
-                  ? `${view.heats.plan.planNo} · 计划协同`
-                  : '计划协同'
+                currentPlan ? `${currentPlan.planNo} · 计划协同` : '计划协同'
               }}</h2
-              ><span v-if="view.heats.plan"
-                >{{ view.heats.plan.grade }} /
-                {{ view.heats.plan.section }} mm</span
+              ><span v-if="currentPlan"
+                >{{ currentPlan.grade }} / {{ currentPlan.section }} mm</span
               ></header
             >
             <NTabs
-              v-model:value="view.heats.tab"
+              v-model:value="tab"
               type="line"
               size="small"
               class="plan-tabs"
@@ -249,25 +234,25 @@
               ><NTab name="capacity">产能负荷</NTab></NTabs
             >
             <div
-              v-if="view.heats.tab === 'heats' && view.heats.plan"
+              v-if="tab === 'heats' && currentPlan"
               class="plan-heat-context"
             >
               <div class="plan-heat-meta">
                 <NTag
                   size="small"
                   :bordered="false"
-                  :type="PLAN_STATES[view.heats.plan.status].type"
+                  :type="PLAN_STATES[currentPlan.status].type"
                 >
-                  {{ PLAN_STATES[view.heats.plan.status].label }}
+                  {{ PLAN_STATES[currentPlan.status].label }}
                 </NTag>
-                <span>{{ view.heats.plan.cast }} 浇次</span>
-                <span>{{ view.heats.plan.customer }}</span>
+                <span>{{ currentPlan.cast }} 浇次</span>
+                <span>{{ currentPlan.customer }}</span>
                 <span
-                  >{{ view.heats.plan.heats }} 炉 /
-                  {{ formatWeight(view.heats.plan.weight) }} t</span
+                  >{{ currentPlan.heats }} 炉 /
+                  {{ formatWeight(currentPlan.weight) }} t</span
                 >
                 <span
-                  v-if="view.heats.outsideLedger"
+                  v-if="locatedOutsideLedger"
                   class="plan-located"
                   >已定位 · 台账未显示</span
                 >
@@ -276,14 +261,21 @@
                 <NButton
                   size="small"
                   text
-                  :render-icon="actionIcons.eyeOutline"
-                  @click="view.inspection.open(view.heats.plan)"
-                  >查看计划详情</NButton
+                  @click="openDetail(currentPlan)"
                 >
+                  <template #icon>
+                    <C_Icon
+                      name="mdi:eye-outline"
+                      size="1em"
+                      aria-hidden="true"
+                    />
+                  </template>
+                  查看计划详情
+                </NButton>
                 <RouterLink
-                  v-if="view.heats.actualTarget"
+                  v-if="actualTarget"
                   v-slot="{ href, navigate }"
-                  :to="view.heats.actualTarget"
+                  :to="actualTarget"
                   custom
                 >
                   <NButton
@@ -292,25 +284,30 @@
                     type="primary"
                     size="small"
                     text
-                    :render-icon="actionIcons.arrowRight"
                     @click="navigate"
-                    >查看同炉实绩</NButton
                   >
+                    <template #icon>
+                      <C_Icon
+                        name="mdi:arrow-right"
+                        size="1em"
+                        aria-hidden="true"
+                      />
+                    </template>
+                    查看同炉实绩
+                  </NButton>
                 </RouterLink>
               </NSpace>
             </div>
             <div
-              v-if="view.heats.tab === 'heats' && view.heats.plan"
+              v-if="tab === 'heats' && currentPlan"
               class="ps-grid"
               ><MachTable
-                v-bind="BUSINESS_CONTENT_GRID"
-                :row-data="view.heats.rows"
-                :column-defs="view.heats.columns"
-                :header-tooltips="HEAT_HEADER_TOOLTIPS"
-                :theme="themeStore.isDark ? 'dark' : 'light'"
+                v-bind="PLAN_HEAT_GRID"
+                :row-data="heatRows"
+                :column-defs="HEAT_COLUMNS"
             /></div>
             <NEmpty
-              v-else-if="view.heats.tab === 'heats'"
+              v-else-if="tab === 'heats'"
               class="plan-detail-empty"
               size="small"
               description="暂无可关联的炉次编排"
@@ -319,7 +316,7 @@
               v-else
               class="plan-capacity"
               ><div
-                v-for="load in view.lines.capacity"
+                v-for="load in loads"
                 :key="load.line"
                 ><header
                   ><strong>{{ load.label }}</strong
@@ -329,13 +326,7 @@
                   :percentage="Math.min(load.rate, 100)"
                   :show-indicator="false"
                   :height="8"
-                  :status="
-                    load.rate > 100
-                      ? 'error'
-                      : load.rate > 85
-                        ? 'warning'
-                        : 'default'
-                  "
+                  :status="load.indicator.status"
                 /><div class="plan-capacity-amount">
                   <span
                     >{{ formatWeight(load.weight) }} /
@@ -344,20 +335,21 @@
                   <strong>{{ load.rate }}%</strong>
                 </div>
                 <footer>
-                  <span>{{
-                    load.rate > 100
-                      ? '已超班次产能'
-                      : load.rate > 85
-                        ? '接近班次产能'
-                        : '仍有排产余量'
-                  }}</span>
+                  <span>{{ load.indicator.label }}</span>
                   <NButton
                     size="small"
                     text
-                    :render-icon="actionIcons.arrowRight"
-                    @click="view.lines.focus(load.line)"
-                    >查看产线计划</NButton
+                    @click="focusLine(load.line)"
                   >
+                    <template #icon>
+                      <C_Icon
+                        name="mdi:arrow-right"
+                        size="1em"
+                        aria-hidden="true"
+                      />
+                    </template>
+                    查看产线计划
+                  </NButton>
                 </footer>
               </div></div
             >
@@ -367,93 +359,446 @@
       <p
         role="status"
         class="ps-status-line"
-        >{{ view.notice }}</p
+        >{{ notice }}</p
       >
       <C_FormModal
-        :editor="view.editing.editor"
+        :editor="editor"
         :options="PLAN_EDIT_FIELDS"
-        :config="BUSINESS_FORM"
+        :config="{
+          density: 'compact',
+          layout: 'grid',
+          grid: { cols: 2, minItemWidth: 250, xGap: 16 },
+          labelWidth: 100,
+          validateOnChange: true,
+        }"
         :mask-closable="false"
         create-text="保存计划"
       />
-      <DetailDialog
-        v-if="view.inspection.plan"
-        v-model:show="view.inspection.visible"
-        title="生产计划详情"
-        :width="1060"
+      <NModal
+        v-model:show="confirmation.visible"
+        preset="dialog"
+        :type="confirmation.prompt?.type"
+        :title="confirmation.prompt?.title"
+        :content="confirmation.prompt?.content"
       >
-        <NDescriptions
-          v-bind="BUSINESS_DETAIL"
-          :column="2"
+        <template #action>
+          <NButton
+            size="small"
+            ghost
+            @click="confirmation.visible = false"
+          >
+            <template #icon>
+              <C_Icon
+                name="mdi:close"
+                size="1em"
+                aria-hidden="true"
+              />
+            </template>
+            取消
+          </NButton>
+          <NButton
+            v-if="confirmation.prompt"
+            size="small"
+            :type="confirmation.prompt.type"
+            @click="confirmation.confirm"
+          >
+            <template #icon>
+              <C_Icon
+                :name="confirmation.prompt.icon"
+                size="1em"
+                aria-hidden="true"
+              />
+            </template>
+            {{ confirmation.prompt.positiveText }}
+          </NButton>
+        </template>
+      </NModal>
+      <NModal
+        preset="card"
+        size="small"
+        :bordered="false"
+        class="ps-detail-modal"
+        style="--ps-detail-width: 1200px"
+        v-model:show="detailVisible"
+        title="生产计划详情"
+      >
+        <C_Descriptions
+          class="plan-detail-summary"
+          :data="detailPlan"
+          :fields="PLAN_DESCRIPTIONS"
+          density="compact"
         >
-          <NDescriptionsItem label="计划号">{{
-            view.inspection.plan.planNo
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="状态">{{
-            PLAN_STATES[view.inspection.plan.status].label
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="产线 / 浇次"
-            >{{ view.inspection.plan.line }} /
-            {{ view.inspection.plan.cast }}</NDescriptionsItem
-          >
-          <NDescriptionsItem label="客户">{{
-            view.inspection.plan.customer
-          }}</NDescriptionsItem>
-          <NDescriptionsItem label="钢种 / 断面"
-            >{{ view.inspection.plan.grade }} /
-            {{ view.inspection.plan.section }}</NDescriptionsItem
-          >
-          <NDescriptionsItem label="计划量 / 炉数"
-            >{{ view.inspection.plan.weight }} t /
-            {{ view.inspection.plan.heats }} 炉</NDescriptionsItem
-          >
-        </NDescriptions>
-        <NDivider :style="{ margin: '12px 0' }">炉次编排</NDivider>
-        <div class="ps-grid"
-          ><MachTable
-            v-bind="BUSINESS_CONTENT_GRID"
-            :row-data="view.inspection.heats"
-            :column-defs="view.inspection.columns"
-            :header-tooltips="HEAT_HEADER_TOOLTIPS"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
-        /></div>
-      </DetailDialog>
+          <template #value="{ field, record, text }">
+            <NTag
+              v-if="field.key === 'status'"
+              :type="PLAN_STATES[record.status].type"
+              :bordered="false"
+              size="small"
+              round
+            >
+              {{ text }}
+            </NTag>
+            <span
+              v-else
+              class="plan-detail-value"
+              >{{ text ?? '—' }}</span
+            >
+          </template>
+        </C_Descriptions>
+        <section class="plan-detail-heats">
+          <h3>炉次编排</h3>
+          <MachTable
+            v-bind="PLAN_HEAT_GRID"
+            :row-data="detailHeatRows"
+            :column-defs="detailHeatColumns"
+            column-layout="fit"
+            grid-aria-label="炉次编排"
+          />
+        </section>
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭详情',
+                onClick: () => (detailVisible = false),
+              },
+            ]"
+            :config="{ size: 'small', align: 'right' }"
+          />
+        </template>
+      </NModal>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
-  import DetailDialog from '../components/DetailDialog.vue'
-  import { actionIcons } from '../shared/actionIcons'
+  import '@/assets/data/production-sales-icons'
   import '@agile-team/mach-table-vue/styles.css'
-  import { MachTable } from '@agile-team/mach-table-vue'
-  import { s_themeStore } from '@/stores/theme'
-  import {
-    BUSINESS_GRID,
-    BUSINESS_PAGINATION,
-    BUSINESS_CONTENT_GRID,
-    BUSINESS_FORM,
-    BUSINESS_DETAIL,
-    weightCodec,
-  } from '../shared/presentation'
-  import { PLAN_EDIT_FIELDS } from './operations'
   import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
+  import { MachTable, type RowStyleRule } from '@agile-team/mach-table-vue'
+  import { useMachTableController } from '@agile-team/mach-table-vue/workflows'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+  import type { FormSearchExpose } from '@robot-admin/naive-ui-components/C_FormSearch'
+
+  import { SCHEDULED_HEAT_NO } from '../production-actual/data'
   import {
+    calculateCapacityLoads,
+    canReorderProductionPlan,
+    createBatchPlanSource,
+    createDetailHeatColumns,
+    createHeatSchedule,
+    createPlanColumns,
+    createPlanPickerQuery,
+    createPlanPickerSource,
+    createProductionPlans,
+    emptyPlanQuery,
+    filterProductionPlans,
+    formatWeight,
+    HEAT_COLUMNS,
+    LINE_TREE,
+    PLAN_DESCRIPTIONS,
+    PLAN_EDIT_FIELDS,
     PLAN_FIELDS,
-    PLAN_HEADER_TOOLTIPS,
-    HEAT_HEADER_TOOLTIPS,
+    PLAN_GRID,
+    PLAN_HEAT_GRID,
     PLAN_PICKER_COLUMNS,
     PLAN_PICKER_FIELDS,
     PLAN_PICKER_SEARCH,
-    LINE_TREE,
-    LINE_TREE_PROPS,
+    PLAN_SEARCH,
     PLAN_STATES,
+    summarizePlans,
+    type PlanQuery,
+    type ProductionPlan,
   } from './data'
-  import { useProductionPlan } from './useProductionPlan'
-  import PageHeading from '../components/PageHeading/index.vue'
+  import { usePlanOperations } from './usePlanOperations'
+
   defineOptions({ name: 'ProductionPlanWorkbench' })
-  const themeStore = s_themeStore()
-  const formatWeight = weightCodec.format
-  const view = proxyRefs(useProductionPlan())
+
+  const route = useRoute()
+  const { copyText } = useCopy()
+  const lineTreeProps = { animated: false }
+  const rows = ref(createProductionPlans())
+  const ledgerSearch = ref<FormSearchExpose<PlanQuery> | null>(null)
+  const query = ref(emptyPlanQuery())
+  const applied = ref({ ...query.value })
+  const selectedLines = ref<Array<string | number>>(['all'])
+  const expandedLines = ref<Array<string | number>>(['all'])
+  const currentId = ref(rows.value[0]?.id ?? '')
+  const locatedId = ref<string>()
+  const tab = ref('heats')
+  const notice = ref('先选择计划查看炉次；待下达计划可勾选后批量下达。')
+  const metrics = computed(() => summarizePlans(rows.value))
+  const loads = computed(() => calculateCapacityLoads(rows.value))
+
+  const line = computed(() => String(selectedLines.value[0] ?? 'all'))
+  const lineLabel = computed(
+    () =>
+      LINE_TREE[0].children.find(item => item.id === line.value)?.name ??
+      '全部产线'
+  )
+  const lineHasPlans = computed(() =>
+    rows.value.some(row => line.value === 'all' || row.line === line.value)
+  )
+
+  const columnMatchIds = shallowRef<ReadonlySet<string>>()
+  const reorderEnabled = computed(
+    () =>
+      line.value === 'all' &&
+      !Object.values(applied.value).some(Boolean) &&
+      !columnMatchIds.value
+  )
+  const grid = useMachTableController<ProductionPlan>({
+    config: {
+      ...PLAN_GRID,
+      rowDragPolicy: {
+        canDrag: ({ node }) => {
+          if (!reorderEnabled.value) return '清除筛选后可调整排产顺序'
+          return node.data?.status === 'draft' || '仅待下达计划允许调整顺序'
+        },
+        canDrop: ({ node, targetNode }) =>
+          canReorderProductionPlan(node.data, targetNode?.data),
+      },
+      /** 点击行联动炉次，勾选框负责批量操作。 */
+      onRowClicked({ rowNode }) {
+        if (!rowNode.data) return
+        locatedId.value = undefined
+        currentId.value = rowNode.data.id
+      },
+      /** 表头筛选范围覆盖全部分页。 */
+      onModelUpdated({ api }) {
+        if (!api.filtering.isPresent()) {
+          columnMatchIds.value = undefined
+          return
+        }
+        const matches = new Set<string>()
+        api.rows.forEachDisplayed(node => {
+          if (node.data) matches.add(node.data.id)
+        })
+        columnMatchIds.value = matches
+      },
+      /** 只在 MachTable 实际应用拖拽后更新计划顺序。 */
+      onRowDragEnd({ applied: reordered, api, rowNode }) {
+        if (!reordered) return
+        const ordered: ProductionPlan[] = []
+        api.rows.forEach(node => {
+          if (node.data) ordered.push(node.data)
+        })
+        rows.value = ordered
+        notice.value = `已调整 ${rowNode.data?.planNo} 的本地排产顺序。`
+      },
+    },
+  })
+  const { table } = grid
+  const visibleRows = computed(() =>
+    filterProductionPlans(rows.value, applied.value, line.value)
+  )
+  const filteredRows = computed(() => {
+    const matches = columnMatchIds.value
+    return matches
+      ? visibleRows.value.filter(row => matches.has(row.id))
+      : visibleRows.value
+  })
+  const selectedPlans = computed(() => {
+    const matches = columnMatchIds.value
+    const selected = grid.selectedRows.value
+    return matches ? selected.filter(row => matches.has(row.id)) : selected
+  })
+  const locatedPlan = computed(() =>
+    rows.value.find(row => row.id === locatedId.value)
+  )
+  const currentPlan = computed(
+    () =>
+      locatedPlan.value ??
+      filteredRows.value.find(row => row.id === currentId.value) ??
+      filteredRows.value[0]
+  )
+  const locatedOutsideLedger = computed(
+    () =>
+      !!locatedPlan.value &&
+      !filteredRows.value.some(row => row.id === locatedId.value)
+  )
+  const displayedCount = computed(() => filteredRows.value.length)
+  const shortLedger = computed(
+    () => displayedCount.value > 0 && displayedCount.value <= 3
+  )
+  const rowStyles = computed<readonly RowStyleRule<ProductionPlan>[]>(() => {
+    const id = currentPlan.value?.id
+    return [
+      {
+        when: ({ data }) => data.id === id,
+        backgroundColor: 'var(--mach-row-selected-bg)',
+      },
+      { when: ({ data }) => data.status === 'issued', tone: 'warning' },
+    ]
+  })
+
+  const {
+    editor,
+    confirmation,
+    createPlan,
+    editPlan,
+    copyPlan,
+    removePlan,
+    releaseSelected,
+    withdraw,
+    readyToRelease,
+    canWithdraw,
+  } = usePlanOperations({ rows, currentId, line, selectedPlans, notice })
+  const headingActions = defineActions([
+    {
+      key: 'capacity',
+      label: '查看产能负荷',
+      icon: 'mdi:chart-bar',
+      onClick: showCapacity,
+    },
+    {
+      key: 'release',
+      label: '下达选中计划',
+      type: 'primary',
+      icon: 'mdi:send-outline',
+      disabled: () => !readyToRelease.value,
+      onClick: releaseSelected,
+    },
+  ])
+  const ledgerActions = defineActions([
+    { key: 'create', label: '新增计划', onClick: createPlan },
+    {
+      key: 'withdraw',
+      label: '撤销下达',
+      icon: 'mdi:undo-variant',
+      disabled: () => !canWithdraw.value,
+      onClick: withdraw,
+    },
+  ])
+
+  const detailVisible = ref(false)
+  const detailPlan = shallowRef<ProductionPlan | null>(null)
+  const heatRows = computed(() =>
+    currentPlan.value ? createHeatSchedule(currentPlan.value) : []
+  )
+  const detailHeatRows = computed(() =>
+    detailPlan.value ? createHeatSchedule(detailPlan.value) : []
+  )
+  const detailHeatColumns = createDetailHeatColumns(copyText)
+  const planColumns = createPlanColumns({
+    openDetail,
+    editPlan,
+    removePlan,
+    copyPlan,
+  })
+  const ledgerLocale = computed(() =>
+    lineHasPlans.value
+      ? { emptyRows: '没有符合条件的计划', emptyRowsHint: '清除筛选可恢复台账' }
+      : {
+          emptyRows: '当前产线暂无排产计划',
+          emptyRowsHint: '新增计划后可继续编排炉次',
+        }
+  )
+  const actualTarget = computed(() => {
+    if (
+      currentPlan.value?.status === 'draft' ||
+      !heatRows.value.some(heat => heat.heatNo === SCHEDULED_HEAT_NO)
+    )
+      return undefined
+    const prefix = route?.path.startsWith('/preview/') ? '/preview' : ''
+    return {
+      path: `${prefix}/production-sales/production-actual`,
+      query: { heat: SCHEDULED_HEAT_NO },
+    }
+  })
+
+  const searchConfig = { ...PLAN_SEARCH, onSearch: applyPlanQuery }
+  const pickerInitial = computed(() => createPlanPickerQuery(line.value))
+  const pickerBindings = computed(() => ({
+    source: createPlanPickerSource(rows.value, pickerInitial.value),
+    initialValues: pickerInitial.value,
+    columns: PLAN_PICKER_COLUMNS,
+    pageSize: 6,
+    onSelect: locatePlan,
+  }))
+  const batchPlanValue = ref<string[]>([])
+  const batchPlanSource = computed(() => createBatchPlanSource(rows.value))
+  const batchHint = computed(() => {
+    const numbers = new Map(rows.value.map(row => [row.id, row.planNo]))
+    const labels = batchPlanValue.value
+      .map(id => numbers.get(id))
+      .filter(label => label !== undefined)
+    if (labels.length)
+      return `已核对 ${labels.length} 项 · ${labels.join('、')}`
+    const example = rows.value[0]?.planNo
+    return example
+      ? `可复制计划号 ${example}，在批量选择中按行粘贴。`
+      : '可在批量选择中按行粘贴计划号。'
+  })
+
+  watch(line, resetLedgerSelection)
+  watch(currentId, id => {
+    if (locatedId.value && locatedId.value !== id) locatedId.value = undefined
+    revealPlan(id)
+  })
+
+  /** 刷新排产条件后回到第一页，清除上一次定位与勾选。 */
+  function resetLedgerSelection() {
+    locatedId.value = undefined
+    grid.commands.clearSelection()
+    table.api.value?.pagination.setPage(1)
+  }
+
+  /** 使用提交快照，输入中的条件不影响当前台账。 */
+  function applyPlanQuery(values: PlanQuery) {
+    applied.value = { ...values, keyword: values.keyword.trim() }
+    resetLedgerSelection()
+  }
+
+  /** 同时清除表头筛选和搜索条件。 */
+  function clearLedgerFilters() {
+    table.api.value?.filtering.clear()
+    ledgerSearch.value?.cleanFn()
+    notice.value = `已清除筛选，显示${lineLabel.value}的计划。`
+  }
+
+  /** 点击行就近滚动，选择器定位允许表格切页。 */
+  function revealPlan(id: string) {
+    void nextTick(() => {
+      if (id !== currentId.value) return
+      grid.editing.reveal(id, {
+        position: locatedId.value === id ? 'middle' : 'nearest',
+        positionOnPageChange: 'middle',
+      })
+    })
+  }
+
+  /** 定位只切换炉次视图，保留原来的台账筛选。 */
+  function locatePlan([plan]: ProductionPlan[]) {
+    if (!plan) return
+    const alreadyCurrent = currentId.value === plan.id
+    locatedId.value = plan.id
+    currentId.value = plan.id
+    tab.value = 'heats'
+    grid.commands.clearSelection()
+    if (alreadyCurrent) revealPlan(plan.id)
+    notice.value = locatedOutsideLedger.value
+      ? `已打开 ${plan.planNo} 的炉次。当前台账筛选隐藏了该计划。`
+      : `已定位 ${plan.planNo}，可在下方查看炉次。`
+  }
+
+  /** 打开只读快照，保持台账当前行。 */
+  function openDetail(plan: ProductionPlan) {
+    detailPlan.value = { ...plan }
+    detailVisible.value = true
+  }
+
+  /** 切到产能页签，保留当前产线。 */
+  function showCapacity() {
+    tab.value = 'capacity'
+  }
+
+  /** 从产能下钻到指定产线的炉次。 */
+  function focusLine(id: string) {
+    selectedLines.value = [id]
+    clearLedgerFilters()
+    tab.value = 'heats'
+  }
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

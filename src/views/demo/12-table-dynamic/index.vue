@@ -186,14 +186,6 @@
   const tableConfig: TableConfig<DynamicEmployee> = {
     pagination: false,
     dynamicRows: {
-      enableRadioSelection: true,
-      enableAdd: true,
-      enableInsert: true,
-      enableDelete: true,
-      enableCopy: true,
-      enableMove: true,
-      enablePrint: true,
-      printTargetSelector: '.c-table-wrapper',
       printOptions: {
         watermark: {
           ...watermark,

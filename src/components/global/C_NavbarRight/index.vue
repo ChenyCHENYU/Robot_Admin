@@ -298,6 +298,10 @@
 
 <script setup lang="ts">
   import { useThemeVars } from 'naive-ui'
+  import type {
+    GlobalSearchOptions,
+    GuideExpose,
+  } from '@robot-admin/naive-ui-components'
   import { s_userStore } from '@/stores/user'
   import { s_themeStore } from '@/stores/theme'
   import { s_languageStore } from '@/stores/language'
@@ -306,10 +310,6 @@
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { applyAuthSession } from '@/utils/d_authSession'
   import { s_settingsStore } from '@/stores/settings'
-  import type {
-    GlobalSearchOptions,
-    GuideExpose,
-  } from '@robot-admin/naive-ui-components'
   import { createWorkspaceGuideSteps } from './data'
   import { registerNavbarIcons } from './d_navbarIcons'
   import {

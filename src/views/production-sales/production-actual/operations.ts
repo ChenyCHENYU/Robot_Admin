@@ -5,14 +5,16 @@
  * @Description: 炉次实绩复核、退回补录、撤回复核和本地追溯
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
-import type { Ref } from 'vue'
-import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
+import { SPEC_RULES } from '@robot-admin/form-validate'
 import type {
   ActionItem,
+  DescriptionField,
   FormOption,
   TimelineItem,
 } from '@robot-admin/naive-ui-components'
+import type { Ref } from 'vue'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 
 interface ActualReview {
   id: string
@@ -23,13 +25,19 @@ interface ActualReview {
   note: string
   time: string
 }
+export const REVIEW_HISTORY_FIELDS = [
+  { key: 'no', label: '炉号' },
+  { key: 'state', label: '当前状态' },
+  { key: 'note', label: '最近意见', show: record => record.note !== undefined },
+] satisfies DescriptionField<{ no: string; state: string; note?: string }>[]
+
 export const REVIEW_FIELDS: FormOption<ActualReview>[] = [
   { prop: 'heatNo', label: '复核炉号', type: 'input', readonly: true },
   {
     prop: 'reviewer',
     label: '复核人员',
     type: 'input',
-    rules: [{ required: true, message: '请填写复核人员' }],
+    rules: [SPEC_RULES.requiredText('请填写复核人员')],
   },
   {
     prop: 'result',
@@ -39,7 +47,7 @@ export const REVIEW_FIELDS: FormOption<ActualReview>[] = [
       { value: 'pass', label: '复核通过' },
       { value: 'return', label: '退回补录' },
     ],
-    rules: [{ required: true, message: '请选择结论' }],
+    rules: [SPEC_RULES.requiredText('请选择结论')],
   },
   {
     prop: 'note',
@@ -49,8 +57,7 @@ export const REVIEW_FIELDS: FormOption<ActualReview>[] = [
     layout: { span: 2 },
     rules: [
       {
-        required: true,
-        whitespace: true,
+        ...SPEC_RULES.required('复核意见', []),
         message: '请填写复核意见，存在成分偏差时说明处置依据',
       },
     ],
@@ -64,7 +71,7 @@ export function useActualReview(context: {
   saving: Ref<boolean>
 }) {
   const { current, dirty, notice, saving } = context
-  const dialog = useDialog()
+  const message = useComponentFeedback()
   const history = ref<ActualReview[]>([])
   const historyVisible = ref(false)
   let sequence = 0
@@ -80,60 +87,53 @@ export function useActualReview(context: {
     if (!record || record.result === 'withdraw') return initial
     return record.result === 'pass' ? '已复核' : '退回补录'
   }
-  const { editor: reviewEditor } = useNaiveTableCrud<ActualReview>({
-    query: async () => ({ items: history.value, total: history.value.length }),
-    autoLoad: false,
-    refreshAfterMutation: false,
-    editor: { createTitle: '炉次实绩复核' },
-    createNewRow: () => ({
-      id: `REVIEW-${++sequence}`,
-      heatId: current.value.id,
-      heatNo: current.value.no,
-      reviewer: '陈雨',
-      result: 'pass',
-      note: '',
-      time: '',
-    }),
-    mutations: {
-      create: async row => {
-        if (
-          row.heatId !== current.value.id ||
-          dirty.value ||
-          locked.value ||
-          saving.value
-        )
-          throw new Error('炉次或实绩已变化，请保存后重新发起复核')
-        if (!row.note.trim() || row.result === 'withdraw')
-          throw new Error('请补齐有效的复核结论和意见')
-        history.value = [
-          ...history.value,
-          {
-            ...row,
-            time: new Date().toLocaleString('zh-CN', { hour12: false }),
-          },
-        ]
-        notice.value = `${row.heatNo} ${row.result === 'pass' ? '复核通过，实绩已锁定' : '已退回补录，实绩仍可修改'}（本地演示）。`
-      },
-    },
-  })
+  const { editor: reviewEditor, open } = useFormModalEditor<ActualReview>(
+    row => {
+      if (
+        row.heatId !== current.value.id ||
+        dirty.value ||
+        locked.value ||
+        saving.value
+      )
+        throw new Error('炉次或实绩已变化，请保存后重新发起复核')
+      if (!row.note.trim() || row.result === 'withdraw')
+        throw new Error('请补齐有效的复核结论和意见')
+      history.value = [
+        ...history.value,
+        { ...row, time: new Date().toLocaleString('zh-CN', { hour12: false }) },
+      ]
+      notice.value = `${row.heatNo} ${row.result === 'pass' ? '复核通过，实绩已锁定' : '已退回补录，实绩仍可修改'}（本地演示）。`
+      message.success('新增成功')
+    }
+  )
   const openReview = () => {
     if (locked.value || saving.value) return
     if (dirty.value) {
       notice.value = '请先保存当前炉次实绩，再发起复核。'
       return
     }
-    reviewEditor.openCreate()
+    open(
+      {
+        id: `REVIEW-${++sequence}`,
+        heatId: current.value.id,
+        heatNo: current.value.no,
+        reviewer: '陈雨',
+        result: 'pass',
+        note: '',
+        time: '',
+      },
+      '炉次实绩复核',
+      'create'
+    )
   }
   const withdraw = () => {
     const record = latest.value
     if (record?.result !== 'pass') return
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
+    void message.confirm({
       title: '撤回实绩复核',
       content: `${record.heatNo} 将恢复可编辑，原复核记录保留。`,
       positiveText: '确认撤回',
-      negativeText: '取消',
-      onPositiveClick: () => {
+      action: () => {
         if (
           latest.value?.id !== record.id ||
           current.value.id !== record.heatId
@@ -173,21 +173,21 @@ export function useActualReview(context: {
     {
       key: 'review',
       label: '实绩复核',
-      buttonProps: { renderIcon: actionIcons.clipboardCheckOutline },
+      icon: 'mdi:clipboard-check-outline',
       disabled: locked.value || saving.value,
       onClick: openReview,
     },
     {
       key: 'withdraw',
       label: '撤回复核',
-      buttonProps: { renderIcon: actionIcons.undoVariant },
+      icon: 'mdi:undo-variant',
       disabled: latest.value?.result !== 'pass' || saving.value,
       onClick: withdraw,
     },
     {
       key: 'detail',
       label: '复核记录',
-      buttonProps: { renderIcon: actionIcons.history },
+      icon: 'mdi:history',
       onClick: () => {
         historyVisible.value = true
       },
@@ -198,7 +198,11 @@ export function useActualReview(context: {
     reviewActions,
     historyVisible,
     historyItems,
-    latest,
+    historyDetails: computed(() => ({
+      no: current.value.no,
+      state: stateOf(current.value.id, current.value.state),
+      note: latest.value?.note,
+    })),
     locked,
     stateOf,
   }

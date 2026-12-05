@@ -6,16 +6,16 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import type {
-  FormInstance,
-  TableInstance,
-} from '@robot-admin/naive-ui-components'
 import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 import {
   defineActions,
   defineFormConfig,
   defineFormOptions,
 } from '@robot-admin/naive-ui-components/workflows'
+import type {
+  FormInstance,
+  TableInstance,
+} from '@robot-admin/naive-ui-components'
 import { delayWithSignal } from '@/utils/abort'
 import { MOCK_TABLE_DATA, type EmployeeRow } from './data'
 

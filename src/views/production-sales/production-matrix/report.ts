@@ -5,18 +5,16 @@
  * @Description: 以同一检测记录快照导出文件和打印，保持数字、空值和时间口径一致
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { reportCsv, type MatrixReport } from './model'
+import { downloadBlob } from '@robot-admin/file-utils'
+import { MATRIX_REPORT_FIELDS, reportCsv, type MatrixReport } from './model'
 
 /** 下载后释放临时 URL，不保留全局对象或弹窗引用。 */
 export function downloadReportCsv(report: MatrixReport): void {
-  const url = URL.createObjectURL(
-    new Blob([reportCsv(report)], { type: 'text/csv;charset=utf-8' })
+  downloadBlob(
+    new Blob([reportCsv(report)], { type: 'text/csv;charset=utf-8' }),
+    '酸洗检测记录.csv',
+    { revokeDelay: 0 }
   )
-  const link = document.createElement('a')
-  link.href = url
-  link.download = '酸洗检测记录.csv'
-  link.click()
-  setTimeout(() => URL.revokeObjectURL(url), 0)
 }
 
 /** 复用既有文件包，只有点击导出时加载 Excel 引擎；不把复合值拼成字符串。 */
@@ -48,7 +46,8 @@ export function printReport(report: MatrixReport): boolean {
   context.textContent = `本地业务演示 · ${report.length} 条检测记录 · ${report[0]?.日期 ?? ''} 至 ${report.at(-1)?.日期 ?? ''}`
   const table = doc.createElement('table')
   const head = table.createTHead().insertRow()
-  Object.keys(report[0] ?? {}).forEach(label => {
+  const fields = report.length ? MATRIX_REPORT_FIELDS : []
+  fields.forEach(label => {
     const th = doc.createElement('th')
     th.textContent = label
     head.append(th)
@@ -57,8 +56,9 @@ export function printReport(report: MatrixReport): boolean {
   // 表格还未挂载，顺序追加节点即可，避免 insertRow/insertCell 反复查询已有行列。
   report.forEach(record => {
     const tr = doc.createElement('tr')
-    Object.values(record).forEach(value => {
+    MATRIX_REPORT_FIELDS.forEach(field => {
       const cell = doc.createElement('td')
+      const value = record[field]
       cell.textContent = value === null ? '—' : String(value)
       tr.append(cell)
     })

@@ -5,15 +5,14 @@
  * @Description: 销售订单编制与明细弹窗，沿用现有整单草稿和提交边界
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
+import { createSpec, SPEC_RULES } from '@robot-admin/form-validate'
 import type { Ref } from 'vue'
-import type { DialogReactive } from 'naive-ui'
-import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
 import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 
 import type { BusinessOrder, OrderHeader, OrderLine } from './data'
 
-const required = (message: string) => [{ required: true, message }]
 /** 明细保持最多三位的精确十进制字符串；零值有效，不经 Number 转换。 */
 export const isLineDecimal = (value: unknown): boolean =>
   typeof value === 'string' && /^(?:0|[1-9]\d*)(?:\.\d{1,3})?$/.test(value)
@@ -26,19 +25,19 @@ export const ORDER_CREATE_FIELDS: FormOption<OrderHeader>[] = [
     attrs: { presentation: 'inline' },
     layout: { span: 2 },
     focusTarget: ({ element }) => element?.querySelector('button') ?? null,
-    rules: required('请选择客户'),
+    rules: [SPEC_RULES.requiredText('请选择客户')],
   },
   {
     prop: 'contractNo',
     label: '合同编号',
     type: 'input',
-    rules: required('请填写合同编号'),
+    rules: [SPEC_RULES.requiredText('请填写合同编号')],
   },
   {
     prop: 'owner',
     label: '业务人员',
     type: 'input',
-    rules: required('请填写业务人员'),
+    rules: [SPEC_RULES.requiredText('请填写业务人员')],
   },
   {
     prop: 'grade',
@@ -48,48 +47,35 @@ export const ORDER_CREATE_FIELDS: FormOption<OrderHeader>[] = [
       value,
       label: value,
     })),
-    rules: required('请选择钢种'),
+    rules: [SPEC_RULES.requiredText('请选择钢种')],
   },
   {
     prop: 'section',
     label: '规格 (mm)',
     type: 'input',
-    rules: required('请填写规格'),
+    rules: [SPEC_RULES.requiredText('请填写规格')],
   },
   {
     prop: 'region',
     label: '区域',
     type: 'select',
     children: ['华东', '华南', '华北'].map(value => ({ value, label: value })),
-    rules: required('请选择区域'),
+    rules: [SPEC_RULES.requiredText('请选择区域')],
   },
   {
     prop: 'targetWeight',
     label: '合同量 (t)',
     type: 'inputNumber',
     attrs: { min: 0.001, precision: 3, showButton: false },
-    rules: [
-      {
-        type: 'number',
-        required: true,
-        min: 0.001,
-        message: '合同量必须大于零',
-      },
-    ],
+    rules: [SPEC_RULES.requiredNumber({ min: 0.001 }, '合同量必须大于零')],
   },
   {
     prop: 'delivery',
     label: '交货日期',
     type: 'datePicker',
     valueMode: 'formatted',
-    attrs: { format: 'yyyy-MM-dd', valueFormat: 'yyyy-MM-dd' },
-    rules: [
-      {
-        required: true,
-        pattern: /^\d{4}-\d{2}-\d{2}$/,
-        message: '请按 YYYY-MM-DD 填写交期',
-      },
-    ],
+    attrs: { format: 'yyyy-MM-dd' },
+    required: true,
   },
   { prop: 'note', label: '订单备注', type: 'input' },
 ]
@@ -98,7 +84,7 @@ export const ORDER_LINE_FIELDS: FormOption<OrderLine>[] = [
     prop: 'product',
     label: '商品名称',
     type: 'input',
-    rules: required('请填写商品名称'),
+    rules: [SPEC_RULES.requiredText('请填写商品名称')],
   },
   {
     prop: 'quantity',
@@ -106,10 +92,7 @@ export const ORDER_LINE_FIELDS: FormOption<OrderLine>[] = [
     type: 'input',
     placeholder: '非负数，最多三位小数',
     rules: [
-      {
-        validator: (_: unknown, value: unknown) => isLineDecimal(value),
-        message: '请填写非负数量，最多三位小数（零有效）',
-      },
+      createSpec([], isLineDecimal, '请填写非负数量，最多三位小数（零有效）'),
     ],
   },
   {
@@ -117,12 +100,7 @@ export const ORDER_LINE_FIELDS: FormOption<OrderLine>[] = [
     label: '金额',
     type: 'input',
     placeholder: '原始金额，最多三位小数',
-    rules: [
-      {
-        validator: (_: unknown, value: unknown) => isLineDecimal(value),
-        message: '请填写非负金额，最多三位小数',
-      },
-    ],
+    rules: [createSpec([], isLineDecimal, '请填写非负金额，最多三位小数')],
   },
   { prop: 'unit', label: '单位', type: 'input', readonly: true },
   { prop: 'currency', label: '币种', type: 'input', readonly: true },
@@ -158,14 +136,17 @@ export function useSalesOperations(context: {
     selectedKeys,
     resetLineState,
   } = context
-  const dialog = useDialog()
-  let copyDialog: DialogReactive | null = null
-  let alive = true
-  onScopeDispose(() => {
-    alive = false
-    copyDialog?.destroy()
-    copyDialog = null
+  const { confirm, success } = useComponentFeedback()
+  let confirmationScope = new AbortController()
+  let copying = false
+  onActivated(() => {
+    if (confirmationScope.signal.aborted)
+      confirmationScope = new AbortController()
   })
+  const cancelConfirmations = () => confirmationScope.abort()
+  onDeactivated(cancelConfirmations)
+  onScopeDispose(cancelConfirmations)
+
   const detailVisible = ref(false)
   const detailOrder = shallowRef<BusinessOrder | null>(null)
   const lineDetail = shallowRef<OrderLine | null>(null)
@@ -211,72 +192,61 @@ export function useSalesOperations(context: {
     activate(row.id)
     notice.value = `${row.orderNo} 已建立，请完善商品明细后保存整单。`
   }
-  const { editor: orderEditor, createDraft } = useNaiveTableCrud<OrderHeader>({
-    query: async () => ({
-      items: orders.value.map(row => row.header),
-      total: orders.value.length,
-    }),
-    autoLoad: false,
-    refreshAfterMutation: false,
-    editor: {
-      createTitle: '新增销售订单',
-      editTitle: row => `编辑订单 · ${row.orderNo}`,
-    },
-    createNewRow: () => {
-      let number: number
-      let orderNo: string
-      do {
-        number = ++sequence
-        orderNo = `SO-2026-${String(number).padStart(3, '0')}`
-      } while (
-        orders.value.some(
-          order =>
-            order.header.id === `ORDER-${number}` ||
-            order.header.orderNo === orderNo
-        )
+  const createDraft = (): OrderHeader => {
+    let number: number
+    let orderNo: string
+    do {
+      number = ++sequence
+      orderNo = `SO-2026-${String(number).padStart(3, '0')}`
+    } while (
+      orders.value.some(
+        order =>
+          order.header.id === `ORDER-${number}` ||
+          order.header.orderNo === orderNo
       )
-      return {
-        id: `ORDER-${number}`,
-        orderNo,
-        customer: null,
-        status: 0,
-        owner: '陈雨',
-        note: null,
-        contractNo: '',
-        grade: 'Q355B',
-        section: '',
-        region: '华东',
-        delivery: '2026-11-01',
-        targetWeight: 1,
-        progress: 0,
-      }
-    },
-    mutations: {
-      update: async row => {
-        if (
-          persistedStatus.value !== 0 ||
-          row.id !== activeId.value ||
-          blocked()
-        )
-          throw new Error('当前订单不允许变更主档')
-        header.value = { ...row }
-        notice.value = '订单主档已更新到草稿，请保存整单。'
-      },
-      create: async row => {
+    )
+    return {
+      id: `ORDER-${number}`,
+      orderNo,
+      customer: null,
+      status: 0,
+      owner: '陈雨',
+      note: null,
+      contractNo: '',
+      grade: 'Q355B',
+      section: '',
+      region: '华东',
+      delivery: '2026-11-01',
+      targetWeight: 1,
+      progress: 0,
+    }
+  }
+  const { editor: orderEditor, open: openOrderEditor } =
+    useFormModalEditor<OrderHeader>((row, mode) => {
+      if (mode === 'create') {
         appendNewOrder(row)
-      },
-    },
-  })
+        success('新增成功')
+        return
+      }
+      if (persistedStatus.value !== 0 || row.id !== activeId.value || blocked())
+        throw new Error('当前订单不允许变更主档')
+      header.value = { ...row }
+      notice.value = '订单主档已更新到草稿，请保存整单。'
+      success('更新成功')
+    })
   const openOrder = async () => {
     if (blocked() || !(await commitCell())) return
     if (dirty.value) {
       notice.value = '请先保存或恢复当前订单，再新增或复制订单。'
       return
     }
-    orderEditor.openCreate()
+    openOrderEditor(createDraft(), '新增销售订单', 'create')
   }
   const canStartCopy = () =>
-    alive && !copyDialog && !blocked() && !orderEditor.visible.value
+    !confirmationScope.signal.aborted &&
+    !copying &&
+    !blocked() &&
+    !orderEditor.visible.value
   /** 确认后直接新增整单副本，明细重建身份，状态与履约进度重新开始。 */
   const copyOrder = async (row: OrderHeader) => {
     if (!canStartCopy() || !(await commitCell())) return
@@ -288,21 +258,16 @@ export function useSalesOperations(context: {
     }
     const source = orders.value.find(order => order.header.id === row.id)
     if (!source) return
-    const clearCopy = () => {
-      if (copyDialog === confirm) copyDialog = null
-    }
-    const confirm = dialog.info({
-      ...BUSINESS_DIALOG_BUTTONS,
-      positiveButtonProps: { renderIcon: actionIcons.contentCopy },
+    copying = true
+    const accepted = confirm({
+      type: 'info',
       title: '复制销售订单',
       content: `将 ${source.header.orderNo} 及商品明细复制为一份新的草稿订单，自动生成新订单号。原订单保持不变，履约进度归零，需要调整时可编辑新订单。`,
       positiveText: '确认复制',
-      negativeText: '取消',
-      onPositiveClick: () => {
-        if (!alive || copyDialog !== confirm || confirm.loading) return false
+      signal: confirmationScope.signal,
+      action: () => {
         if (blocked() || dirty.value || orderEditor.visible.value) {
           notice.value = '请先保存或恢复当前订单，再新增或复制订单。'
-          clearCopy()
           return
         }
         const latest = orders.value.find(
@@ -310,10 +275,8 @@ export function useSalesOperations(context: {
         )
         if (!latest) {
           notice.value = '原订单已不存在，无法复制。'
-          clearCopy()
           return
         }
-        confirm.loading = true
         const identity = createDraft()
         appendNewOrder(
           { ...latest.header, id: identity.id, orderNo: identity.orderNo },
@@ -321,29 +284,26 @@ export function useSalesOperations(context: {
         )
         notice.value = `已将 ${latest.header.orderNo} 复制为 ${identity.orderNo}，新订单为草稿状态，履约进度归零（本地演示）。`
       },
-      onNegativeClick: clearCopy,
-      onClose: clearCopy,
-      onEsc: clearCopy,
-      onMaskClick: clearCopy,
-      onAfterLeave: clearCopy,
     })
-    copyDialog = confirm
+    void Promise.resolve(accepted).finally(() => {
+      copying = false
+    })
   }
   const editOrder = async (row: OrderHeader) => {
     if (row.status !== 0 || blocked()) return
-    await requestOrder(row.id, () => orderEditor.openEdit(header.value))
+    await requestOrder(row.id, () =>
+      openOrderEditor(header.value, `编辑订单 · ${header.value.orderNo}`)
+    )
   }
   const removeOrder = (row: OrderHeader) => {
     const target = orders.value.find(item => item.header.id === row.id)
     if (!target || target.header.status !== 0 || blocked()) return
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      positiveButtonProps: { renderIcon: actionIcons.deleteOutline },
+    void confirm({
       title: '删除草稿订单',
       content: `确认删除 ${target.header.orderNo} 及其商品明细？未保存修改会一起放弃。执行中和已完成的订单不能删除。`,
       positiveText: '确认删除',
-      negativeText: '取消',
-      onPositiveClick: () => {
+      signal: confirmationScope.signal,
+      action: () => {
         if (
           orders.value.find(item => item.header.id === target.header.id)?.header
             .status !== 0 ||
@@ -370,52 +330,46 @@ export function useSalesOperations(context: {
     resetLineState()
     notice.value = `${create ? '已新增' : '已更新'}商品明细，请保存整单。`
   }
-  const { editor: lineEditor } = useNaiveTableCrud<OrderLine>({
-    query: async () => ({ items: lines.value, total: lines.value.length }),
-    autoLoad: false,
-    refreshAfterMutation: false,
-    editor: {
-      createTitle: '新增商品明细',
-      editTitle: row => `编辑明细 · ${row.product}`,
-    },
-    createNewRow: () => ({
-      id: `${activeId.value}-LINE-${++lineSequence}`,
-      product: '',
-      quantity: '0',
-      amount: '0',
-      currency: 'CNY',
-      unit: 't',
-      note: null,
-    }),
-    mutations: {
-      create: async row => persistLine(row, true),
-      update: async row => persistLine(row, false),
-    },
-  })
+  const { editor: lineEditor, open: openLineEditor } =
+    useFormModalEditor<OrderLine>((row, mode) => {
+      persistLine(row, mode === 'create')
+      success(mode === 'create' ? '新增成功' : '更新成功')
+    })
   const openLine = async (target?: OrderLine) => {
     if (blocked() || !(await commitCell())) return
     lineOwner = activeId.value
-    if (!target) lineEditor.openCreate()
-    else {
+    if (target) {
       const row = lines.value.find(item => item.id === target.id)
-      if (row) lineEditor.openEdit(row)
+      if (row) openLineEditor(row, `编辑明细 · ${row.product}`)
+      return
     }
+    openLineEditor(
+      {
+        id: `${activeId.value}-LINE-${++lineSequence}`,
+        product: '',
+        quantity: '0',
+        amount: '0',
+        currency: 'CNY',
+        unit: 't',
+        note: null,
+      },
+      '新增商品明细',
+      'create'
+    )
   }
   const removeLines = async (targetIds?: string[]) => {
     if (blocked() || !(await commitCell())) return
     const owner = activeId.value
     const ids = targetIds ?? selectedKeys()
     if (!ids.length) return
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      positiveButtonProps: { renderIcon: actionIcons.deleteOutline },
+    void confirm({
       title: targetIds ? '删除商品明细' : '删除选中明细',
       content: targetIds
         ? `确认删除 ${ids[0]} · ${lines.value.find(row => row.id === ids[0])?.product ?? ''}？保存整单后生效。`
         : `将从当前草稿移除 ${ids.length} 条明细，保存整单后生效。`,
       positiveText: '删除明细',
-      negativeText: '取消',
-      onPositiveClick: () => {
+      signal: confirmationScope.signal,
+      action: () => {
         if (activeId.value !== owner || blocked()) return
         lines.value = lines.value.filter(row => !ids.includes(row.id))
         resetLineState()
@@ -427,7 +381,7 @@ export function useSalesOperations(context: {
     {
       key: 'create',
       label: '新增订单',
-      buttonProps: { renderIcon: actionIcons.plus },
+      icon: 'mdi:plus',
       disabled: blocked(),
       onClick: () => openOrder(),
     },
@@ -436,14 +390,15 @@ export function useSalesOperations(context: {
     {
       key: 'create',
       label: '新增明细',
-      buttonProps: { renderIcon: actionIcons.plus },
+      icon: 'mdi:plus',
       disabled: blocked(),
       onClick: () => openLine(),
     },
     {
       key: 'delete',
       label: '删除选中明细',
-      buttonProps: { renderIcon: actionIcons.deleteOutline },
+      icon: 'mdi:delete-outline',
+      cooldownMs: 0,
       disabled: blocked() || !selectedKeys().length,
       onClick: () => removeLines(),
     },

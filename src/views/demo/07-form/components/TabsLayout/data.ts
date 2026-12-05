@@ -9,10 +9,13 @@
  */
 
 import type { FormOption } from '@robot-admin/naive-ui-components'
-import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import {
+  NAIVE_COMBOS,
+  PRESET_RULES,
+} from '@robot-admin/naive-ui-components/C_Form'
 
 // ================= 验证规则 =================
-export const { required, length, email, mobile } = PRESET_RULES
+const { required, length } = PRESET_RULES
 
 // ================= 配置选项 =================
 export const placementOptions = [
@@ -148,7 +151,7 @@ export const createFormOptions = (): FormOption[] => [
     placeholder: '请输入手机号码',
     value: '',
     layout: { tab: 'contact' },
-    rules: [required('手机号码'), mobile('手机号码')],
+    rules: NAIVE_COMBOS.mobile('手机号码'),
     attrs: {
       clearable: true,
       prefixIcon: 'phone',
@@ -161,7 +164,7 @@ export const createFormOptions = (): FormOption[] => [
     placeholder: '请输入电子邮箱',
     value: '',
     layout: { tab: 'contact' },
-    rules: [required('电子邮箱'), email('电子邮箱')],
+    rules: NAIVE_COMBOS.email('电子邮箱'),
     attrs: {
       clearable: true,
       prefixIcon: 'mail',

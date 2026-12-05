@@ -6,6 +6,7 @@
  */
 
 import type { FormItemRule } from 'naive-ui/es'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 import type {
   RoleType,
   RoleFormData,
@@ -81,7 +82,10 @@ export const UI_CONFIG = {
 // ==================== 表单验证规则 ====================
 export const ROLE_FORM_RULES: Record<string, FormItemRule[]> = {
   name: [
-    { required: true, message: '请输入角色名称', trigger: ['input', 'blur'] },
+    {
+      ...PRESET_RULES.required('角色名称', ['input', 'blur']),
+      message: '请输入角色名称',
+    },
     {
       min: 2,
       max: 50,
@@ -90,21 +94,29 @@ export const ROLE_FORM_RULES: Record<string, FormItemRule[]> = {
     },
   ],
   code: [
-    { required: true, message: '请输入角色编码', trigger: ['input', 'blur'] },
     {
-      min: 2,
-      max: 50,
+      ...PRESET_RULES.required('角色编码', ['input', 'blur']),
+      message: '请输入角色编码',
+    },
+    {
+      ...PRESET_RULES.length('角色编码', 2, 50),
       message: '角色编码长度在 2 到 50 个字符',
       trigger: ['input', 'blur'],
     },
     {
-      pattern: /^[a-zA-Z][a-zA-Z0-9_]*$/,
-      message: '角色编码必须以字母开头，只能包含字母、数字和下划线',
+      ...PRESET_RULES.pattern(
+        '角色编码',
+        /^[a-zA-Z][a-zA-Z0-9_]*$/,
+        '角色编码必须以字母开头，只能包含字母、数字和下划线'
+      ),
       trigger: ['input', 'blur'],
     },
   ],
   type: [
-    { required: true, message: '请选择角色类型', trigger: ['change', 'blur'] },
+    {
+      ...PRESET_RULES.required('角色类型', ['change', 'blur']),
+      message: '请选择角色类型',
+    },
   ],
   sort: [
     {

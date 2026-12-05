@@ -245,33 +245,24 @@
         ><C_Table
           class="obs-table"
           :columns="eventColumns"
-          :data="currentEvents"
+          :data="filteredEvents"
           row-key="id"
+          flex-height
           :config="{
             toolbar: { show: false },
-            pagination: false,
+            pagination: {
+              page: eventPage,
+              pageSize: 6,
+              size: 'small',
+              showSizePicker: false,
+              showQuickJumper: false,
+            },
             display: { size: 'small', bordered: false, striped: false },
-          }" /></div
-      ><div class="recent-pagination"
-        ><span>{{ filteredEvents.length }} 条记录 · 每页 6 条</span
-        ><div
-          ><button
-            class="obs-button"
-            type="button"
-            :disabled="eventPage <= 1"
-            @click="eventPage--"
-            >上一页</button
-          ><span>{{ eventPage }} / {{ pageCount }}</span
-          ><button
-            class="obs-button"
-            type="button"
-            :disabled="eventPage >= pageCount"
-            @click="eventPage++"
-            >下一页</button
-          ></div
-        ></div
-      ></section
-    >
+          }"
+          @pagination-change="eventPage = $event"
+        />
+      </div>
+    </section>
     <footer class="obs-footer"
       ><span
         >本机记录保存在当前浏览器，清理缓存会重置；全站汇总不会回退为本机数据。</span
@@ -375,7 +366,6 @@
   const { report } = useProjectReport()
   const usageStats = useUsageStats()
   const usage = proxyRefs(usageStats)
-  const eventPageSize = 6
   const eventFilter = ref<TelemetryEventType | 'all'>('all')
   const eventPage = ref(1)
   const filteredEvents = computed(() =>
@@ -384,15 +374,6 @@
       .filter(
         event => eventFilter.value === 'all' || event.type === eventFilter.value
       )
-  )
-  const pageCount = computed(() =>
-    Math.max(1, Math.ceil(filteredEvents.value.length / eventPageSize))
-  )
-  const currentEvents = computed(() =>
-    filteredEvents.value.slice(
-      (eventPage.value - 1) * eventPageSize,
-      eventPage.value * eventPageSize
-    )
   )
   const metrics = computed(() => [
     {
@@ -441,9 +422,6 @@
   const eventsOption = computed(() => createEventsOption(usage.summary))
   watch([eventFilter, usageStats.mode, usageStats.days], () => {
     eventPage.value = 1
-  })
-  watch(pageCount, count => {
-    eventPage.value = Math.min(eventPage.value, count)
   })
 </script>
 <style lang="scss" scoped>

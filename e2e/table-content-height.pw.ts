@@ -8,7 +8,6 @@ import { expect, test, type Locator } from '@playwright/test'
 import { readFile } from 'node:fs/promises'
 import { createRequire } from 'node:module'
 import { installMockAdminSession } from './auth-fixture'
-import { BUSINESS_CONTENT_GRID } from '../src/views/production-sales/shared/presentation'
 
 /** 读取实际布局，检查正文、滚动条和表格容器之间的边界。 */
 const geometry = (scope: Locator) =>
@@ -49,7 +48,9 @@ test('MachTable 使用内置分页，少量炉次随内容收起并保留底部�
   await expect(ledger.locator('.mach-pagination')).toBeVisible()
   await expect(ledger.locator('.mach-pagination-total')).toContainText('18')
   await ledger.locator('.mach-pagination-next').click()
-  await expect(ledger.locator('[aria-current="page"]')).toHaveText('2')
+  await expect(
+    ledger.getByRole('button', { name: '跳至页码 2', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
   await expect(
     ledger.locator('.mach-pane--center .mach-row[data-id="PLAN-11"]')
   ).toBeVisible()
@@ -62,7 +63,7 @@ test('MachTable 使用内置分页，少量炉次随内容收起并保留底部�
     ledger.locator('.mach-pane--center .mach-row[data-index="0"]')
   ).toHaveAttribute('data-id', 'PLAN-12')
   await expect(ledger.locator('.mach-pagination-total')).toContainText('18')
-  await ledger.locator('.mach-pagination-numbers button').first().click()
+  await ledger.getByRole('button', { name: '跳至页码 1', exact: true }).click()
   await expect(
     ledger.locator('.mach-pane--center .mach-row[data-index="0"]')
   ).toHaveAttribute('data-id', 'PLAN-1')
@@ -118,8 +119,10 @@ test('销售订单主表复用 MachTable 分页且详情弹窗不继承工作区
     timeout: 20_000,
   })
   await master.locator('.mach-pagination-next').click()
-  await expect(master.locator('[aria-current="page"]')).toHaveText('2')
-  await master.locator('.mach-pagination-numbers button').first().click()
+  await expect(
+    master.getByRole('button', { name: '跳至页码 2', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+  await master.getByRole('button', { name: '跳至页码 1', exact: true }).click()
   await master
     .getByRole('button', { name: '查看SO-2026-001详情', exact: true })
     .click()
@@ -146,8 +149,9 @@ test('自动高度空态可见且恢复一行后释放高度，大数据继续�
     core.resolve('@agile-team/mach-table').replace(/\.cjs$/, '.js'),
     'utf8'
   )
+  const maxBodyHeight = 320
   const layouts = await page.evaluate(
-    async ({ source, options }) => {
+    async ({ source, maxBodyHeight }) => {
       const url = URL.createObjectURL(
         new Blob([source], { type: 'text/javascript' })
       )
@@ -159,7 +163,10 @@ test('自动高度空态可见且恢复一行后释放高度，大数据继续�
       host.style.width = '800px'
       document.body.append(host)
       const api = createGrid(host, {
-        ...options,
+        rowKey: 'id',
+        domLayout: 'autoHeight',
+        pagination: false,
+        maxBodyHeight,
         columnDefs: [{ field: 'heatNo', headerName: '炉号' }],
       })
       const layouts = []
@@ -203,12 +210,12 @@ test('自动高度空态可见且恢复一行后释放高度，大数据继续�
       host.remove()
       return layouts
     },
-    { source, options: BUSINESS_CONTENT_GRID }
+    { source, maxBodyHeight }
   )
   expect(layouts[0].empty).toBe(true)
   expect(layouts[0].height).toBeGreaterThanOrEqual(180)
   expect(layouts[1].height).toBeLessThan(100)
-  expect(layouts[2].bodyHeight).toBe(BUSINESS_CONTENT_GRID.maxBodyHeight)
+  expect(layouts[2].bodyHeight).toBe(maxBodyHeight)
   expect(layouts[2].rows).toBeGreaterThan(0)
   expect(layouts[2].rows).toBeLessThan(50)
   expect(layouts[2].lastIndex).toBe(9_999)

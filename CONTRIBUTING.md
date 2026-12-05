@@ -342,7 +342,7 @@ bun run test:e2e
 
 ### 获取帮助
 
-1. **查看文档**：[README](./README.md) 与 [生产接入说明](./docs/production-readiness.md)
+1. **查看文档**：[README](./README.md) 与 [生产接入说明](./docs/README.md#生产接入)
 2. **搜索Issues**：看看是否有相同问题
 3. **创建Issue**：描述清楚问题，最好有截图
 4. **发邮件**：[ycyplus@gmail.com](mailto:ycyplus@gmail.com)

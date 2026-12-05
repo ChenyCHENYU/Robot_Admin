@@ -16,13 +16,6 @@
     flex-shrink: 0;
   }
 
-  .search-bar {
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    flex-wrap: wrap;
-  }
-
   // -------- 统计概览 --------
   .stats-bar {
     display: flex;
@@ -56,10 +49,18 @@
     font-size: 20px;
     color: #fff;
 
-    &.stat-total { background: linear-gradient(135deg, #6366f1, #8b5cf6); }
-    &.stat-success { background: linear-gradient(135deg, #22c55e, #16a34a); }
-    &.stat-failed { background: linear-gradient(135deg, #ef4444, #dc2626); }
-    &.stat-today { background: linear-gradient(135deg, #3b82f6, #2563eb); }
+    &.stat-total {
+      background: linear-gradient(135deg, #6366f1, #8b5cf6);
+    }
+    &.stat-success {
+      background: linear-gradient(135deg, #22c55e, #16a34a);
+    }
+    &.stat-failed {
+      background: linear-gradient(135deg, #ef4444, #dc2626);
+    }
+    &.stat-today {
+      background: linear-gradient(135deg, #3b82f6, #2563eb);
+    }
   }
 
   .stat-content {

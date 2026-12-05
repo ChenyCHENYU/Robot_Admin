@@ -5,9 +5,12 @@
  * @Description: activity-log 页面数据与统一表格配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
 import { h } from 'vue'
 import { NTag } from 'naive-ui/es'
+import type {
+  SearchFormItem,
+  TableColumn,
+} from '@robot-admin/naive-ui-components'
 import type { AccountActionType, AccountActivityRecord } from '@/api/account'
 
 // ==================== 类型定义 ====================
@@ -49,68 +52,83 @@ export const ACTION_TYPE_MAP: Record<
   other: { label: '其他', color: '#9ca3af' },
 }
 
-export const ACTION_TYPE_OPTIONS = Object.entries(ACTION_TYPE_MAP).map(
-  ([value, { label }]) => ({ label, value })
-)
+export const ACTION_TYPE_OPTIONS = (
+  Object.keys(ACTION_TYPE_MAP) as ActionType[]
+).map(value => ({ label: ACTION_TYPE_MAP[value].label, value }))
 
 export const RESULT_OPTIONS = [
   { label: '成功', value: 'success' },
   { label: '失败', value: 'failed' },
+] satisfies { label: string; value: ActionResult }[]
+
+export const ACTIVITY_SEARCH_FIELDS: SearchFormItem<ActivitySearchForm>[] = [
+  {
+    prop: 'keyword',
+    type: 'input',
+    label: '关键词',
+    placeholder: '搜索操作描述、模块名称',
+    attrs: { inputProps: { 'aria-label': '操作日志关键词' } },
+  },
+  {
+    prop: 'actionType',
+    type: 'select',
+    label: '操作类型',
+    list: ACTION_TYPE_OPTIONS,
+  },
+  { prop: 'result', type: 'select', label: '执行结果', list: RESULT_OPTIONS },
+  { prop: 'dateRange', type: 'date-range', label: '日期范围', span: 2 },
 ]
 
 // ==================== 表格列配置 ====================
-export const createColumns = (): TableColumn<ActivityRecord>[] => {
-  const columns = [
-    { title: '时间', key: 'time', width: 180, sorter: 'default' as const },
-    {
-      title: '操作类型',
-      key: 'actionType',
-      width: 100,
-      render: (row: ActivityRecord) => {
-        const info = ACTION_TYPE_MAP[row.actionType]
-        return h(
-          NTag,
-          {
-            size: 'small',
-            round: true,
-            bordered: false,
-            color: { color: `${info.color}18`, textColor: info.color },
-          },
-          () => info.label
-        )
-      },
-      filterOptions: ACTION_TYPE_OPTIONS.map(o => ({
-        label: o.label,
-        value: o.value,
-      })),
-      filter: (value: string | number | boolean, row: ActivityRecord) =>
-        row.actionType === value,
+/** 以表格列契约推断筛选与渲染参数。 */
+export const createColumns = (): TableColumn<ActivityRecord>[] => [
+  { title: '时间', key: 'time', width: 180, sorter: 'default' },
+  {
+    title: '操作类型',
+    key: 'actionType',
+    width: 100,
+    render: row => {
+      const info = ACTION_TYPE_MAP[row.actionType]
+      return h(
+        NTag,
+        {
+          size: 'small',
+          round: true,
+          bordered: false,
+          color: { color: `${info.color}18`, textColor: info.color },
+        },
+        () => info.label
+      )
     },
-    { title: '功能模块', key: 'module', width: 120 },
-    {
-      title: '操作描述',
-      key: 'description',
-      ellipsis: { tooltip: true },
-    },
-    { title: 'IP 地址', key: 'ip', width: 140 },
-    {
-      title: '结果',
-      key: 'result',
-      width: 80,
-      render: (row: ActivityRecord) =>
-        h(
-          NTag,
-          {
-            type: row.result === 'success' ? 'success' : 'error',
-            size: 'small',
-            round: true,
-          },
-          () => (row.result === 'success' ? '成功' : '失败')
-        ),
-    },
-  ]
-  return columns
-}
+    filterOptions: ACTION_TYPE_OPTIONS.map(o => ({
+      label: o.label,
+      value: o.value,
+    })),
+    filter: (value, row) => row.actionType === value,
+  },
+  { title: '功能模块', key: 'module', width: 120 },
+  {
+    title: '操作描述',
+    key: 'description',
+    ellipsis: { tooltip: true },
+  },
+  { title: 'IP 地址', key: 'ip', width: 140 },
+  {
+    title: '结果',
+    key: 'result',
+    width: 80,
+    render: row =>
+      h(
+        NTag,
+        {
+          type: row.result === 'success' ? 'success' : 'error',
+          size: 'small',
+          round: true,
+        },
+        () => (row.result === 'success' ? '成功' : '失败')
+      ),
+  },
+]
 
 // ==================== Mock 数据 ====================
 export const MOCK_ACTIVITY_RECORDS: ActivityRecord[] = [

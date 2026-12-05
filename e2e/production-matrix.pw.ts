@@ -163,6 +163,23 @@ test('复合格键盘/取消/粘贴/撤销与28天矩阵窄屏保持可用', asy
   await root.getByRole('button', { name: '撤销', exact: true }).click()
   await expect(first).toContainText('12.50')
   await expect(first).toContainText('08:45')
+
+  const restore = root.getByRole('button', { name: '恢复记录', exact: true })
+  const confirmation = page
+    .getByRole('dialog')
+    .filter({ hasText: '恢复检测记录' })
+  await restore.click()
+  await confirmation.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(confirmation).toBeHidden()
+  await expect(first).toContainText('12.50')
+  await restore.click()
+  await confirmation
+    .getByRole('button', { name: '恢复记录', exact: true })
+    .click()
+  await expect(confirmation).toBeHidden()
+  await expect(first.locator('strong')).toHaveText(old.value)
+  await expect(first.locator('small')).toHaveText(old.time)
+
   await root.locator('.matrix-period').click()
   await page.getByText('完整 28 天', { exact: true }).click()
   const viewport = root.locator('.matrix-grid .mach-body-viewport--scroll')

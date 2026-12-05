@@ -12,33 +12,34 @@
     data-testid="production-matrix"
   >
     <C_Density density="compact">
-      <PageHeading
-        title="酸洗检测矩阵"
-        eyebrow="产销业务 / 质量中心"
-        description="按槽位与班次连续记录检测结果，核对内控范围并追溯取样时间。"
-        badge="本地业务演示"
-      >
-        <NTag
-          size="small"
-          :bordered="false"
-          :type="view.dirty ? 'warning' : 'success'"
-          >{{ view.dirty ? '有未保存记录' : '已保存' }}</NTag
-        >
-        <NButton
-          size="small"
-          :disabled="!view.dirty"
-          :render-icon="actionIcons.restore"
-          @click="view.restore"
-          >恢复记录</NButton
-        >
-        <NButton
-          size="small"
-          type="primary"
-          :render-icon="actionIcons.contentSaveOutline"
-          @click="view.save"
-          >保存检测</NButton
-        >
-      </PageHeading>
+      <header class="business-page-heading">
+        <div>
+          <p class="business-page-heading__eyebrow">产销业务 / 质量中心</p>
+          <div class="business-page-heading__title">
+            <h1>酸洗检测矩阵</h1>
+            <NTag
+              size="small"
+              :bordered="false"
+              round
+              type="info"
+              >本地业务演示</NTag
+            >
+          </div>
+          <p>按槽位与班次连续记录检测结果，核对内控范围并追溯取样时间。</p>
+        </div>
+        <div class="business-page-heading__actions">
+          <NTag
+            size="small"
+            :bordered="false"
+            :type="view.dirty ? 'warning' : 'success'"
+            >{{ view.dirty ? '有未保存记录' : '已保存' }}</NTag
+          >
+          <C_ActionBar
+            :actions="recordActions"
+            :config="toolbarConfig"
+          />
+        </div>
+      </header>
       <dl class="ps-metrics matrix-metrics">
         <div
           ><dt>检测范围</dt
@@ -91,33 +92,16 @@
               class="matrix-period"
               aria-label="检测周期"
               @update:value="view.changeDays"
-            /><NButton
-              size="small"
-              :disabled="!view.canUndo"
-              :render-icon="actionIcons.undoVariant"
-              @click="view.undo"
-              >撤销</NButton
-            ><NButton
-              size="small"
-              :disabled="!view.canRedo"
-              :render-icon="MATRIX_ICONS.redo"
-              @click="view.redo"
-              >重做</NButton
-            ></div
-          >
-          <div class="matrix-toolbar__group"
-            ><NButton
-              size="small"
-              :render-icon="actionIcons.contentCopy"
-              @click="view.copy"
-              >复制选区</NButton
-            ><NButton
-              size="small"
-              :render-icon="actionIcons.clipboardListOutline"
-              @click="view.report.open"
-              >检测报表</NButton
-            ></div
-          >
+            />
+            <C_ActionBar
+              :actions="historyActions"
+              :config="toolbarConfig"
+            />
+          </div>
+          <C_ActionBar
+            :actions="inspectionActions"
+            :config="toolbarConfig"
+          />
         </div>
         <div
           class="matrix-grid"
@@ -165,55 +149,104 @@
             :row-height="30"
             grid-aria-label="检测报表明细"
         /></div>
-        <template #footer
-          ><NSpace
-            justify="end"
-            :size="8"
-            ><NButton
-              size="small"
-              :render-icon="actionIcons.close"
-              @click="view.report.visible = false"
-              >关闭</NButton
-            ><NButton
-              size="small"
-              :render-icon="MATRIX_ICONS.print"
-              @click="view.report.print"
-              >打印</NButton
-            ><NButton
-              size="small"
-              :render-icon="MATRIX_ICONS.download"
-              @click="view.report.exportCsv"
-              >导出 CSV</NButton
-            ><NButton
-              size="small"
-              type="primary"
-              :loading="view.report.exporting"
-              :render-icon="MATRIX_ICONS.download"
-              @click="view.report.exportXlsx"
-              >导出 Excel</NButton
-            ></NSpace
-          ></template
-        >
+        <template #footer>
+          <C_ActionBar
+            :actions="reportActions"
+            :config="{ size: 'small', align: 'right', wrap: true }"
+          />
+        </template>
       </NModal>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
   import '@agile-team/mach-table-vue/styles.css'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { actionIcons } from '../shared/actionIcons'
   import { TABLE_PAGINATION } from '@/config/table-pagination'
-  import {
-    RANGE_OPTIONS,
-    REPORT_COLUMNS,
-    MATRIX_ICONS,
-    useProductionMatrix,
-  } from './data'
-  import PageHeading from '../components/PageHeading/index.vue'
+  import { RANGE_OPTIONS, REPORT_COLUMNS, useProductionMatrix } from './data'
+
   defineOptions({ name: 'ProductionMatrixWorkbench' })
   const route = useRoute()
   const isPreview = computed(() => route.path.startsWith('/preview/'))
   const view = proxyRefs(useProductionMatrix())
+
+  const toolbarConfig = { size: 'small', wrap: true } as const
+  const recordActions = defineActions([
+    {
+      key: 'restore',
+      label: '恢复记录',
+      icon: 'mdi:restore',
+      disabled: () => !view.dirty,
+      onClick: view.restore,
+    },
+    {
+      key: 'save',
+      label: '保存检测',
+      icon: 'mdi:content-save-outline',
+      onClick: view.save,
+    },
+  ])
+  const historyActions = defineActions([
+    {
+      key: 'undo',
+      label: '撤销',
+      icon: 'mdi:undo-variant',
+      disabled: () => !view.canUndo,
+      onClick: view.undo,
+    },
+    {
+      key: 'redo',
+      label: '重做',
+      icon: 'mdi:redo',
+      disabled: () => !view.canRedo,
+      onClick: view.redo,
+    },
+  ])
+  const inspectionActions = defineActions([
+    {
+      key: 'copy',
+      label: '复制选区',
+      icon: 'mdi:content-copy',
+      onClick: view.copy,
+    },
+    {
+      key: 'report',
+      label: '检测报表',
+      icon: 'mdi:clipboard-list-outline',
+      onClick: view.report.open,
+    },
+  ])
+  const reportActions = defineActions([
+    {
+      key: 'close',
+      label: '关闭',
+      icon: 'mdi:close',
+      onClick: () => {
+        view.report.visible = false
+      },
+    },
+    {
+      key: 'print',
+      label: '打印',
+      icon: 'mdi:printer',
+      onClick: view.report.print,
+    },
+    {
+      key: 'export-csv',
+      label: '导出 CSV',
+      icon: 'mdi:download',
+      onClick: view.report.exportCsv,
+    },
+    {
+      key: 'export-xlsx',
+      label: '导出 Excel',
+      icon: 'mdi:download',
+      type: 'primary',
+      loading: () => view.report.exporting,
+      onClick: view.report.exportXlsx,
+    },
+  ])
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

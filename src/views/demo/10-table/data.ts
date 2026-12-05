@@ -5,20 +5,21 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import {
-  defineTableColumns,
-  type EditMode,
-} from '@robot-admin/naive-ui-components/C_Table'
 import type { AlertProps } from 'naive-ui'
 import {
   createMemoryTableSource,
   type UseTableCrudConfig,
 } from '@robot-admin/request-core/naive'
 import {
+  NAIVE_COMBOS,
   PRESET_RULES,
-  type OptionItem,
-  type FormOption,
 } from '@robot-admin/naive-ui-components/C_Form'
+import { defineTableColumns } from '@robot-admin/naive-ui-components/C_Table'
+import type {
+  EditMode,
+  FormOption,
+  OptionItem,
+} from '@robot-admin/naive-ui-components'
 
 /** 表格、搜索与编辑表单使用同一密度协议。 */
 export const DENSITY_OPTIONS = [
@@ -201,7 +202,7 @@ export const ADD_EMPLOYEE_FIELDS: FormOption<AddEmployeeForm>[] = [
     label: '邮箱',
     type: 'input',
     placeholder: '请输入邮箱地址',
-    rules: [PRESET_RULES.required('邮箱'), PRESET_RULES.email('邮箱')],
+    rules: NAIVE_COMBOS.email('邮箱'),
   },
   {
     prop: 'department',

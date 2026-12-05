@@ -6,7 +6,6 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import {
-  createMachTablePreset,
   defineVueColumns,
   indexColumn,
   actionsColumn,
@@ -15,9 +14,13 @@ import {
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
 import { useMachTableQuery } from '@agile-team/mach-table-vue/workflows'
-import type { DialogOptions, DialogReactive } from 'naive-ui'
+import {
+  useComponentFeedback,
+  type ConfirmOptions,
+} from '@robot-admin/naive-ui-components/config'
 import { useResizeObserver } from '@vueuse/core'
 import { routeLocationKey } from 'vue-router'
+import { withModifiers } from 'vue'
 import { createDictionaryStore } from '@robot-admin/dictionary'
 import {
   useDictionary,
@@ -41,15 +44,8 @@ import {
 } from './api'
 import { isMockDataMode } from '@/config/dataMode'
 import { getRemoteOrderLinesApi, getRemoteOrdersApi } from './remoteApi'
-import {
-  BUSINESS_FORM,
-  weightCodec,
-  recordLink,
-  statusTag,
-} from '../shared/presentation'
-import { BUSINESS_CONFIRM_DIALOG } from '../shared/actionIcons'
-import { isAbortError } from '@/utils/abort'
-import { DRAFT_FIELDS, GRID_CONFIG } from './data'
+import { createAbortError, isAbortError } from '@/utils/abort'
+import { DRAFT_FIELDS, formatOrderWeight, ORDER_STATUS_TONES } from './data'
 import { useRemoteOrderDraft } from './useRemoteOrderDraft'
 import { useRemoteOrderLines } from './useRemoteOrderLines'
 
@@ -65,31 +61,19 @@ export function useRemoteWorkbench() {
     stacked.value = width > 0 && width < 1040
   })
   const message = useMessage()
-  const dialog = useDialog()
+  const { confirm } = useComponentFeedback()
   const faults = reactive({ ...DEFAULT_FAULTS })
   const api = createRemoteOrderDemoApi(faults)
   const query = ref<OrderSearch>({ keyword: '', status: null, urgent: null })
-  const submittedQuery = shallowRef({
-    criteria: { ...query.value },
-    revision: 0,
-  })
-  let requestRevision = 0
-  let pendingSearch:
-    { revision: number; resolve: (applied: boolean) => void } | undefined
-  /** 只结算对应的搜索条件，忽略已被替换的请求结果。 */
-  function settleSearch(revision: number, applied: boolean) {
-    if (pendingSearch?.revision !== revision) return
-    const { resolve } = pendingSearch
-    pendingSearch = undefined
-    resolve(applied)
-  }
+  // 兼容锁定的 0.42.15。条件由显式 reload 提交，回执只匹配该次请求的信号。
+  let submittedQuery = { ...query.value }
+  let requestedSignal: AbortSignal | undefined
+  let acceptedSignal: AbortSignal | undefined
   const removingId = ref<string | null>(null)
-  const confirming = ref(false)
-  let confirmation: DialogReactive | null = null
+  const confirmation = shallowRef<AbortController | null>(null)
   const detailVisible = ref(false)
   const detailRecord = shallowRef<RemoteOrder | null>(null)
   const masterGrid = useMachTable<RemoteOrder>()
-  const removeController = new AbortController()
   const store = createDictionaryStore(
     {},
     {
@@ -114,7 +98,7 @@ export function useRemoteWorkbench() {
   const editing = useRemoteOrderDraft({
     // Lookup at execution time so the simulated service remains the only data owner.
     saveOrder: (...args) => api.saveOrderDraftApi(...args),
-    canSave: () => !remote && !busy.value && !confirming.value,
+    canSave: () => !remote && !busy.value && !confirmation.value,
     onSaved: row => {
       orders.rows.value = orders.rows.value.map(item =>
         item.id === row.id ? row : item
@@ -130,41 +114,40 @@ export function useRemoteWorkbench() {
       remote ? getRemoteOrderLinesApi(params) : api.getOrderLinesApi(params),
     statusLabel: status.label,
     urgentLabel: urgent.label,
-    statusCell,
   })
   const orders = useMachTableQuery({
     rowKey: 'id',
-    query: submittedQuery,
+    query: () => submittedQuery,
     pageSize: 6,
     pageSizeOptions: [6, 12],
     showPageJump: true,
     keepPreviousData: true,
-    request: async ({ query: { criteria, revision }, ...page }) => {
-      requestRevision = revision
-      const params = { ...page, query: criteria }
+    request: async params => {
+      requestedSignal = params.signal
       try {
         const result = toOrderPage(
           await (remote ? getRemoteOrdersApi(params) : api.getOrdersApi(params))
         )
-        return { ...result, revision }
+        return { ...result, signal: params.signal }
       } catch (error) {
-        // 查询控制器忽略取消错误；只有传输主动取消才直接结束当前搜索。
-        if (!params.signal.aborted && isAbortError(error))
-          settleSearch(revision, false)
-        throw error
+        if (!isAbortError(error)) throw error
+        throw createAbortError()
       }
     },
     errorOverlay: () => '订单查询暂不可用，请点击上方“重试订单”。',
     onSuccess: result => {
-      settleSearch(result.revision, true)
+      acceptedSignal = result.signal
       if (!activeOrder.value && result.rows[0]) activateOrder(result.rows[0])
       const refreshed = result.rows.find(
         row => row.id === activeOrder.value?.id
       )
       if (refreshed) editing.refresh(refreshed)
     },
-    onError: () => settleSearch(requestRevision, false),
   })
+  const submitOrders =
+    'submitQuery' in orders && typeof orders.submitQuery === 'function'
+      ? orders.submitQuery
+      : undefined
   useDictionaryRefresh([statusSource, urgentSource], () => {
     masterGrid.api.value?.view.refreshCells()
     details.grid.api.value?.view.refreshCells()
@@ -179,37 +162,27 @@ export function useRemoteWorkbench() {
       !orders.loading.value &&
       !orders.rows.value.some(row => row.id === activeOrder.value?.id)
   )
+  onDeactivated(() => confirmation.value?.abort())
   onScopeDispose(() => {
-    settleSearch(submittedQuery.value.revision, false)
-    removeController.abort()
-    confirmation?.destroy()
-    confirmation = null
+    confirmation.value?.abort()
     store.destroy()
   })
 
-  /** 回调必须来自仍有效的确认框，离开页面后迟到的确认不能提交操作。 */
-  function confirm(
-    options: Pick<
-      DialogOptions,
+  /** 在确认结束前阻止其他订单操作，离页时取消本页确认。 */
+  async function confirmOrder(
+    prompt: Pick<
+      ConfirmOptions,
       'title' | 'content' | 'positiveText' | 'negativeText'
     >,
-    action: () => void | Promise<false | undefined>
+    action: NonNullable<ConfirmOptions['action']>
   ) {
-    confirming.value = true
-    const active = dialog.warning({
-      ...BUSINESS_CONFIRM_DIALOG,
-      ...options,
-      onPositiveClick: () => {
-        if (confirmation === active && !removeController.signal.aborted)
-          return action()
-      },
-      onAfterLeave: () => {
-        if (confirmation !== active) return
-        confirmation = null
-        confirming.value = false
-      },
-    })
-    confirmation = active
+    const controller = new AbortController()
+    confirmation.value = controller
+    try {
+      await confirm({ ...prompt, action, signal: controller.signal })
+    } finally {
+      confirmation.value = null
+    }
   }
 
   /** 切换立即取消旧明细，清空跨单选择与行数据，再交由 query 自动回到首页。 */
@@ -220,13 +193,13 @@ export function useRemoteWorkbench() {
 
   /** 未保存草稿必须明确放弃后才换单；同一时刻只显示一个确认框。 */
   function chooseOrder(row: RemoteOrder) {
-    if (row.id === activeOrder.value?.id || busy.value || confirming.value)
+    if (row.id === activeOrder.value?.id || busy.value || confirmation.value)
       return
     if (!dirty.value) {
       activateOrder(row)
       return
     }
-    confirm(
+    void confirmOrder(
       {
         title: '切换订单前确认',
         content: `${activeOrder.value?.orderNo} 有未保存修改，放弃后切换到 ${row.orderNo}？`,
@@ -243,15 +216,21 @@ export function useRemoteWorkbench() {
     detailVisible.value = true
   }
 
-  /** 由表格自动发起查询，搜索框只等待同一条件的已接受结果。 */
-  function search(values: OrderSearch): Promise<boolean> {
-    const previous = submittedQuery.value.revision
-    settleSearch(previous, false)
-    return new Promise(resolve => {
-      const revision = previous + 1
-      pendingSearch = { revision, resolve }
-      submittedQuery.value = { criteria: { ...values }, revision }
-    })
+  /** 等待本次查询生效，同条件重提也只发送一次请求。 */
+  async function search(values: OrderSearch): Promise<boolean> {
+    if (submitOrders) return submitOrders(values)
+
+    submittedQuery = { ...values }
+    orders.clearSelection()
+    const previousSignal = requestedSignal
+    const request = orders.reload({ resetPage: true })
+    const signal = requestedSignal
+    await request
+    return (
+      signal !== previousSignal &&
+      signal === acceptedSignal &&
+      signal?.aborted === false
+    )
   }
 
   /** 删除当前单据后清空工作区，下一次有效主表响应再选中首项。 */
@@ -260,44 +239,45 @@ export function useRemoteWorkbench() {
     editing.reset(null)
   }
 
+  /** 移除已删除订单的列表、编辑和详情快照。 */
+  function applyRemovedOrder(id: string) {
+    orders.rows.value = orders.rows.value.filter(item => item.id !== id)
+    if (activeOrderId.value === id) clearOrder()
+    if (detailRecord.value?.id === id) detailVisible.value = false
+  }
+
   /** 取消不变更数据；只提供待下达订单的本地删除。 */
   function removeOrder(row: RemoteOrder) {
-    if (remote || row.status !== 0 || busy.value || confirming.value) return
+    if (remote || row.status !== 0 || busy.value || confirmation.value) return
     if (row.id === activeOrder.value?.id && dirty.value) return
-    confirm(
+    void confirmOrder(
       {
         title: '删除订单',
         content: `确认删除 ${row.orderNo}？只删除本地示例数据，此操作不可撤销。`,
         positiveText: '确认删除',
         negativeText: '取消',
       },
-      () => commitRemove(row)
+      signal => commitRemove(row, signal)
     )
   }
 
   /** 成功后仅 reload，页码回退由 query 依据服务器 total 处理。 */
-  async function commitRemove(row: RemoteOrder) {
+  async function commitRemove(row: RemoteOrder, signal: AbortSignal) {
+    if (row.id === activeOrderId.value && dirty.value) return false
     removingId.value = row.id
     try {
-      await api.removeOrderApi(row.id, removeController.signal)
-      if (removeController.signal.aborted) return
-      orders.rows.value = orders.rows.value.filter(item => item.id !== row.id)
-      if (activeOrder.value?.id === row.id) clearOrder()
-      if (detailRecord.value?.id === row.id) detailVisible.value = false
+      await api.removeOrderApi(row.id, signal)
+      if (signal.aborted) return
+      applyRemovedOrder(row.id)
       await orders.reload()
-      message.success('订单已从本地示例删除')
+      if (!signal.aborted) message.success('订单已从本地示例删除')
     } catch (error) {
-      if (!isAbortError(error)) message.error('删除失败，请重试')
+      if (!signal.aborted && !isAbortError(error))
+        message.error('删除失败，请重试')
       return false
     } finally {
       removingId.value = null
     }
-  }
-
-  /** 状态与枚举分开呈现；未知值保留原码，字典迟到只重绘可见单元格。 */
-  function statusCell(value: unknown) {
-    const types = ['info', 'warning', 'success'] as const
-    return statusTag(status.label(value), types[Number(value)] ?? 'default')
   }
 
   const orderColumns = defineVueColumns<RemoteOrder>([
@@ -305,19 +285,29 @@ export function useRemoteWorkbench() {
     {
       field: 'orderNo',
       headerName: '订单编号',
-      render: row => recordLink(row.orderNo, () => openDetail(row)),
+      render: row =>
+        h(
+          'button',
+          {
+            class: 'ps-record-link',
+            type: 'button',
+            title: '查看详情',
+            onClick: withModifiers(() => openDetail(row), ['stop']),
+          },
+          row.orderNo
+        ),
     },
     { field: 'customer', headerName: '订货客户' },
     {
       field: 'status',
       headerName: '计划状态',
       valueFormatter: ({ value }) => status.label(value),
-      render: row => statusCell(row.status),
+      status: ORDER_STATUS_TONES,
     },
     {
       field: 'weight',
       headerName: '订货量 (t)',
-      valueFormatter: ({ value }) => weightCodec.format(value),
+      valueFormatter: ({ value }) => formatOrderWeight(value),
     },
     { field: 'delivery', headerName: '交付日期' },
     ...(!remote
@@ -341,12 +331,10 @@ export function useRemoteWorkbench() {
         ]
       : []),
   ])
-  const rowStyles = computed<readonly RowStyleRule<RemoteOrder>[]>(() => [
-    {
-      when: ({ data }) => data?.id === activeOrder.value?.id,
-      tone: 'info',
-    },
-  ])
+  const rowStyles = computed<readonly RowStyleRule<RemoteOrder>[]>(() => {
+    const id = activeOrderId.value
+    return id ? [{ when: ({ data }) => data.id === id, tone: 'info' }] : []
+  })
   const searchFields = computed<SearchFormItem<OrderSearch>[]>(() => [
     {
       prop: 'keyword',
@@ -408,7 +396,11 @@ export function useRemoteWorkbench() {
     )
   )
   const formConfig = computed<FormConfig<OrderDraft>>(() => ({
-    ...BUSINESS_FORM,
+    density: 'compact',
+    layout: 'grid',
+    grid: { cols: 2, minItemWidth: 250, xGap: 16 },
+    labelWidth: 100,
+    validateOnChange: true,
     showActions: false,
     disabled: remote || busy.value,
   }))
@@ -455,9 +447,6 @@ export function useRemoteWorkbench() {
     ledger: proxyRefs({
       query: orders,
       grid: masterGrid,
-      bindings: computed(() =>
-        createMachTablePreset<RemoteOrder>(GRID_CONFIG, orders.bindings.value)
-      ),
       columns: orderColumns,
       rowStyles,
       currentOutsidePage,
@@ -484,8 +473,15 @@ export function useRemoteWorkbench() {
     }),
     inspection: proxyRefs({
       visible: detailVisible,
-      record: detailRecord,
-      labels: detailLabels,
+      record: computed(() => {
+        const record = detailRecord.value
+        if (!record) return null
+        return {
+          ...record,
+          statusLabel: detailLabels.value.status,
+          urgentLabel: detailLabels.value.urgent,
+        }
+      }),
       open: openDetail,
     }),
     dictionary: { status, urgent, retry: retryDictionary },

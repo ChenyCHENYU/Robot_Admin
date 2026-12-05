@@ -5,7 +5,18 @@
  * @Description: 页面状态、表单及请求控制，模板只负责展示和事件绑定
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import '@robot-admin/naive-ui-components/C_Tree/style.css'
 import { NTreeSelect } from 'naive-ui/es'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
+import type {
+  ActionItem,
+  FormConfig,
+  FormModalMode,
+  FormOption,
+  FormRenderer,
+  TableInstance,
+  TreeExpose,
+} from '@robot-admin/naive-ui-components'
 
 import type {
   UserData,
@@ -27,7 +38,6 @@ import {
 import { createUserActions, createUserColumns } from './d_columns'
 import { createUserRoleOptions } from './d_roleOptions'
 import { useUserPasswordReset } from './useUserPasswordReset'
-import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -38,16 +48,6 @@ import {
   validateMockMemberships,
 } from '@/api/auth.mock-directory'
 
-import '@robot-admin/naive-ui-components/C_Tree/style.css'
-import type {
-  ActionItem,
-  FormConfig,
-  FormModalMode,
-  FormOption,
-  FormRenderer,
-  TableInstance,
-  TreeExpose,
-} from '@robot-admin/naive-ui-components'
 import {
   USER_FORM_RULES,
   DEFAULT_USER_FORM_DATA,
@@ -87,6 +87,7 @@ export function useUserManagement() {
   const memberships = computed(() => formData.value?.memberships ?? [])
 
   watch(contextId, editor.close, { flush: 'sync' })
+  onDeactivated(editor.close)
 
   const getUserMemberships = (username: string) =>
     getMockDirectoryUser(username)?.memberships ?? []
@@ -382,7 +383,6 @@ export function useUserManagement() {
     },
     {
       prop: 'deptId',
-      rules: USER_FORM_RULES.deptId,
       label: '公司主部门',
       help: '仅维护当前公司成员的主部门，其他公司独立保存',
       type: 'treeSelect',
@@ -399,7 +399,6 @@ export function useUserManagement() {
     },
     {
       prop: 'companyName',
-      rules: USER_FORM_RULES.companyName,
       label: '公司名称',
       type: 'input',
       attrs: { placeholder: '请输入公司名称' },
@@ -407,7 +406,6 @@ export function useUserManagement() {
     },
     {
       prop: 'contactPerson',
-      rules: USER_FORM_RULES.contactPerson,
       label: '联系人',
       type: 'input',
       attrs: { placeholder: '请输入联系人' },
@@ -415,7 +413,6 @@ export function useUserManagement() {
     },
     {
       prop: 'roleIds',
-      rules: USER_FORM_RULES.roleIds,
       label: '用户角色',
       type: 'select',
       children: filteredRoleOptions.value,
@@ -439,7 +436,6 @@ export function useUserManagement() {
     },
     {
       prop: 'status',
-      rules: USER_FORM_RULES.status,
       label: '本公司成员状态',
       type: 'userStatus',
       attrs: {
@@ -778,10 +774,9 @@ export function useUserManagement() {
 
   return {
     mockMode,
-    resetPasswordFormRef: passwordReset.form,
     userTableRef,
     deptTreeRef,
-    passwordReset: passwordReset.panel,
+    passwordReset,
     userRoleOptions,
     membership: {
       companyOptions,
