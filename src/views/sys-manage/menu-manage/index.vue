@@ -410,34 +410,18 @@
       </NCard>
     </div>
 
-    <NModal
-      v-model:show="page.editor.visible"
-      preset="dialog"
-      :title="page.editor.title"
-      :positive-text="page.editor.mode === 'add' ? '确认新增' : '保存配置'"
-      negative-text="取消"
-      :loading="page.editor.saving"
-      :closable="!page.editor.saving"
-      :mask-closable="!page.editor.saving"
-      :close-on-esc="!page.editor.saving"
-      :negative-button-props="{ disabled: page.editor.saving }"
+    <C_FormModal
       class="menu-editor"
-      style="width: min(640px, calc(100vw - 32px))"
-      @positive-click="page.editor.save"
-      @negative-click="page.editor.cancel"
-    >
-      <C_Form
-        v-if="page.editor.visible"
-        ref="formRef"
-        :model-value="page.editor.model"
-        @update:model-value="Object.assign(page.editor.model, $event)"
-        :options="formOptions"
-        :config="page.editor.config"
-        :renderers="formRenderers"
-        @submit="page.editor.visible = false"
-        class="menu-editor-form"
-      />
-    </NModal>
+      :editor="page.editor.state"
+      :options="formOptions"
+      :config="page.editor.config"
+      :renderers="formRenderers"
+      :close-on-esc="!parentPickerOpen"
+      width="min(640px, calc(100vw - 32px))"
+      create-text="确认新增"
+      save-text="保存配置"
+      @esc="parentPickerOpen = false"
+    />
   </div>
 </template>
 
@@ -455,7 +439,11 @@
 
   const controller = useMenuManagement()
   const page = proxyRefs(controller)
-  const { treeRef, formRef } = controller
+  const { treeRef } = controller
+  const parentPickerOpen = ref(false)
+  watch(controller.editor.state.visible, shown => {
+    if (!shown) parentPickerOpen.value = false
+  })
   const formOptions = computed<FormOption<MenuFormData>[]>(() => [
     {
       prop: 'type',
@@ -466,7 +454,7 @@
         { label: '目录', value: 'directory' },
         { label: '页面', value: 'menu' },
       ],
-      disabled: controller.editor.mode === 'edit' || controller.editor.saving,
+      disabled: controller.editor.mode === 'edit',
       rulesWhen: model => controller.editor.rules('type', model),
     },
     {
@@ -495,9 +483,8 @@
           ? '选择所属页面'
           : '留空表示根目录',
       disabled:
-        controller.editor.saving ||
-        (controller.editor.model.type === 'button' &&
-          controller.editor.mode === 'edit'),
+        controller.editor.model.type === 'button' &&
+        controller.editor.mode === 'edit',
       rulesWhen: model => controller.editor.rules('parentId', model),
     },
     {
@@ -579,7 +566,15 @@
     },
   ])
   const formRenderers: Record<string, FormRenderer> = {
-    treeSelect: props => h(NTreeSelect, props),
+    // Escape 优先关闭父级选择浮层，保留表单草稿。
+    treeSelect: props =>
+      h(NTreeSelect, {
+        ...props,
+        show: parentPickerOpen.value,
+        onUpdateShow: shown => {
+          parentPickerOpen.value = shown
+        },
+      }),
     buttonType: () =>
       h(NTag, { size: 'small', type: 'warning' }, () => '按钮权限'),
     menuIcon: props =>

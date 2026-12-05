@@ -406,30 +406,14 @@
     </NDrawer>
 
     <!-- 添加/编辑角色弹窗 -->
-    <NModal
-      v-model:show="view.editor.visible"
-      preset="dialog"
-      :title="view.editor.title"
-      :positive-text="view.editor.mode === 'add' ? '确认添加' : '确认修改'"
-      negative-text="取消"
-      @positive-click="() => view.formRef?.submit() ?? false"
-      :closable="!view.formRef?.isSubmitting"
-      :mask-closable="!view.formRef?.isSubmitting"
-      :close-on-esc="!view.formRef?.isSubmitting"
-      :negative-button-props="{ disabled: !!view.formRef?.isSubmitting }"
-      @negative-click="view.editor.close"
-      style="width: 800px"
-    >
-      <C_Form
-        v-if="view.editor.visible"
-        ref="formRef"
-        :model-value="view.editor.model"
-        @update:model-value="Object.assign(view.editor.model, $event)"
-        :options="view.editor.options"
-        :config="view.editor.config"
-        @submit="view.editor.visible = false"
-      />
-    </NModal>
+    <C_FormModal
+      :editor="view.roleEditor.editor"
+      :options="view.roleEditor.options"
+      :config="view.roleEditor.config"
+      width="min(800px, calc(100vw - 32px))"
+      create-text="确认添加"
+      save-text="确认修改"
+    />
 
     <!-- 权限分配抽屉 -->
     <c_role
@@ -526,15 +510,18 @@
         :loading="view.members.loading"
         :config="{
           toolbar: { show: false },
-          pagination: false,
+          pagination: {
+            variant: 'numbered',
+            page: view.members.page,
+            pageSize: view.members.pageSize,
+            total: view.members.total,
+            remote: true,
+            showSizePicker: false,
+            showQuickJumper: false,
+          },
           display: { size: 'small', striped: true },
         }"
-      />
-      <NPagination
-        :page="view.members.page"
-        :item-count="view.members.total"
-        :page-size="view.members.pageSize"
-        @update:page="view.members.loadPage"
+        @pagination-change="view.members.loadPage"
       />
     </NModal>
 
@@ -711,7 +698,7 @@
   defineOptions({ name: 'RoleManage' })
   const controller = useRoleManagement()
   const view = proxyRefs(controller)
-  const { tableRef, formRef } = controller
+  const { tableRef } = controller
 </script>
 
 <style lang="scss" scoped>

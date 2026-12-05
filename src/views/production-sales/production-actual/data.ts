@@ -6,8 +6,6 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import { DEMO_HANDOFF_HEAT } from '../shared/d_heatHandoff'
-
 const DEFAULT_ACTUAL = {
   received: 122.8,
   scrap: 18.5,
@@ -106,6 +104,18 @@ export const ACTUAL_SECTIONS = [
 ] as const satisfies readonly ActualSection[]
 export type ActualSectionKey = (typeof ACTUAL_SECTIONS)[number]['key']
 
+const scheduledHeat = {
+  id: 'HEAT-SCHEDULE',
+  no: 'L2610290040',
+  grade: 'Q235B',
+  furnace: '1# 转炉',
+  time: '9:05',
+  state: '待复核',
+  blowDelayMinutes: 0,
+}
+
+export const SCHEDULED_HEAT_NO = scheduledHeat.no
+
 export const HEATS = [
   ...Array.from({ length: 7 }, (_, index) => ({
     id: `HEAT-${index + 1}`,
@@ -116,13 +126,7 @@ export const HEATS = [
     state: index < 2 ? '待复核' : '已归档',
     blowDelayMinutes: index === 0 ? 3 : 0,
   })),
-  {
-    ...DEMO_HANDOFF_HEAT,
-    id: 'HEAT-SCHEDULE',
-    time: '9:05',
-    state: '待复核',
-    blowDelayMinutes: 0,
-  },
+  scheduledHeat,
 ]
 export type ActualHeat = (typeof HEATS)[number]
 

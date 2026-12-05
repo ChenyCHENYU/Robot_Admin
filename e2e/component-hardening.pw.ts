@@ -10,6 +10,10 @@ import { expect, test, type Page } from '@playwright/test'
 import type { WorkflowData } from '@robot-admin/naive-ui-components/C_WorkFlow'
 import { readFile } from 'node:fs/promises'
 import { installMockAdminSession } from './auth-fixture'
+import {
+  createSampleWorkbook,
+  XLSX_TYPE,
+} from '../src/config/vite/demoOfficeFiles'
 
 test.setTimeout(60_000)
 test.beforeEach(async ({ page }) => {
@@ -70,10 +74,25 @@ test('Excel 预览保留文本编号和金额格式，切换工作表不会混�
   await page.goto('/#/plugins/file-preview')
   await page.getByLabel('选择预览文件').setInputFiles({
     name: '编号与金额核验.xlsx',
-    mimeType:
-      'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
-    buffer: await readFile(
-      new URL('./fixtures/spreadsheets/settlement-review.xlsx', import.meta.url)
+    mimeType: XLSX_TYPE,
+    buffer: Buffer.from(
+      await createSampleWorkbook([
+        {
+          name: '结算明细',
+          rows: [
+            ['业务编号', '证件编号', '结算金额', '完成率'],
+            ['000042', '12345678901234567890', 1234.5, 0.125],
+          ],
+          numberStyles: { C2: 1, D2: 2 },
+        },
+        {
+          name: '复核记录',
+          rows: [
+            ['工作项', '数量'],
+            ['跨表核对', 7],
+          ],
+        },
+      ])
     ),
   })
   await expect(page.locator('.document-main .workspace-toolbar')).toContainText(

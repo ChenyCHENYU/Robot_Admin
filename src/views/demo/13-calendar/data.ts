@@ -4,8 +4,11 @@
  * @Description: 日程工作台分类、示例、表单和本地备份契约
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { CalendarEvent } from '@robot-admin/naive-ui-components/C_FullCalendar'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
+import { SPEC_RULES, toNaiveRule } from '@robot-admin/form-validate'
+import type {
+  CalendarEvent,
+  FormOption,
+} from '@robot-admin/naive-ui-components'
 import {
   formatRecurrenceRule,
   parseRecurrenceRule,
@@ -134,7 +137,12 @@ export const createScheduleFields = (
     label: '日程标题',
     type: 'input',
     attrs: { maxlength: 120, placeholder: '例如：产品方案评审' },
-    rules: [{ required: true, message: '请输入日程标题', trigger: 'blur' }],
+    rules: [
+      toNaiveRule({
+        ...SPEC_RULES.required('日程标题', 'blur'),
+        message: '请输入日程标题',
+      }),
+    ],
   },
   {
     prop: 'category',

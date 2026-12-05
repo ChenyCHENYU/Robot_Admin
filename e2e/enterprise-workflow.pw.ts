@@ -441,7 +441,9 @@ test('亮暗主题与窄屏工作台和审批抽屉没有页面整体横向溢�
   await closeDetail(page)
   await page.setViewportSize({ width: 720, height: 900 })
   await expect(
-    page.getByRole('button', { name: '查询', exact: true })
+    page
+      .locator('.message-search')
+      .getByRole('button', { name: '搜索', exact: true })
   ).toBeVisible()
   expect(
     await page.evaluate(

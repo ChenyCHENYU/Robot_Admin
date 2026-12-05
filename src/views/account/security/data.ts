@@ -49,11 +49,11 @@ export const PASSWORD_FORM_OPTIONS: FormOption<ChangePasswordForm>[] = [
     rules: [
       PRESET_RULES.required('新密码'),
       PRESET_RULES.length('密码', 8, 32),
-      {
-        pattern: /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
-        message: '需包含大小写字母和数字',
-        trigger: 'blur',
-      },
+      PRESET_RULES.pattern(
+        '新密码',
+        /^(?=.*[a-z])(?=.*[A-Z])(?=.*\d)/,
+        '需包含大小写字母和数字'
+      ),
     ],
   },
   {

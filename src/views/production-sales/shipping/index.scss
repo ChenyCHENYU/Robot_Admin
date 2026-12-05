@@ -5,7 +5,7 @@
  * @Description: 发运阶段导航、任务池、车辆安排与库存匹配组合布局
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 .shipping-views {
   padding: 12px;

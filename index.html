@@ -130,14 +130,14 @@
           transparent calc(100% - 2px),
           #000 calc(100% - 1.5px)
         );
-        animation: startup-orbit 3.8s linear infinite;
+        animation: startup-orbit 2.2s linear infinite;
       }
 
       .app-loading__mascot {
         z-index: 1;
         width: 65%;
         height: auto;
-        animation: startup-float 2.2s ease-in-out infinite alternate;
+        animation: startup-float 1.9s ease-in-out infinite alternate;
       }
 
       .app-loading__title {
@@ -146,11 +146,14 @@
         font-weight: 720;
         letter-spacing: -0.048em;
         line-height: 1.2;
+        transition:
+          opacity 120ms ease-in-out,
+          transform 120ms ease-in-out;
       }
 
-      .app-loading[data-leaving]
-        :is(.app-loading__orbit, .app-loading__mascot) {
-        animation-play-state: paused;
+      .app-loading[data-leaving] .app-loading__title {
+        opacity: 0;
+        transform: translateY(-2px);
       }
 
       @keyframes startup-orbit {
@@ -161,7 +164,7 @@
 
       @keyframes startup-float {
         to {
-          transform: translateY(-9px);
+          transform: translateY(-7px);
         }
       }
 
@@ -169,6 +172,10 @@
         .app-loading__orbit,
         .app-loading__mascot {
           animation: none;
+        }
+
+        .app-loading__title {
+          transition: none;
         }
       }
     </style>

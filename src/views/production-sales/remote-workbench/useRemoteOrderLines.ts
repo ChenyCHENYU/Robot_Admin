@@ -12,7 +12,7 @@ import {
   useMachTable,
 } from '@agile-team/mach-table-vue'
 import { useMachTableQuery } from '@agile-team/mach-table-vue/workflows'
-import { weightCodec } from '../shared/presentation'
+import { formatOrderWeight, ORDER_STATUS_TONES } from './data'
 import {
   toDetailPage,
   type createRemoteOrderDemoApi,
@@ -26,9 +26,6 @@ interface OrderLinesOptions {
   request: ReturnType<typeof createRemoteOrderDemoApi>['getOrderLinesApi']
   statusLabel: (value: unknown) => string
   urgentLabel: (value: unknown) => string
-  statusCell: (
-    value: unknown
-  ) => ReturnType<(typeof import('../shared/presentation'))['statusTag']>
 }
 
 /** 只根据 query 接受的请求结果切换字段，空响应也提交对应的版本。 */
@@ -37,7 +34,6 @@ export function useRemoteOrderLines({
   request,
   statusLabel,
   urgentLabel,
-  statusCell,
 }: OrderLinesOptions) {
   const grid = useMachTable<RemoteLine>()
   const variant = ref<DetailVariant>('delivery')
@@ -55,7 +51,10 @@ export function useRemoteOrderLines({
     pageSize: 4,
     pageSizeOptions: [4, 8],
     keepPreviousData: true,
-    request: async params => toDetailPage(await request(params)),
+    request: async params =>
+      params.query.orderId
+        ? toDetailPage(await request(params))
+        : { rows: [], total: 0, columns: [], variant: params.query.variant },
     errorOverlay: () =>
       '明细加载失败，请点击上方“重试明细”；订单列表仍可使用。',
     onSuccess: ({ columns, variant }) => {
@@ -78,6 +77,8 @@ export function useRemoteOrderLines({
     query.clearSelection()
     query.rows.value = []
     query.total.value = 0
+    query.error.value = null
+    accepted.value = { variant: variant.value, columns: [] }
   }
   const columns = computed(() =>
     defineVueColumns<RemoteLine>([
@@ -89,14 +90,14 @@ export function useRemoteOrderLines({
         headerName: field.title,
         ...(field.kind === 'number' && {
           valueFormatter: ({ value }: { value: unknown }) =>
-            weightCodec.format(typeof value === 'number' ? value : null),
+            formatOrderWeight(typeof value === 'number' ? value : null),
         }),
         ...(field.kind === 'boolean' && {
           valueFormatter: ({ value }: { value: unknown }) => urgentLabel(value),
         }),
         ...(field.kind === 'status' && {
           valueFormatter: ({ value }: { value: unknown }) => statusLabel(value),
-          render: (row: RemoteLine) => statusCell(row[field.key]),
+          status: ORDER_STATUS_TONES,
         }),
       })),
     ])

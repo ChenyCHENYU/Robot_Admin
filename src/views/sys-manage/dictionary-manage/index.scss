@@ -243,11 +243,6 @@
     color: var(--app-text-tertiary);
     font-size: 12px;
   }
-  .dictionary-editor-form {
-    max-height: calc(100dvh - 240px);
-    overflow: auto;
-    padding-right: 8px;
-  }
   .editor-fields {
     display: grid;
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

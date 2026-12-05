@@ -269,10 +269,10 @@ test('计划连续操作：弹窗校验与新增、分页选择、tags 恢复、
   )
   // 页面保存后主动定位新记录；先确认这一行为，再真实往返分页，不能点击已禁用的末页。
   await expect(checkbox).toBeVisible()
-  await expect(ledger.locator('.mach-pagination-last')).toBeDisabled()
-  await ledger.locator('.mach-pagination-first').click()
+  await expect(ledger.locator('.mach-pagination-next')).toBeDisabled()
+  await ledger.getByRole('button', { name: '跳至页码 1', exact: true }).click()
   await expect(checkbox).toHaveCount(0)
-  await ledger.locator('.mach-pagination-last').click()
+  await ledger.getByRole('button', { name: '跳至页码 2', exact: true }).click()
   await checkbox.check()
   await roundTrip(page, planPath, root)
   await expect(checkbox).toBeChecked()

@@ -5,6 +5,16 @@
  * @Description: 页面状态、表单及请求控制，模板只负责展示和事件绑定
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import '@robot-admin/naive-ui-components/C_Icon/style.css'
+import {
+  defineActions,
+  useFormModalEditor,
+} from '@robot-admin/naive-ui-components/workflows'
+import type {
+  FormConfig,
+  FormModalMode,
+  FormOption,
+} from '@robot-admin/naive-ui-components'
 import { refreshCurrentAuthorization } from '@/utils/d_refreshPermissions'
 
 import { compareRolePermissions } from '@/utils/d_permissionComparison'
@@ -21,15 +31,7 @@ import {
   updateRolePermissionsApi,
 } from '@/api/role-manage'
 import { createRoleColumns } from './d_columns'
-import type {
-  FormInstance,
-  FormConfig,
-  FormOption,
-  SubmitEventPayload,
-} from '@robot-admin/naive-ui-components/C_Form'
 import { useLatestRequest } from '@/composables/useLatestRequest'
-import '@robot-admin/naive-ui-components/C_Icon/style.css'
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
 import { useRoleMembers } from './useRoleMembers'
 import {
   type RoleData,
@@ -58,12 +60,10 @@ export function useRoleManagement() {
   const { loading, run: runLatestRoleRequest } = useLatestRequest()
   const { run: runLatestRoleDetailRequest } = useLatestRequest()
   const members = useRoleMembers()
-  const showModal = ref(false)
+  const { editor, open } = useFormModalEditor(handleSaveRole)
   const showRoleDetail = ref(false)
   const showPermissionDrawer = ref(false)
   const showPermissionTemplate = ref(false)
-  const modalMode = ref<'add' | 'edit'>('add')
-  const formRef = ref<FormInstance<RoleFormData> | null>(null)
   const tableRef = ref()
   const selectedPermissionIds = ref<string[]>([])
   const selectedTemplate = ref<string | null>(null)
@@ -77,8 +77,6 @@ export function useRoleManagement() {
   ])
   const currentDataScopes = ref<RoleDataScope[]>([])
   const currentTempAuths = ref<RoleTempAuth[]>([])
-
-  const formData = reactive<RoleFormData>({ ...DEFAULT_ROLE_FORM_DATA })
 
   const searchForm = reactive<SearchForm>({
     keyword: '',
@@ -131,10 +129,6 @@ export function useRoleManagement() {
   })
 
   // ==================== 计算属性 ====================
-  const modalTitle = computed(() =>
-    modalMode.value === 'add' ? '新增角色' : '编辑角色'
-  )
-
   const roleDetailFields = computed(() => {
     if (!currentRole.value) return []
     const role = currentRole.value
@@ -191,67 +185,59 @@ export function useRoleManagement() {
     ]
   })
 
-  const formOptions = computed<FormOption<RoleFormData>[]>(() => {
-    const options: FormOption<RoleFormData>[] = [
-      {
-        prop: 'name',
-        label: '角色名称',
-        type: 'input',
-        placeholder: '请输入角色名称',
-        rules: ROLE_FORM_RULES.name,
-      },
-      {
-        prop: 'code',
-        label: '角色编码',
-        type: 'input',
-        placeholder: '请输入角色编码',
-        disabled: modalMode.value === 'edit',
-        rules: ROLE_FORM_RULES.code,
-      },
-      {
-        prop: 'type',
-        label: '角色类型',
-        type: 'select',
-        children: UI_CONFIG.roleType,
-        disabled: modalMode.value === 'edit',
-        rules: ROLE_FORM_RULES.type,
-      },
-      {
-        prop: 'sort',
-        label: '排序',
-        type: 'inputNumber',
-        attrs: { min: 0, max: 9999, style: { width: '100%' } },
-        rules: ROLE_FORM_RULES.sort,
-      },
-      {
-        prop: 'status',
-        label: '角色状态',
-        type: 'switch',
-        attrs: { checkedValue: 1, uncheckedValue: 0 },
-      },
-      {
-        prop: 'remark',
-        label: '备注',
-        type: 'textarea',
-        placeholder: '请输入备注信息',
-        attrs: { rows: 3 },
-        layout: { span: 2 },
-      },
-    ]
-    return options.map(option => ({
-      ...option,
-      disabled: !!formRef.value?.isSubmitting || option.disabled,
-    }))
-  })
-  const formConfig = computed<FormConfig<RoleFormData>>(() => ({
+  const formOptions = computed<FormOption<RoleFormData>[]>(() => [
+    {
+      prop: 'name',
+      label: '角色名称',
+      type: 'input',
+      placeholder: '请输入角色名称',
+      rules: ROLE_FORM_RULES.name,
+    },
+    {
+      prop: 'code',
+      label: '角色编码',
+      type: 'input',
+      placeholder: '请输入角色编码',
+      disabled: editor.mode.value === 'edit',
+      rules: ROLE_FORM_RULES.code,
+    },
+    {
+      prop: 'type',
+      label: '角色类型',
+      type: 'select',
+      children: UI_CONFIG.roleType,
+      disabled: editor.mode.value === 'edit',
+      rules: ROLE_FORM_RULES.type,
+    },
+    {
+      prop: 'sort',
+      label: '排序',
+      type: 'inputNumber',
+      attrs: { min: 0, max: 9999, style: { width: '100%' } },
+      rules: ROLE_FORM_RULES.sort,
+    },
+    {
+      prop: 'status',
+      label: '角色状态',
+      type: 'switch',
+      attrs: { checkedValue: 1, uncheckedValue: 0 },
+    },
+    {
+      prop: 'remark',
+      label: '备注',
+      type: 'textarea',
+      placeholder: '请输入备注信息',
+      attrs: { rows: 3 },
+      layout: { span: 2 },
+    },
+  ])
+  const formConfig: FormConfig<RoleFormData> = {
     layout: 'grid',
     grid: { cols: 2, gutter: 16 },
     labelPlacement: 'left',
     labelWidth: 100,
-    showActions: false,
     preserveRemovedFields: true,
-    onSubmit: handleSaveRole,
-  }))
+  }
 
   // ==================== 行键配置 ====================
   const rowKey = (row: RoleData) => row.id
@@ -355,9 +341,8 @@ export function useRoleManagement() {
     message.success('刷新成功')
   }
 
-  const resetRoleDraft = (role?: RoleData) => {
-    delete formData.id
-    delete formData.revision
+  const openRoleModal = (role?: RoleData) => {
+    if (editor.loading.value) return
     const draft: RoleFormData = role
       ? {
           id: role.id,
@@ -372,18 +357,7 @@ export function useRoleManagement() {
           remark: role.remark || '',
         }
       : { ...DEFAULT_ROLE_FORM_DATA, permissionIds: [] }
-    Object.assign(formData, draft)
-  }
-
-  const openRoleModal = (role?: RoleData) => {
-    modalMode.value = role ? 'edit' : 'add'
-    resetRoleDraft(role)
-    showModal.value = true
-  }
-
-  const closeRoleModal = () => {
-    showModal.value = false
-    resetRoleDraft()
+    open(draft, role ? '编辑角色' : '新增角色', role ? 'edit' : 'create')
   }
 
   const loadRoleGovernanceDetails = async (roleId: string) => {
@@ -458,11 +432,12 @@ export function useRoleManagement() {
   }
 
   /** 提交角色快照，保留角色编码唯一性与列表刷新。 */
-  async function handleSaveRole({
-    model,
-  }: SubmitEventPayload<RoleFormData>): Promise<void> {
+  async function handleSaveRole(
+    model: RoleFormData,
+    mode: FormModalMode
+  ): Promise<void> {
     try {
-      if (modalMode.value === 'add') {
+      if (mode === 'create') {
         await createRoleApi(model)
         message.success('添加成功')
       } else {
@@ -550,7 +525,6 @@ export function useRoleManagement() {
   const { tableColumns } = createRoleColumns(members.open)
 
   return {
-    formRef,
     tableRef,
     members,
     ledger: proxyRefs({
@@ -566,14 +540,10 @@ export function useRoleManagement() {
       saveRow: handleTableSave,
       columns: tableColumns,
     }),
-    editor: proxyRefs({
-      visible: showModal,
-      mode: modalMode,
-      model: formData,
-      title: modalTitle,
+    roleEditor: proxyRefs({
+      editor,
       options: formOptions,
       config: formConfig,
-      close: closeRoleModal,
     }),
     inspection: proxyRefs({
       visible: showRoleDetail,

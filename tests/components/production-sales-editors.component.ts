@@ -7,15 +7,44 @@
  */
 import { expect, test, vi } from 'vitest'
 import { mount, flushPromises } from '@vue/test-utils'
-import { defineComponent, h, type VNode } from 'vue'
-import { createGrid, MachTable } from '@agile-team/mach-table-vue'
-import { C_Form } from '@robot-admin/naive-ui-components/C_Form'
+import { defineComponent, h, ref, type VNode } from 'vue'
+import { createPinia } from 'pinia'
+import { createMemoryHistory, createRouter } from 'vue-router'
 import {
+  createGrid,
+  MachTable,
+  type GridReadyEvent,
+} from '@agile-team/mach-table-vue'
+import { C_ActionBar } from '@robot-admin/naive-ui-components/C_ActionBar'
+import { C_DataPicker } from '@robot-admin/naive-ui-components/C_DataPicker'
+import { C_Density } from '@robot-admin/naive-ui-components/C_Density'
+import {
+  C_Descriptions,
+  type DescriptionField,
+} from '@robot-admin/naive-ui-components/C_Descriptions'
+import { C_Form } from '@robot-admin/naive-ui-components/C_Form'
+import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
+import { C_FormSearch } from '@robot-admin/naive-ui-components/C_FormSearch'
+import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
+import { C_Tree } from '@robot-admin/naive-ui-components/C_Tree'
+import {
+  NDatePicker,
+  NForm,
   NMessageProvider,
   NDialogProvider,
   useDialogReactiveList,
 } from 'naive-ui'
-import { useProductionPlan } from '@/views/production-sales/production-plan/useProductionPlan'
+import {
+  createHeatSchedule,
+  createPlanPickerQuery,
+  createPlanPickerSource,
+  createProductionPlans,
+  HEAT_COLUMNS,
+  PLAN_EDIT_FIELDS,
+  type ProductionPlan,
+} from '@/views/production-sales/production-plan/data'
+import ProductionPlanPage from '@/views/production-sales/production-plan/index.vue'
+import { usePlanOperations } from '@/views/production-sales/production-plan/usePlanOperations'
 import { useProductionActual } from '@/views/production-sales/production-actual/useProductionActual'
 import { useBusinessWorkbench } from '@/views/production-sales/sales-orders/useBusinessWorkbench'
 import type { OrderHeader } from '@/views/production-sales/sales-orders/data'
@@ -25,10 +54,17 @@ import {
   type VehicleForm,
 } from '@/views/production-sales/shipping/data'
 import { createDictionaryPlugin } from '@robot-admin/dictionary/vue'
-import type { DescriptionField } from '@robot-admin/naive-ui-components/C_Descriptions'
 import dictionaryConfig from '@/config/dictionary'
+import { setupMachTable } from '@/plugins/mach-table'
 
-/** 保留真实包运行时校验，不 mock 掉编辑器必需的数据源契约。 */
+// 保留图标集合注册，将外部图标请求隔离在浏览器验收中。
+vi.mock('@iconify/vue', async importOriginal => ({
+  ...(await importOriginal<typeof import('@iconify/vue')>()),
+  Icon: { render: () => null },
+  loadIcons: () => () => {},
+}))
+
+/** 使用真实编辑器验证页面草稿与提交行为。 */
 function mountController<T>(
   create: () => T,
   render?: (controller: T) => VNode
@@ -64,6 +100,29 @@ function mountController<T>(
   return { controller, wrapper, dialogs }
 }
 
+/** 给编制流程提供与页面一致的独立台账和选中项。 */
+function mountPlanOperations() {
+  const rows = ref(createProductionPlans())
+  const currentId = ref(rows.value[0].id)
+  const selectedPlans = ref<ProductionPlan[]>([])
+  const notice = ref('')
+  return {
+    ...mountController(() =>
+      usePlanOperations({
+        rows,
+        currentId,
+        line: ref('all'),
+        selectedPlans,
+        notice,
+      })
+    ),
+    rows,
+    currentId,
+    selectedPlans,
+    notice,
+  }
+}
+
 /** 正常操作走真实确认按钮，异步离场后的回调另由公开 DialogReactive 协议验证。 */
 async function clickDialog(
   title: string,
@@ -90,11 +149,11 @@ async function settleSales(): Promise<void> {
 }
 
 test('四类页面使用真实已发布编辑器可启动，无需配置远端请求', () => {
-  const plan = mountController(useProductionPlan)
+  const plan = mountPlanOperations()
   const actual = mountController(useProductionActual)
   const sales = mountController(useBusinessWorkbench)
   const shipping = mountController(useShippingWorkbench)
-  expect(plan.controller.editing.editor.visible.value).toBe(false)
+  expect(plan.controller.editor.visible.value).toBe(false)
   expect(actual.controller.review.reviewEditor.visible.value).toBe(false)
   expect(sales.controller.ledger.editor.visible.value).toBe(false)
   expect(sales.controller.lines.editor.visible.value).toBe(false)
@@ -103,7 +162,47 @@ test('四类页面使用真实已发布编辑器可启动，无需配置远端�
     instance.wrapper.unmount()
 })
 
-test('非法装车窗口在新增、编辑提交中均不进入任务池或排班', async () => {
+test.each([
+  { title: '炉数下限', fields: { heats: 1 }, error: '' },
+  { title: '炉数上限', fields: { heats: 20 }, error: '' },
+  { title: '零炉', fields: { heats: 0 }, error: '请填写 1—20 炉' },
+  { title: '小数炉数', fields: { heats: 1.5 }, error: '请填写 1—20 炉' },
+  { title: '炉数超限', fields: { heats: 21 }, error: '请填写 1—20 炉' },
+  { title: '客户仅填写空格', fields: { customer: '  ' }, error: '请填写客户' },
+  { title: '交期留空', fields: { delivery: '' }, error: '交付日期不能为空' },
+  { title: '闰日交期', fields: { delivery: '2028-02-29' }, error: '' },
+])('计划编制校验 $title', async ({ fields, error }) => {
+  const wrapper = mount(C_Form<ProductionPlan>, {
+    props: {
+      modelValue: {
+        ...createProductionPlans()[0],
+        ...fields,
+      },
+      options: PLAN_EDIT_FIELDS,
+    },
+  })
+
+  try {
+    if (fields.delivery) {
+      await vi.waitFor(() =>
+        expect(
+          wrapper.getComponent(NDatePicker).get('input').element.value
+        ).toBe(fields.delivery)
+      )
+    }
+    const validation = wrapper.getComponent(NForm).vm.validate()
+    if (error) {
+      await expect(validation).rejects.toBeDefined()
+      expect(wrapper.text()).toContain(error)
+    } else {
+      await expect(validation).resolves.toBeDefined()
+    }
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('装车窗口校验失败保留草稿，重复提交只新增一个任务', async () => {
   const { controller: shipping, wrapper } =
     mountController(useShippingWorkbench)
   const { editor } = shipping.tasks
@@ -111,21 +210,25 @@ test('非法装车窗口在新增、编辑提交中均不进入任务池或排�
   const taskCount = shipping.tasks.allRows.length
 
   try {
-    editor.openCreate()
+    shipping.tasks.actions[0].onClick?.()
     const draft = editor.model.value!
     const newTask = { ...draft, customer: '华东港务', window: '下午提货' }
-    expect(await editor.submit(newTask)).toBe(false)
+    editor.setModel(newTask)
+    expect(await editor.submit()).toBe(false)
     expect(shipping.tasks.allRows).toHaveLength(taskCount)
     expect(editor.visible.value).toBe(true)
-    expect(await editor.submit({ ...newTask, window: '15:00 — 16:00' })).toBe(
-      true
-    )
+    expect(editor.model.value).toEqual(newTask)
+    editor.setModel({ ...newTask, window: '15:00 — 16:00' })
+    expect(await Promise.all([editor.submit(), editor.submit()])).toEqual([
+      true,
+      false,
+    ])
     expect(shipping.tasks.allRows).toHaveLength(taskCount + 1)
     expect(
       shipping.schedule.bookings.some(booking => booking.key === draft.id)
     ).toBe(true)
 
-    editor.openEdit(original)
+    shipping.tasks.config.actions.inline[0].onClick(original)
     expect(await editor.submit({ ...original, window: '10:00 — 09:00' })).toBe(
       false
     )
@@ -156,7 +259,6 @@ test('保存实际配载批次与车辆后，切任务和确认出厂均保留�
           rowKey: 'id',
           rowSelection:
             view.tasks.current?.status === 'waiting' ? 'multiple' : 'none',
-          onSelectionChanged: view.inventory.sync,
         }),
       ])
   )
@@ -221,11 +323,10 @@ test('详情字段绑定随查看记录切换自动翻译，保留原始订单�
 })
 
 test('炉次详情跨日可按开炉时刻排序、按显示文本筛选', async () => {
-  const { controller: plan, wrapper } = mountController(useProductionPlan)
-  plan.inspection.open({ ...plan.ledger.allRows[0], heats: 20 })
+  const heats = createHeatSchedule({ ...createProductionPlans()[0], heats: 20 })
   const api = createGrid(document.createElement('div'), {
-    rowData: plan.inspection.heats.slice(15, 17).reverse(),
-    columnDefs: plan.heats.columns,
+    rowData: heats.slice(15, 17).reverse(),
+    columnDefs: HEAT_COLUMNS,
     rowKey: 'id',
     pagination: false,
   })
@@ -244,24 +345,61 @@ test('炉次详情跨日可按开炉时刻排序、按显示文本筛选', async
     expect(api.rows.getAt(0)?.data?.start).toBe('次日 00:30')
   } finally {
     api.destroy()
-    wrapper.unmount()
   }
 })
 
+test('计划定位复用公开数据源分页，快捷关键字覆盖草稿但保留产线和浇次', async () => {
+  const rows = createProductionPlans()
+  const initialValues = createPlanPickerQuery('all')
+  const source = createPlanPickerSource(rows, initialValues)
+  const [first, second] = rows
+  const { signal } = new AbortController()
+
+  const secondPage = await source.request({
+    page: 2,
+    pageSize: 1,
+    search: '',
+    signal,
+  })
+  expect(secondPage.rows.map(row => row.id)).toEqual([second.id])
+  expect(secondPage.total).toBe(rows.length)
+
+  const filters = {
+    ...initialValues,
+    keyword: '无匹配条件',
+    line: first.line,
+    cast: ` ${first.cast} `,
+  }
+  const query = {
+    page: 1,
+    pageSize: 6,
+    search: first.planNo,
+    filters,
+    signal,
+  }
+  const matching = await source.request(query)
+  expect(matching.rows.map(row => row.id)).toEqual([first.id])
+  const unmatched = await source.request({
+    ...query,
+    filters: { ...filters, cast: '无匹配浇次' },
+  })
+  expect(unmatched.total).toBe(0)
+})
+
 test('计划编辑副本取消不污染源记录，状态在弹窗打开后变化仍拒绝提交', async () => {
-  const { controller: plan } = mountController(useProductionPlan)
-  const source = { ...plan.ledger.allRows[0] }
-  plan.editing.editor.openEdit(plan.ledger.allRows[0])
-  plan.editing.editor.setModel({ ...source, customer: '尚未提交' })
-  plan.editing.editor.close()
-  expect(plan.ledger.allRows[0]).toEqual(source)
-  plan.editing.editor.openEdit(plan.ledger.allRows[0])
-  plan.ledger.allRows[0] = { ...plan.ledger.allRows[0], status: 'running' }
-  expect(
-    await plan.editing.editor.submit({ ...source, customer: '迟到的修改' })
-  ).toBe(false)
-  expect(plan.ledger.allRows[0].customer).toBe(source.customer)
-  expect(plan.editing.editor.visible.value).toBe(true)
+  const { controller: plan, rows } = mountPlanOperations()
+  const source = { ...rows.value[0] }
+  plan.editPlan(rows.value[0])
+  plan.editor.setModel({ ...source, customer: '尚未提交' })
+  plan.editor.close()
+  expect(rows.value[0]).toEqual(source)
+  plan.editPlan(rows.value[0])
+  rows.value[0] = { ...rows.value[0], status: 'running' }
+  expect(await plan.editor.submit({ ...source, customer: '迟到的修改' })).toBe(
+    false
+  )
+  expect(rows.value[0].customer).toBe(source.customer)
+  expect(plan.editor.visible.value).toBe(true)
 })
 
 test('明细弹窗绑定原订单，切换上下文后的提交不写另一个订单', async () => {
@@ -281,7 +419,7 @@ test('明细弹窗绑定原订单，切换上下文后的提交不写另一个�
 
 test('复核弹窗打开后又修改实绩，拒绝复核并保留真实测量', async () => {
   const { controller: actual } = mountController(useProductionActual)
-  actual.review.reviewEditor.openCreate()
+  actual.review.reviewActions[0].onClick?.()
   actual.entry.model.carbon = 0.6
   expect(
     await actual.review.reviewEditor.submit({
@@ -295,24 +433,25 @@ test('复核弹窗打开后又修改实绩，拒绝复核并保留真实测量',
 })
 
 test('复制计划仅确认后新增独立待下达记录，取消不占号且重复确认不重复新增', async () => {
-  const { controller: plan, dialogs } = mountController(useProductionPlan)
-  const source = plan.ledger.allRows[2]
+  const { controller: plan, currentId, rows, wrapper } = mountPlanOperations()
+  const source = rows.value[2]
   const original = { ...source }
-  plan.editing.copy(source)
-  plan.editing.copy(source)
-  await flushPromises()
-  expect(plan.editing.editor.visible.value).toBe(false)
-  expect(dialogs.value).toHaveLength(1)
-  expect(dialogs.value[0].title).toBe('复制生产计划')
-  expect(plan.ledger.allRows).toHaveLength(18)
-  await clickDialog('复制生产计划', '取消')
-  await vi.waitFor(() => expect(dialogs.value).toHaveLength(0))
-  expect(plan.ledger.allRows).toHaveLength(18)
+  plan.copyPlan(source)
+  const confirmation = plan.confirmation.prompt
+  plan.copyPlan(rows.value[0])
+  expect(plan.editor.visible.value).toBe(false)
+  expect(plan.confirmation.prompt).toBe(confirmation)
+  expect(confirmation?.title).toBe('复制生产计划')
+  expect(rows.value).toHaveLength(18)
+  plan.confirmation.visible = false
+  expect(plan.confirmation.visible).toBe(false)
+  expect(rows.value).toHaveLength(18)
 
-  plan.editing.copy(source)
-  await clickDialog('复制生产计划', '确认复制', 2)
-  expect(plan.ledger.allRows).toHaveLength(19)
-  const copy = plan.ledger.allRows.at(-1)!
+  plan.copyPlan(source)
+  plan.confirmation.confirm()
+  plan.confirmation.confirm()
+  expect(rows.value).toHaveLength(19)
+  const copy = rows.value.at(-1)!
   expect(copy).toMatchObject({
     ...original,
     id: 'PLAN-19',
@@ -320,70 +459,110 @@ test('复制计划仅确认后新增独立待下达记录，取消不占号且�
     status: 'draft',
   })
   expect(copy).not.toBe(source)
-  expect(plan.ledger.allRows.find(row => row.id === source.id)).toEqual(
-    original
-  )
-  expect(plan.editing.editor.visible.value).toBe(false)
-  expect(plan.heats.plan?.id).toBe(copy.id)
+  expect(rows.value.find(row => row.id === source.id)).toEqual(original)
+  expect(plan.editor.visible.value).toBe(false)
+  expect(currentId.value).toBe(copy.id)
 
-  plan.editing.edit(copy)
-  expect(
-    await plan.editing.editor.submit({ ...copy, customer: '副本客户' })
-  ).toBe(true)
-  expect(plan.ledger.allRows.find(row => row.id === source.id)).toEqual(
-    original
-  )
-  expect(plan.ledger.allRows.find(row => row.id === copy.id)?.customer).toBe(
-    '副本客户'
-  )
+  plan.editPlan(copy)
+  expect(await plan.editor.submit({ ...copy, customer: '副本客户' })).toBe(true)
+  expect(rows.value.find(row => row.id === source.id)).toEqual(original)
+  expect(rows.value.find(row => row.id === copy.id)?.customer).toBe('副本客户')
+  wrapper.unmount()
 })
 
-test('计划确认前源记录删除或页面卸载，晚到的确认都不能新增', async () => {
-  const removed = mountController(useProductionPlan)
-  const source = removed.controller.ledger.allRows[0]
-  removed.controller.editing.copy(source)
-  await flushPromises()
-  const removedConfirm = removed.dialogs.value[0].onPositiveClick!
-  removed.controller.ledger.allRows = removed.controller.ledger.allRows.filter(
-    row => row.id !== source.id
-  )
-  await removedConfirm(new MouseEvent('click'))
-  expect(removed.controller.ledger.allRows).toHaveLength(17)
+test('计划确认前源记录删除或页面卸载，晚到的确认都不能新增', () => {
+  const removed = mountPlanOperations()
+  const source = removed.rows.value[0]
+  removed.controller.copyPlan(source)
+  removed.rows.value = removed.rows.value.filter(row => row.id !== source.id)
+  removed.controller.confirmation.confirm()
+  expect(removed.rows.value).toHaveLength(17)
   removed.wrapper.unmount()
 
-  const disposed = mountController(useProductionPlan)
-  disposed.controller.editing.copy(disposed.controller.ledger.allRows[0])
-  await flushPromises()
-  const disposedConfirm = disposed.dialogs.value[0].onPositiveClick!
+  const disposed = mountPlanOperations()
+  disposed.controller.copyPlan(disposed.rows.value[0])
+  expect(disposed.controller.confirmation.visible).toBe(true)
   disposed.wrapper.unmount()
-  await disposedConfirm(new MouseEvent('click'))
-  expect(disposed.controller.ledger.allRows).toHaveLength(18)
+  disposed.controller.confirmation.confirm()
+  expect(disposed.rows.value).toHaveLength(18)
 })
 
-test('下达确认只更新原计划中仍待下达的记录，实际下达数与台账一致', async () => {
+test('下达确认只更新原计划中仍待下达的记录，实际下达数与台账一致', () => {
   const {
     controller: plan,
-    wrapper,
-    dialogs,
-  } = mountController(useProductionPlan)
+    rows,
+    selectedPlans,
+    notice,
+  } = mountPlanOperations()
+  const [first, second] = rows.value.filter(row => row.status === 'draft')
+  selectedPlans.value = [first, second]
+  expect(plan.readyToRelease.value).toBe(2)
+  plan.releaseSelected()
+  rows.value = rows.value.map(row =>
+    row.id === first.id ? { ...row, status: 'running' } : row
+  )
+  plan.confirmation.confirm()
+  expect(rows.value.find(row => row.id === first.id)?.status).toBe('running')
+  expect(rows.value.find(row => row.id === second.id)?.status).toBe('issued')
+  expect(notice.value).toContain('已下达 1 项')
+})
+
+test('台账表头筛选跨页统计，批量下达只包含筛选后的计划', async () => {
+  const path = '/production-sales/production-plan'
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: [{ path, component: ProductionPlanPage }],
+  })
+  await router.push(path)
+  const wrapper = mount(NMessageProvider, {
+    attachTo: document.body,
+    slots: { default: () => h(ProductionPlanPage) },
+    global: {
+      plugins: [createPinia(), router, setupMachTable],
+      components: {
+        C_ActionBar,
+        C_DataPicker,
+        C_Density,
+        C_Descriptions,
+        C_FormModal,
+        C_FormSearch,
+        C_Icon,
+        C_Tree,
+      },
+    },
+  })
   try {
-    const [first, second] = plan.ledger.allRows.filter(
-      row => row.status === 'draft'
+    await flushPromises()
+    const ledger = wrapper.get('[aria-label="排产计划台账"]')
+    const table = ledger.getComponent(MachTable)
+    const readyEvent = await vi.waitFor(() => {
+      const event = table.emitted<[GridReadyEvent<ProductionPlan>]>('gridReady')
+      expect(event).toHaveLength(1)
+      return event![0][0]
+    })
+    const { api } = readyEvent
+    api.pagination.setPageSize(2)
+    api.selection.setById('PLAN-1')
+    api.selection.setById('PLAN-7', true, false)
+    api.filtering.setModel({
+      line: { type: 'text', conditions: [{ match: 'equals', value: 'CC1' }] },
+    })
+    api.pagination.setPage(2)
+    await flushPromises()
+    expect(api.pagination.getPage()).toBe(2)
+    expect(ledger.get('header').text()).toContain('6 项')
+    expect(ledger.get('.plan-main-grid').classes()).not.toContain(
+      'plan-main-grid--short'
     )
-    plan.ledger.selectedIds = [first.id, second.id]
-    expect(plan.release.readyCount).toBe(2)
-    plan.release.confirm()
-    plan.ledger.allRows = plan.ledger.allRows.map(row =>
-      row.id === first.id ? { ...row, status: 'running' } : row
-    )
-    await dialogs.value[0].onPositiveClick!(new MouseEvent('click'))
-    expect(plan.ledger.allRows.find(row => row.id === first.id)?.status).toBe(
-      'running'
-    )
-    expect(plan.ledger.allRows.find(row => row.id === second.id)?.status).toBe(
-      'issued'
-    )
-    expect(plan.notice.value).toContain('已下达 1 项')
+    expect(ledger.get('.plan-scope').text()).toContain('1 项可下达')
+    const release = wrapper
+      .findAll('button')
+      .find(button => button.text() === '下达选中计划')
+    expect(release).toBeDefined()
+    await release!.trigger('click')
+    await clickDialog('下达生产计划', '确认下达')
+    expect(api.rows.getById('PLAN-1')?.data?.status).toBe('issued')
+    expect(api.rows.getById('PLAN-7')?.data?.status).toBe('draft')
   } finally {
     wrapper.unmount()
   }

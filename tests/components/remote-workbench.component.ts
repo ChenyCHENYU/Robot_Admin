@@ -6,7 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { afterEach, beforeEach, expect, test, vi } from 'vitest'
-import { defineComponent, h, nextTick, ref } from 'vue'
+import { defineComponent, effectScope, h, KeepAlive, nextTick, ref } from 'vue'
 import { mount, flushPromises } from '@vue/test-utils'
 import {
   NDialogProvider,
@@ -15,11 +15,16 @@ import {
   useDialog,
 } from 'naive-ui'
 import { useRemoteWorkbench } from '@/views/production-sales/remote-workbench/useRemoteWorkbench'
+import { useRemoteOrderLines } from '@/views/production-sales/remote-workbench/useRemoteOrderLines'
+import {
+  createRemoteOrderDemoApi,
+  DEFAULT_FAULTS,
+} from '@/views/production-sales/remote-workbench/api'
 
 const wrappers: Array<{ unmount(): void }> = []
 
 /** 真实 Provider 下挂载业务组合，不 mock query 或字典生命周期。 */
-function setup() {
+function setup(keepAlive = false) {
   let view!: ReturnType<typeof useRemoteWorkbench>
   let dialogs!: ReturnType<typeof useDialogReactiveList>
   let dialogService!: ReturnType<typeof useDialog>
@@ -39,9 +44,10 @@ function setup() {
       /** 保留实际确认框协议及消息容器。 */
       setup: () => () =>
         h(NMessageProvider, null, () =>
-          h(NDialogProvider, null, () =>
-            childVisible.value ? h(Child) : h('div')
-          )
+          h(NDialogProvider, null, () => {
+            const renderChild = () => (childVisible.value ? h(Child) : null)
+            return keepAlive ? h(KeepAlive, null, renderChild) : renderChild()
+          })
         ),
     }),
     { global: { stubs: { transition: false } } }
@@ -52,7 +58,7 @@ function setup() {
     dialogs,
     wrapper,
     dialogService,
-    unmountChild: () => {
+    hideChild: () => {
       childVisible.value = false
     },
   }
@@ -70,6 +76,64 @@ afterEach(() => {
   vi.useRealTimers()
 })
 
+test('主从直接提供查询绑定，编辑草稿不重建行数据、分页和事件', async () => {
+  const { view } = setup()
+  await advance(560)
+  const master = view.ledger.query.bindings.value
+  const detail = view.details.query.bindings.value
+  expect(master.pagination).toMatchObject({ mode: 'server', pageSize: 6 })
+  expect(detail.pagination).toMatchObject({
+    mode: 'server',
+    pageSize: 4,
+  })
+  expect(master.rowData).toBe(view.ledger.query.rows.value)
+  expect(detail.rowData).toBe(view.details.query.rows.value)
+  expect(master.onPaginationChanged).toBeTypeOf('function')
+  expect(detail.onSelectionChanged).toBeTypeOf('function')
+  view.editor.draft.note = '配置保持稳定'
+  await nextTick()
+  expect(view.ledger.query.bindings.value).toBe(master)
+  expect(view.details.query.bindings.value).toBe(detail)
+  expect(view.exercises.api.stats.orders).toBe(1)
+  expect(view.exercises.api.stats.details).toBe(1)
+})
+
+test('无主单时清空明细并跳过传输，恢复主单只请求一次', async () => {
+  const scope = effectScope()
+  const orderId = ref('')
+  const api = createRemoteOrderDemoApi({ ...DEFAULT_FAULTS })
+  const request = vi.fn(api.getOrderLinesApi)
+  try {
+    const details = scope.run(() =>
+      useRemoteOrderLines({
+        orderId,
+        request,
+        statusLabel: String,
+        urgentLabel: String,
+      })
+    )!
+    await details.query.reload()
+    expect(request).not.toHaveBeenCalled()
+
+    orderId.value = 'RO-1'
+    await advance(320)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(details.query.rows.value).toHaveLength(4)
+    expect(details.query.bindings.value.pagination).toMatchObject({
+      mode: 'server',
+      total: 9,
+    })
+
+    orderId.value = ''
+    await advance(0)
+    expect(request).toHaveBeenCalledTimes(1)
+    expect(details.query.rows.value).toEqual([])
+    expect(details.query.error.value).toBeNull()
+  } finally {
+    scope.stop()
+  }
+})
+
 test('主从各自分页；换单立即取消旧明细、清选择、回首页，不显示前一订单行', async () => {
   const { view } = setup()
   await advance(560)
@@ -85,7 +149,9 @@ test('主从各自分页；换单立即取消旧明细、清选择、回首页�
   await advance(320)
   await lastPage
   view.details.query.selectedKeys.value = [view.details.query.rows.value[0].id]
+  const previousRowStyles = view.ledger.rowStyles
   view.ledger.choose(view.ledger.query.rows.value[1])
+  expect(view.ledger.rowStyles).not.toBe(previousRowStyles)
   expect(view.details.query.rows.value).toEqual([])
   expect(view.details.query.selectedKeys.value).toEqual([])
   await nextTick()
@@ -95,6 +161,95 @@ test('主从各自分页；换单立即取消旧明细、清选择、回首页�
   expect(
     view.details.query.rows.value.every(row => row.orderId === 'RO-2')
   ).toBe(true)
+})
+
+test('搜索等待真实结果、失败保留已展示数据，相同条件再次提交只有一个请求', async () => {
+  const { view } = setup()
+  await advance(560)
+  const original = view.ledger.query.rows.value
+  const criteria = { keyword: 'SO-20261112-013', status: null, urgent: null }
+  view.exercises.faults.failNextOrders = true
+  const finished = vi.fn()
+  const failed = Promise.resolve(view.search.config.onSearch?.(criteria)).then(
+    finished
+  )
+  await advance(239)
+  expect(finished).not.toHaveBeenCalled()
+  expect(view.exercises.api.stats.orders).toBe(2)
+  await advance(1)
+  await failed
+  expect(finished).toHaveBeenCalledWith(false)
+  expect(view.ledger.query.rows.value).toBe(original)
+  expect(view.ledger.query.error.value).toBeTruthy()
+
+  const retry = view.search.config.onSearch?.(criteria)
+  await advance(240)
+  expect(await retry).toBe(true)
+  expect(view.exercises.api.stats.orders).toBe(3)
+  expect(view.ledger.query.rows.value.map(row => row.id)).toEqual(['RO-13'])
+  expect(view.ledger.query.error.value).toBeNull()
+})
+
+test('传输主动取消搜索，保留原结果且不显示加载失败', async () => {
+  const { view } = setup()
+  await advance(560)
+  const original = view.ledger.query.rows.value
+  const canceled = Object.assign(new Error('canceled by transport'), {
+    name: 'CanceledError',
+    code: 'ERR_CANCELED',
+  })
+  vi.spyOn(view.exercises.api, 'getOrdersApi').mockRejectedValueOnce(canceled)
+  const criteria = { keyword: 'SO-20261112-013', status: null, urgent: null }
+  const search = view.search.config.onSearch?.(criteria)
+  await nextTick()
+  expect(await search).toBe(false)
+  await flushPromises()
+  expect(view.ledger.query.error.value).toBeNull()
+  expect(view.ledger.query.loading.value).toBe(false)
+  expect(view.ledger.query.rows.value).toBe(original)
+
+  const retry = view.search.config.onSearch?.(criteria)
+  await advance(240)
+  expect(await retry).toBe(true)
+  expect(view.ledger.query.rows.value.map(row => row.id)).toEqual(['RO-13'])
+})
+
+test('新的搜索替换在途快照，只接受最后一次结果', async () => {
+  const { view } = setup()
+  await advance(560)
+  const first = view.search.config.onSearch?.({
+    keyword: 'SO-20261112-002',
+    status: null,
+    urgent: null,
+  })
+  await nextTick()
+  const last = view.search.config.onSearch?.({
+    keyword: 'SO-20261112-003',
+    status: null,
+    urgent: null,
+  })
+  expect(await first).toBe(false)
+  await advance(240)
+  expect(await last).toBe(true)
+  expect(view.ledger.query.rows.value.map(row => row.id)).toEqual(['RO-3'])
+})
+
+test('搜索从第一页提交，空结果也确认生效', async () => {
+  const { view } = setup()
+  await advance(560)
+  const orders = view.ledger.query
+  orders.page.value = 2
+  const empty = view.search.config.onSearch?.({
+    keyword: '不存在的订单',
+    status: null,
+    urgent: null,
+  })
+  await advance(240)
+  expect(await empty).toBe(true)
+  expect(orders.page.value).toBe(1)
+  expect(orders.rows.value).toEqual([])
+  expect(orders.total.value).toBe(0)
+  expect(view.exercises.api.stats.orders).toBe(2)
 })
 
 test('旧后端忽略取消且更晚返回，不能覆盖新字段或行；空响应仍原子换字段', async () => {
@@ -148,7 +303,7 @@ test('字典晚到自动翻译原码，不重发业务查询；失败只产生�
   await advance(540)
   expect(view.dictionary.status.label(0)).toBe('待下达')
   expect(view.dictionary.urgent.label(false)).toBe('普通交付')
-  expect(view.inspection.labels.status).toBe('待下达')
+  expect(view.inspection.record?.statusLabel).toBe('待下达')
   expect(view.exercises.api.stats.orders).toBe(1)
   expect(view.exercises.api.stats.details).toBe(1)
   view.exercises.run('dictionary')
@@ -214,8 +369,9 @@ test('切单确认取消保留草稿，确认放弃才换单；详情查看不�
   await flushPromises()
   expect(view.editor.order?.id).toBe('RO-1')
   expect(dialogs.value).toHaveLength(1)
-  dialogs.value[0].onAfterLeave?.()
+  dialogs.value[0].onNegativeClick?.(new MouseEvent('click'))
   dialogs.value[0].destroy()
+  await flushPromises()
   expect(view.editor.draft.note).toBe('尚未保存')
   view.ledger.choose(second)
   await flushPromises()
@@ -239,12 +395,13 @@ test('本地保存保持原始 false，刷新同单不会重发明细；过滤�
   expect(view.editor.order?.owner).toBe('新的业务人员')
   expect(view.editor.order?.urgent).toBe(false)
   expect(view.exercises.api.stats.details).toBe(1)
-  await view.search.config.onSearch?.({
+  const search = view.search.config.onSearch?.({
     keyword: '不存在的订单',
     status: null,
     urgent: null,
   })
   await advance(240)
+  expect(await search).toBe(true)
   expect(view.ledger.query.rows.value).toEqual([])
   expect(view.ledger.currentOutsidePage).toBe(true)
   expect(view.editor.order?.id).toBe('RO-1')
@@ -307,8 +464,9 @@ test('删除仅待下达本地订单，取消无变化，有草稿禁删；确�
   view.ledger.remove(first)
   await flushPromises()
   expect(view.ledger.query.total.value).toBe(13)
-  dialogs.value[0].onAfterLeave?.()
+  dialogs.value[0].onNegativeClick?.(new MouseEvent('click'))
   dialogs.value[0].destroy()
+  await flushPromises()
   expect(view.ledger.query.rows.value[0].id).toBe('RO-1')
   view.ledger.remove(first)
   await flushPromises()
@@ -330,7 +488,7 @@ test('删除仅待下达本地订单，取消无变化，有草稿禁删；确�
 })
 
 test('仅卸载页面子组件时关闭本页确认，保留全局 Provider 和其他来源确认框', async () => {
-  const { view, dialogs, wrapper, dialogService, unmountChild } = setup()
+  const { view, dialogs, wrapper, dialogService, hideChild } = setup()
   await advance(560)
   view.editor.draft.note = '尚未保存'
   view.ledger.choose(view.ledger.query.rows.value[1])
@@ -340,10 +498,76 @@ test('仅卸载页面子组件时关闭本页确认，保留全局 Provider 和�
   })
   await flushPromises()
   expect(dialogs.value).toHaveLength(2)
-  unmountChild()
+  hideChild()
   await advance(400)
   expect(wrapper.findComponent(NDialogProvider).exists()).toBe(true)
   expect(dialogs.value.map(item => item.title)).toEqual(['其他业务确认'])
   expect(view.editor.order?.id).toBe('RO-1')
   foreign.destroy()
 })
+
+test('删除失败留在同一确认框，提交期间重复点击只发一次请求', async () => {
+  const { view, dialogs } = setup()
+  await advance(560)
+  const row = view.ledger.query.rows.value[0]
+  const request = vi
+    .spyOn(view.exercises.api, 'removeOrderApi')
+    .mockImplementationOnce(async () => {
+      await new Promise(resolve => setTimeout(resolve, 20))
+      throw new Error('删除暂不可用')
+    })
+  view.ledger.remove(row)
+  await flushPromises()
+  const dialog = dialogs.value[0]
+  const attempt = dialog.onPositiveClick?.(new MouseEvent('click'))
+  expect(dialog.loading).toBe(true)
+  expect(await dialog.onPositiveClick?.(new MouseEvent('click'))).toBe(false)
+  expect(request).toHaveBeenCalledTimes(1)
+
+  await advance(20)
+  expect(await attempt).toBe(false)
+  expect(dialog.loading).toBe(false)
+  expect(dialogs.value).toEqual([dialog])
+  expect(view.ledger.query.total.value).toBe(13)
+
+  const retry = dialog.onPositiveClick?.(new MouseEvent('click'))
+  await advance(780)
+  await retry
+  expect(request.mock.calls.map(([id]) => id)).toEqual([row.id, row.id])
+  expect(view.ledger.query.total.value).toBe(12)
+})
+
+test.each([
+  { phase: '卸载', keepAlive: false },
+  { phase: '停用', keepAlive: true },
+])(
+  '$phase 页面时取消在途删除，忽略传输迟到的完成回调',
+  async ({ keepAlive }) => {
+    const { view, dialogs, hideChild } = setup(keepAlive)
+    await advance(560)
+    const row = view.ledger.query.rows.value[0]
+    let complete!: () => void
+    const request = vi
+      .spyOn(view.exercises.api, 'removeOrderApi')
+      .mockImplementationOnce(
+        () =>
+          new Promise(resolve => {
+            complete = resolve
+          })
+      )
+    view.ledger.remove(row)
+    await flushPromises()
+    const deleting = dialogs.value[0].onPositiveClick?.(new MouseEvent('click'))
+    const signal = request.mock.calls[0][1]
+    expect(signal.aborted).toBe(false)
+
+    hideChild()
+    await advance(400)
+    expect(signal.aborted).toBe(true)
+    expect(dialogs.value).toHaveLength(0)
+    complete()
+    expect(await deleting).toBe(false)
+    expect(view.ledger.query.total.value).toBe(13)
+    expect(view.editor.order?.id).toBe(row.id)
+  }
+)

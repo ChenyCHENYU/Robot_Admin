@@ -143,10 +143,13 @@ test('计划提交快照、产线树、炉次联动与下达状态保持一致',
   await expect
     .poll(async () => (await order()).slice(4, 6))
     .toEqual(['PLAN-6', 'PLAN-5'])
+  // 重排行已经可见，键盘焦点在下一帧回到同一计划的手柄。
+  await expect(handle).toBeFocused()
   await page.keyboard.press('Alt+ArrowDown')
   await expect
     .poll(async () => (await order()).slice(4, 7))
     .toEqual(['PLAN-5', 'PLAN-6', 'PLAN-7'])
+  await expect(handle).toBeFocused()
   // 下一行属于另一产线；键盘调整与指针拖放复用相同的业务约束。
   await page.keyboard.press('Alt+ArrowDown')
   await expect
@@ -155,6 +158,15 @@ test('计划提交快照、产线树、炉次联动与下达状态保持一致',
   await expect(
     table.locator('.mach-row[data-id="PLAN-2"] .mach-row-drag-handle')
   ).toBeDisabled()
+  const search = page.locator('.ps-search')
+  const keyword = field(search, '计划 / 客户').getByRole('textbox')
+  await keyword.fill('PP-20261029-006')
+  await search.getByRole('button', { name: '搜索', exact: true }).click()
+  await expect(table).toContainText('1 项')
+  await expect(handle).toBeDisabled()
+  await search.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(table).toContainText('18 项')
+  await expect(handle).toBeEnabled()
   await table.locator('.mach-row[data-id="PLAN-5"] .mach-row-checkbox').check()
   await page.getByRole('button', { name: '下达选中计划', exact: true }).click()
   await page
@@ -165,10 +177,7 @@ test('计划提交快照、产线树、炉次联动与下达状态保持一致',
     table.locator('.mach-pane--center .mach-row[data-id="PLAN-5"]')
   ).toHaveAttribute('data-row-tone', 'warning')
   await expect(page.locator('.ps-status-line')).toContainText('已下达 1 项计划')
-  const search = page.locator('.ps-search')
-  await field(search, '计划 / 客户')
-    .getByRole('textbox')
-    .fill('PP-20261029-005')
+  await keyword.fill('PP-20261029-005')
   await expect(table).toContainText('18 项')
   await search.getByRole('button', { name: '搜索', exact: true }).click()
   await expect(table).toContainText('1 项')
@@ -180,6 +189,37 @@ test('计划提交快照、产线树、炉次联动与下达状态保持一致',
   ).toBeVisible()
   await page.getByRole('button', { name: '查看产能负荷', exact: true }).click()
   await expect(page.locator('.plan-capacity')).toContainText('2 号连铸机')
+})
+
+test('重置计划查询回到首页，显式定位仍能跨页', async ({ page }) => {
+  await openPage(page, '/#/production-sales/production-plan', 'production-plan')
+  const ledger = page.getByRole('region', { name: '排产计划台账' })
+  const pager = ledger.locator('.mach-pagination')
+  const secondPage = pager.getByRole('button', {
+    name: '跳至页码 2',
+    exact: true,
+  })
+  await secondPage.click()
+  await ledger
+    .locator(
+      '.mach-pane--center .mach-row[data-id="PLAN-11"] [data-col-id="line"]'
+    )
+    .click()
+  const search = page.locator('.ps-search')
+  await field(search, '计划 / 客户')
+    .getByRole('textbox')
+    .fill('pp-20261029-011')
+  await search.getByRole('button', { name: '搜索', exact: true }).click()
+  await expect(ledger).toContainText('1 项')
+  await search.getByRole('button', { name: '重置', exact: true }).click()
+  await expect(ledger).toContainText('18 项')
+  await expect(
+    pager.getByRole('button', { name: '跳至页码 1', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
+  const quick = page.getByPlaceholder('输入计划号或客户，快速定位')
+  await quick.fill('pp-20261029-011')
+  await page.getByText('PP-20261029-011', { exact: true }).click()
+  await expect(secondPage).toHaveAttribute('aria-current', 'page')
 })
 
 test('生产搜索三项展开为四项，右侧操作不移位，进阶查询定位而不改写台账条件', async ({
@@ -391,14 +431,17 @@ test('发运库存守恒、超载阻止、装车和出厂状态流转，空态�
   const capacity = field(page.locator('.shipping-vehicle'), '额定载重').locator(
     'input'
   )
+  const overloaded = page.getByText('已选库存超过车辆额定载重')
   await capacity.fill('20')
   await capacity.press('Tab')
+  await expect(overloaded).toBeVisible()
   await page.getByRole('button', { name: '生成装车单', exact: true }).click()
   await expect(page.locator('.ps-status-line')).toContainText(
     '超过车辆额定载重'
   )
   await capacity.fill('32')
   await capacity.press('Tab')
+  await expect(overloaded).toBeHidden()
   await page.getByRole('button', { name: '生成装车单', exact: true }).click()
   await expect(page.locator('.ps-status-line')).toContainText('已生成装车单')
   await expect(

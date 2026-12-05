@@ -5,11 +5,11 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
-  GanttTask,
+  ActionItem,
   GanttOptions,
   GanttPreset,
-} from '@robot-admin/naive-ui-components/C_VtableGantt'
-import type { ButtonProps } from 'naive-ui'
+  GanttTask,
+} from '@robot-admin/naive-ui-components'
 import type { ComputedRef } from 'vue'
 
 // ==================== 基础类型定义 ====================
@@ -30,16 +30,9 @@ export interface TabConfig {
   preset?: GanttPreset
   ganttTitle: string
   tips?: string[]
-  controls?: ControlConfig[]
+  controls?: () => ActionItem[]
   options?:
     GanttOptions<DemoGanttTask> | ComputedRef<GanttOptions<DemoGanttTask>>
-}
-
-export interface ControlConfig {
-  key: string
-  label: string | ComputedRef<string>
-  onClick: () => void
-  type?: ButtonProps['type']
 }
 
 export interface PresetDescription {

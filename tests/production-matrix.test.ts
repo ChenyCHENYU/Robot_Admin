@@ -8,6 +8,7 @@
 import { describe, expect, test } from 'bun:test'
 import {
   EMPTY_READING,
+  MATRIX_REPORT_FIELDS,
   createMatrixRows,
   createSlots,
   createReport,
@@ -77,8 +78,11 @@ describe('复合检测矩阵的数据契约', () => {
     expect(report[0].检测值).toBe(0)
     expect(report[0].取样时间).toBe('08:00')
     expect(typeof report[0].检测值).toBe('number')
+    expect(Object.keys(report[0])).toEqual([...MATRIX_REPORT_FIELDS])
     const csv = reportCsv(report)
-    expect(csv).toContain('"检测值","取样时间"')
+    expect(csv.split('\r\n')[0].slice(1)).toBe(
+      MATRIX_REPORT_FIELDS.map(field => `"${field}"`).join(',')
+    )
     expect(csv).toContain('"0","08:00"')
     report[0].槽位 = '=HYPERLINK("evil")'
     expect(reportCsv(report)).toContain('"\'=HYPERLINK(""evil"")"')

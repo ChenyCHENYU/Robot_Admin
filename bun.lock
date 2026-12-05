@@ -5,15 +5,15 @@
     "": {
       "name": "robot-admin",
       "dependencies": {
-        "@agile-team/mach-table-vue": "0.42.7",
+        "@agile-team/mach-table-vue": "0.42.15",
         "@antv/x6": "^2.19.2",
         "@iconify/vue": "^5.0.0",
         "@robot-admin/dictionary": "0.6.1",
         "@robot-admin/directives": "2.1.0",
         "@robot-admin/file-utils": "3.1.1",
-        "@robot-admin/form-validate": "3.4.4",
+        "@robot-admin/form-validate": "3.5.0",
         "@robot-admin/layout": "3.3.4",
-        "@robot-admin/naive-ui-components": "0.42.0",
+        "@robot-admin/naive-ui-components": "0.43.6",
         "@robot-admin/request-core": "0.7.0",
         "@robot-admin/theme": "0.6.1",
         "@splinetool/runtime": "^1.12.68",
@@ -127,9 +127,9 @@
     "zod": "4.6.6",
   },
   "packages": {
-    "@agile-team/mach-table": ["@agile-team/mach-table@0.42.7", "", {}, "sha512-ij0cUjBu+S70q0Ot1GIqJVQZIhzykM9Olj+3FwT2MnHYafjPvynIwzfrk1F4lRRuxDnnblv0bnTpktWF+MGkrQ=="],
+    "@agile-team/mach-table": ["@agile-team/mach-table@0.42.15", "", {}, "sha512-hgZr4m7JZ3wqY615PmSPVgU/qn7mKzzE0ddiHuj3G2oXsapIO2hF0q4Bw0u/GG8+ed/kpHG9ERz/8OFO8KUiZA=="],
 
-    "@agile-team/mach-table-vue": ["@agile-team/mach-table-vue@0.42.7", "", { "dependencies": { "@agile-team/mach-table": "0.42.7" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-uDNM85hTI0U212MBxT7YRa7rjvTOoyYR9TAlXXvPO/HPu/bOnBx+/yxPYXgcNtzGmJU5Gcin/AEncvj7D9E7hg=="],
+    "@agile-team/mach-table-vue": ["@agile-team/mach-table-vue@0.42.15", "", { "dependencies": { "@agile-team/mach-table": "0.42.15" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-a4Bi9djczTTYiWNFPLyvxbaFqXr9KQk20FLYOaOG+ThQSFeL+6m9JNpDj8rny0WZmkZM+tUHk3ZsTRvlVco2pw=="],
 
     "@antfu/install-pkg": ["@antfu/install-pkg@1.1.0", "", { "dependencies": { "package-manager-detector": "^1.3.0", "tinyexec": "^1.0.1" } }, "sha512-MGQsmw10ZyI+EJo45CdSER4zEb+p31LpDAFp2Z3gkSd1yqVZGi0Ebx++YTEMonJy4oChEMLsxZ64j8FH6sSqtQ=="],
 
@@ -767,13 +767,13 @@
 
     "@robot-admin/file-utils": ["@robot-admin/file-utils@3.1.1", "", { "dependencies": { "jszip": "^3.10.1" }, "peerDependencies": { "vue": ">=3.3.0" } }, "sha512-brZ/MNOGo2AEMcb96qieGhOKGwXcGZXpj8oeZZshOMxZleanmJQCzEA2hWD9H0gHrr7zJuw6JYPbrhfDG6AHLQ=="],
 
-    "@robot-admin/form-validate": ["@robot-admin/form-validate@3.4.4", "", {}, "sha512-zATW1C6supeOr4uMr+xOfTmNws7c4KiJkqcv777ime98SZ6Fgohx2hr8xQLdrH2I1CVXKjA7e1nPRFXYHOEQZQ=="],
+    "@robot-admin/form-validate": ["@robot-admin/form-validate@3.5.0", "", {}, "sha512-O2rk6Nb4dXMqP0WTMx/kV8jZDT8o4MSdLOaPJNne1NuYmO4TdTwBXsdgRRFU1/oFkUTTNkfZqWZfwyEItSnfuw=="],
 
     "@robot-admin/git-standards": ["@robot-admin/git-standards@1.0.5", "", { "dependencies": { "@commitlint/cli": "^19.6.0", "@commitlint/config-conventional": "^19.6.0", "@inquirer/prompts": "^7.3.2", "chalk": "^5.4.1", "commander": "^12.1.0", "commitizen": "^4.3.1", "cross-spawn": "^7.0.6", "cz-customizable": "^7.2.1", "execa": "^9.5.2", "husky": "^9.1.7", "lint-staged": "^15.2.10", "ora": "^8.1.1" }, "bin": { "robot-standards": "bin/robot-standards.js" } }, "sha512-31GaJF+m45JfojEkm89KqGnz3buuzw1eLBdOQ9r6fZQ0GXW4FlCZgIIgb0DwjWGKseNq0RDIQ2Lms7IQyFukHA=="],
 
     "@robot-admin/layout": ["@robot-admin/layout@3.3.4", "", { "peerDependencies": { "naive-ui": "^2.38.0", "pinia": "^2.0.0 || ^3.0.0", "vue": "^3.4.0", "vue-router": "^4.0.0" }, "optionalPeers": ["naive-ui"] }, "sha512-5ZyBisLk+NrNDTP9JP1uWn8Vs/ikzy+wLeUQ9m6pc1TPoxitTVsKaBh4xm9jThETi2HlXHC22nSCNcnJOjUXJQ=="],
 
-    "@robot-admin/naive-ui-components": ["@robot-admin/naive-ui-components@0.42.0", "", { "dependencies": { "@antv/x6": "^2.19.2", "@chenfengyuan/vue-barcode": "^2.0.2", "@fullcalendar/core": "^6.1.21", "@fullcalendar/daygrid": "^6.1.21", "@fullcalendar/interaction": "^6.1.21", "@fullcalendar/list": "^6.1.21", "@fullcalendar/vue3": "^6.1.21", "@iconify/vue": "^5.0.1", "@robot-admin/form-validate": "3.4.4", "@types/leaflet": "^1.9.22", "@visactor/vtable": "^1.26.7", "@visactor/vtable-editors": "^1.26.7", "@visactor/vtable-gantt": "^1.26.7", "@vue-flow/core": "^1.48.2", "@wangeditor-next/editor": "6.2.0", "@wangeditor-next/editor-for-vue": "6.2.0", "altcha": "3.2.2", "async-validator": "4.2.5", "date-fns": "^4.1.0", "dompurify": "^3.4.17", "driver.js": "^1.8.0", "highlight.js": "^11.12.0", "html2canvas": "^1.4.1", "leaflet": "^1.9.4", "mammoth": "^1.12.2", "md-editor-v3": "6.5.6", "print-js": "^1.6.0", "qrcode": "^1.5.4", "spark-md5": "^3.0.2", "vue-cropper": "^1.1.4", "vue-draggable-plus": "^0.6.1", "vue3-puzzle-vcode": "^1.1.7", "vueuc": "^0.4.66", "xgplayer": "3.0.26", "xgplayer-hls": "3.0.26" }, "peerDependencies": { "naive-ui": "^2.35.0", "sortablejs": "^1.15.7", "vue": "^3.5.3", "vue-router": "^4.6.4 || ^5.3.1" }, "optionalPeers": ["sortablejs", "vue-router"] }, "sha512-44pyVDMG6gYf46XB5ITQROmQ0E1K0OZX6FbKt5IaJ3GyWTZzP33WvCs/aiwbKJeCrO8iAbPfEqD6ysQmibS74g=="],
+    "@robot-admin/naive-ui-components": ["@robot-admin/naive-ui-components@0.43.6", "", { "dependencies": { "@antv/x6": "^2.19.2", "@chenfengyuan/vue-barcode": "^2.0.2", "@fullcalendar/core": "^6.1.21", "@fullcalendar/daygrid": "^6.1.21", "@fullcalendar/interaction": "^6.1.21", "@fullcalendar/list": "^6.1.21", "@fullcalendar/vue3": "^6.1.21", "@iconify/vue": "^5.0.1", "@robot-admin/form-validate": "3.4.4", "@types/leaflet": "^1.9.22", "@visactor/vtable": "^1.26.7", "@visactor/vtable-editors": "^1.26.7", "@visactor/vtable-gantt": "^1.26.7", "@vue-flow/core": "^1.48.2", "@wangeditor-next/editor": "6.2.0", "@wangeditor-next/editor-for-vue": "6.2.0", "altcha": "3.2.2", "async-validator": "4.2.5", "date-fns": "^4.1.0", "dompurify": "^3.4.17", "driver.js": "^1.8.0", "highlight.js": "^11.12.0", "html2canvas": "^1.4.1", "leaflet": "^1.9.4", "mammoth": "^1.12.2", "md-editor-v3": "6.5.6", "print-js": "^1.6.0", "qrcode": "^1.5.4", "spark-md5": "^3.0.2", "vue-cropper": "^1.1.4", "vue-draggable-plus": "^0.6.1", "vue3-puzzle-vcode": "^1.1.7", "vueuc": "^0.4.66", "xgplayer": "3.0.26", "xgplayer-hls": "3.0.26" }, "peerDependencies": { "naive-ui": "^2.35.0", "sortablejs": "^1.15.7", "vue": "^3.5.3", "vue-router": "^4.6.4 || ^5.3.1" }, "optionalPeers": ["sortablejs", "vue-router"] }, "sha512-lUbEPT/l5jECBHP+P0vd1pgqgo5IpRwoI3mWeC2yK6lfOQV9qMhwG2JRGdN3mSG76yuuml8Dk4JuEucWZa5DGg=="],
 
     "@robot-admin/request-core": ["@robot-admin/request-core@0.7.0", "", { "peerDependencies": { "axios": "^1.7.0", "naive-ui": "^2.38.0", "vue": "^3.4.0" }, "optionalPeers": ["naive-ui", "vue"] }, "sha512-f9RMprbHOY7pkGYNf8IWrY1L/unsoWBzwih+RsENyxujt7ZVN32qr/74OFt5ztRSrqA6ykFQJdTpQrOy9LXBGA=="],
 
@@ -2612,6 +2612,8 @@
     "@robot-admin/git-standards/@commitlint/config-conventional": ["@commitlint/config-conventional@19.8.1", "", { "dependencies": { "@commitlint/types": "^19.8.1", "conventional-changelog-conventionalcommits": "^7.0.2" } }, "sha512-/AZHJL6F6B/G959CsMAzrPKKZjeEiAVifRyEwXxcT6qtqbPwGw+iQxmNS+Bu+i09OCtdNRW6pNpBvgPrtMr9EQ=="],
 
     "@robot-admin/git-standards/lint-staged": ["lint-staged@15.5.2", "", { "dependencies": { "chalk": "^5.4.1", "commander": "^13.1.0", "debug": "^4.4.0", "execa": "^8.0.1", "lilconfig": "^3.1.3", "listr2": "^8.2.5", "micromatch": "^4.0.8", "pidtree": "^0.6.0", "string-argv": "^0.3.2", "yaml": "^2.7.0" }, "bin": { "lint-staged": "bin/lint-staged.js" } }, "sha512-YUSOLq9VeRNAo/CTaVmhGDKG+LBtA8KF1X4K5+ykMSwWST1vDxJRB2kv2COgLb1fvpCo+A/y9A0G0znNVmdx4w=="],
+
+    "@robot-admin/naive-ui-components/@robot-admin/form-validate": ["@robot-admin/form-validate@3.4.4", "", {}, "sha512-zATW1C6supeOr4uMr+xOfTmNws7c4KiJkqcv777ime98SZ6Fgohx2hr8xQLdrH2I1CVXKjA7e1nPRFXYHOEQZQ=="],
 
     "@rollup/pluginutils/estree-walker": ["estree-walker@2.0.2", "", {}, "sha512-Rfkk/Mp/DL7JVje3u18FxFujQlTNR2q6QfMSMB7AvCBx91NGj/ba3kCfza0f6dVDbw7YlRf/nDrn7pQrCCyQ/w=="],
 

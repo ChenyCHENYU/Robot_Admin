@@ -221,104 +221,24 @@
             >{{ tab.label }}</NTab
           >
         </NTabs>
-        <div class="message-filters">
-          <NInput
-            v-model:value="view.list.filters.keyword"
-            clearable
-            placeholder="搜索标题、正文、业务编号"
-            :input-props="{ 'aria-label': '消息关键词' }"
-            @keyup.enter="view.list.search"
-          >
-            <template #prefix><span class="i-mdi-magnify" /></template>
-          </NInput>
-          <NSelect
-            v-model:value="view.list.filters.category"
-            clearable
-            placeholder="全部消息类型"
-            :options="CATEGORY_OPTIONS"
-            aria-label="消息分类"
-          />
-          <NSelect
-            v-model:value="view.list.filters.priority"
-            clearable
-            placeholder="全部优先级"
-            :options="PRIORITY_OPTIONS"
-            aria-label="消息优先级"
-          />
-          <NSpace :wrap="false">
-            <NButton
-              type="primary"
-              :loading="view.store.loading"
-              @click="view.list.search"
-              >查询</NButton
-            >
-            <NButton
-              :disabled="view.store.loading"
-              @click="view.list.resetFilters"
-              >重置</NButton
-            >
-          </NSpace>
-          <NButton
-            text
-            class="advanced-filter-toggle"
-            :aria-expanded="view.navigation.advancedFilters"
-            @click="
-              view.navigation.advancedFilters = !view.navigation.advancedFilters
-            "
-          >
-            <template #icon><span class="i-mdi-tune-variant" /></template
-            >{{ view.navigation.advancedFilters ? '收起筛选' : '更多筛选' }}
-          </NButton>
-        </div>
-        <div
-          v-if="view.navigation.advancedFilters"
-          class="message-advanced-filters"
-        >
-          <label
-            ><span>消息来源</span
-            ><NInput
-              v-model:value="view.list.filters.source"
-              clearable
-              placeholder="输入来源名称"
-              :input-props="{ 'aria-label': '消息来源' }"
-              @keyup.enter="view.list.search"
-          /></label>
-          <label
-            ><span>办理状态</span
-            ><NSelect
-              v-model:value="view.list.filters.taskStatus"
-              clearable
-              placeholder="全部办理状态"
-              :options="TASK_STATUS_OPTIONS"
-              aria-label="办理状态"
-          /></label>
-          <label
-            ><span>审批状态</span
-            ><NSelect
-              v-model:value="view.list.filters.workflowStatus"
-              clearable
-              placeholder="全部审批状态"
-              :options="WORKFLOW_STATUS_OPTIONS"
-              aria-label="审批状态"
-          /></label>
-          <label
-            ><span>参与关系</span
-            ><NSelect
-              v-model:value="view.list.filters.relationship"
-              clearable
-              placeholder="全部参与关系"
-              :options="WORKFLOW_RELATION_OPTIONS"
-              aria-label="审批参与关系"
-          /></label>
-          <label class="filter-date"
-            ><span>收到日期</span
-            ><NDatePicker
-              v-model:value="view.list.filters.dateRange"
-              type="daterange"
-              clearable
-              aria-label="收到日期范围"
-          /></label>
-        </div>
+        <C_FormSearch
+          v-model="view.list.filters"
+          class="message-search"
+          :form-item-list="INBOX_SEARCH_FIELDS"
+          :loading="view.store.loading"
+          :bordered="false"
+          :config="{
+            layout: 'grid',
+            density: 'compact',
+            columns: 4,
+            fieldMinWidth: 168,
+            labelPlacement: 'top',
+            foldThreshold: 3,
+            searchOnReset: true,
+            queryScope: `${view.store.scopeKey}:${view.store.query.topic ?? 'all'}:${view.store.query.status}`,
+            onSearch: view.list.search,
+          }"
+        />
         <div
           v-if="inboxLayout === 'table'"
           class="inbox-toolbar"
@@ -471,14 +391,7 @@
     getNotificationTaskLabel,
     getNotificationWorkflowLabel,
   } from '@/utils/d_notificationPresentation'
-  import {
-    CATEGORY_OPTIONS,
-    INBOX_TABS,
-    PRIORITY_OPTIONS,
-    TASK_STATUS_OPTIONS,
-    WORKFLOW_RELATION_OPTIONS,
-    WORKFLOW_STATUS_OPTIONS,
-  } from './data'
+  import { INBOX_SEARCH_FIELDS, INBOX_TABS } from './data'
   import { useMessageWorkspace } from './composables/useMessageWorkspace'
   import MessageDetail from './components/MessageDetail/index.vue'
   import MessageGovernance from './components/MessageGovernance/index.vue'

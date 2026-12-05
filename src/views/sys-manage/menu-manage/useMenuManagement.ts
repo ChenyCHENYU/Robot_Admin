@@ -6,21 +6,20 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
-import type { ApiResponse } from '@/api/management.contract'
-import type {
-  FormInstance,
-  FormConfig,
-  SubmitEventPayload,
-} from '@robot-admin/naive-ui-components/C_Form'
-
 import type { FormItemRule, DialogReactive, DialogOptions } from 'naive-ui/es'
-import type { TreeExpose } from '@robot-admin/naive-ui-components/C_Tree'
 import {
   defineActions,
-  type ActionItem,
-} from '@robot-admin/naive-ui-components/C_ActionBar'
-import type { DropInfo } from '@robot-admin/naive-ui-components'
+  useFormModalEditor,
+} from '@robot-admin/naive-ui-components/workflows'
+import type {
+  ActionItem,
+  DropInfo,
+  FormConfig,
+  FormModalMode,
+  TreeExpose,
+} from '@robot-admin/naive-ui-components'
+import type { ApiResponse } from '@/api/management.contract'
+import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -94,18 +93,15 @@ export const useMenuManagement = () => {
   const { loading: permissionsLoading } = buttonRequest
   const loadError = ref('')
   const permissionsError = ref('')
-  const saving = ref(false)
+  const { editor, open } = useFormModalEditor(submitDraft)
   const mutating = ref(false)
   const navigation = useMenuNavigationSync(() => busy.value)
   const searchPattern = ref('')
-  const showModal = ref(false)
-  const modalMode = ref<'add' | 'edit'>('add')
-  const formRef = ref<FormInstance<MenuFormData> | null>(null)
   const treeRef = ref<TreeExpose<MenuData> | null>(null)
   const menuList = ref<MenuData[]>([])
   const selectedId = ref<string | null>(null)
   const buttonPermissions = ref<ButtonPermission[]>([])
-  const formData = reactive<MenuFormData>({ ...DEFAULT_FORM_DATA })
+  const formData = computed(() => editor.model.value ?? DEFAULT_FORM_DATA)
   const allMenus = computed(() => flattenMenus(menuList.value))
   const selectedMenu = computed(() =>
     findMenu(menuList.value, selectedId.value)
@@ -114,10 +110,10 @@ export const useMenuManagement = () => {
     filterMenus(menuList.value, searchPattern.value)
   )
   const parentMenuOptions = computed(() =>
-    getParentOptions(menuList.value, formData)
+    getParentOptions(menuList.value, formData.value)
   )
   const busy = computed(
-    () => saving.value || mutating.value || navigation.syncing
+    () => editor.loading.value || mutating.value || navigation.syncing
   )
   const stats = computed(() => ({
     directories: allMenus.value.filter(menu => menu.type === 'directory')
@@ -171,10 +167,6 @@ export const useMenuManagement = () => {
       },
     },
   ]
-  const modalTitle = computed(
-    () =>
-      `${modalMode.value === 'add' ? '新增' : '编辑'}${formData.type === 'button' ? '按钮权限' : '菜单'}`
-  )
   const menuIconConfig = {
     typeMap: {
       directory: 'mdi:folder-outline',
@@ -303,23 +295,20 @@ export const useMenuManagement = () => {
       if (isCurrent()) message.success('菜单已刷新')
     }
   }
-  const resetForm = () => {
-    delete formData.id
-    delete formData.revision
-    Object.assign(formData, DEFAULT_FORM_DATA)
-    formRef.value?.clearValidation()
+  /** 由字段类型决定标题，菜单和权限统一使用同一个提交入口。 */
+  const openDraft = (draft: MenuFormData, mode: FormModalMode = 'create') => {
+    const action = mode === 'create' ? '新增' : '编辑'
+    const subject = draft.type === 'button' ? '按钮权限' : '菜单'
+    open(draft, action + subject, mode)
   }
   const handleAddMenu = (parentId?: string) => {
     if (busy.value) return
-    resetForm()
-    modalMode.value = 'add'
-    formData.parentId = parentId || null
-    formData.sort =
+    const sort =
       ((parentId
         ? findMenu(menuList.value, parentId)?.children
         : menuList.value
       )?.length || 0) + 1
-    showModal.value = true
+    openDraft({ ...DEFAULT_FORM_DATA, parentId: parentId || null, sort })
   }
   const handleAddPermission = () => {
     const menu = selectedMenu.value
@@ -331,43 +320,39 @@ export const useMenuManagement = () => {
       permissionsError.value
     )
       return
-    resetForm()
-    modalMode.value = 'add'
-    formData.type = 'button'
-    formData.parentId = menu.id
-    showModal.value = true
+    openDraft({ ...DEFAULT_FORM_DATA, type: 'button', parentId: menu.id })
   }
   const handleEditMenu = (menu: MenuData) => {
     if (busy.value) return
-    resetForm()
-    modalMode.value = 'edit'
-    Object.assign(formData, menu, {
-      path: menu.path || '',
-      component: menu.component || '',
-      icon: menu.icon || '',
-      permission: menu.permission || '',
-      remark: menu.remark || '',
-      keepAlive: menu.keepAlive === true,
-    })
-    showModal.value = true
+    openDraft(
+      {
+        ...DEFAULT_FORM_DATA,
+        ...menu,
+        path: menu.path || '',
+        component: menu.component || '',
+        icon: menu.icon || '',
+        permission: menu.permission || '',
+        remark: menu.remark || '',
+        keepAlive: menu.keepAlive === true,
+      },
+      'edit'
+    )
   }
   const handleEditPermission = (permission: ButtonPermission) => {
     if (busy.value) return
-    resetForm()
-    modalMode.value = 'edit'
-    Object.assign(formData, {
-      id: permission.id,
-      revision: permission.revision,
-      name: permission.name,
-      type: 'button',
-      parentId: permission.menuId,
-      permission: permission.permission,
-      remark: permission.remark || '',
-    })
-    showModal.value = true
-  }
-  const handleCancelModal = () => {
-    if (!saving.value) showModal.value = false
+    openDraft(
+      {
+        ...DEFAULT_FORM_DATA,
+        id: permission.id,
+        revision: permission.revision,
+        name: permission.name,
+        type: 'button',
+        parentId: permission.menuId,
+        permission: permission.permission,
+        remark: permission.remark || '',
+      },
+      'edit'
+    )
   }
   const snapshotDraft = (model: MenuFormData): MenuFormData => ({
     name: model.name.trim(),
@@ -412,41 +397,31 @@ export const useMenuManagement = () => {
       return !!draft.id && changedCache
     }
   }
-  const formConfig = computed<FormConfig<MenuFormData>>(() => ({
+  const formConfig: FormConfig<MenuFormData> = {
     layout: 'grid',
     grid: { cols: 3, gutter: 16 },
     labelPlacement: 'top',
-    showActions: false,
-    disabled: saving.value,
     preserveRemovedFields: true,
-    onSubmit: submitDraft,
-  }))
-  /** 统一入口复用组件的校验和提交锁，保留领域提交与导航同步。 */
-  const handleSaveMenu = () =>
-    busy.value
-      ? Promise.resolve(false)
-      : (formRef.value?.submit() ?? Promise.resolve(false))
+  }
   /** 提交领域数据，保留鉴权上下文与列表同步。 */
-  async function submitDraft({
-    model,
-  }: SubmitEventPayload<MenuFormData>): Promise<void> {
-    saving.value = true
+  async function submitDraft(model: MenuFormData): Promise<boolean> {
+    if (mutating.value || navigation.syncing) return false
     const draft = snapshotDraft(model)
     const contextId = currentContextId()
     const isCurrent = captureSession()
     try {
       const changedCache = await saveDraft(draft, contextId)
-      if (!isCurrent()) return
+      if (!isCurrent()) return false
       message.success('配置已保存')
       if (draft.type === 'button') await loadPermissions()
       else {
         navigation.markChanged(changedCache)
         await loadMenus()
       }
+      return isCurrent()
     } catch (error) {
       if (isCurrent()) throw new Error(describeError(error, '保存失败，请重试'))
-    } finally {
-      saving.value = false
+      return false
     }
   }
   const handleDeleteMenu = (menu: MenuData) => {
@@ -502,8 +477,8 @@ export const useMenuManagement = () => {
       },
     })
   }
-  const handleNodeAction = (action: string, node: unknown) => {
-    const menu = findMenu(menuList.value, (node as MenuData).id)
+  const handleNodeAction = (action: string, node: Pick<MenuData, 'id'>) => {
+    const menu = findMenu(menuList.value, node.id)
     if (!menu) return
     if (action === 'edit') handleEditMenu(menu)
     if (action === 'delete') handleDeleteMenu(menu)
@@ -575,23 +550,16 @@ export const useMenuManagement = () => {
       onClick: () => handleDeletePermission(permission),
     },
   ]
-  watch(
-    () => formData.type,
-    () => {
-      formRef.value?.clearValidation()
-    }
-  )
   onMounted(() => {
     void loadMenus()
   })
   onDeactivated(() => {
-    showModal.value = false
+    editor.close()
     dismissConfirms()
   })
   return {
     busy,
     mutating,
-    formRef,
     treeRef,
     navigation,
     menuStatusConfigs: MENU_STATUS_CONFIGS,
@@ -629,19 +597,15 @@ export const useMenuManagement = () => {
       load: loadPermissions,
     }),
     editor: proxyRefs({
+      state: editor,
       model: formData,
       rules: fieldRules,
       config: formConfig,
       parentOptions: parentMenuOptions,
-      visible: showModal,
-      title: modalTitle,
-      mode: modalMode,
-      saving,
+      mode: editor.mode,
       add: handleAddMenu,
       addPermission: handleAddPermission,
       edit: handleEditMenu,
-      save: handleSaveMenu,
-      cancel: handleCancelModal,
     }),
   }
 }

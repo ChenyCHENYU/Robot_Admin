@@ -9,9 +9,11 @@ import '@robot-admin/naive-ui-components/C_DataPicker/style.css'
 import { useResizeObserver } from '@vueuse/core'
 import { routeLocationKey } from 'vue-router'
 import { createDataPickerField } from '@robot-admin/naive-ui-components/C_DataPicker'
-import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchConfig } from '@robot-admin/naive-ui-components/C_FormSearch'
-import type { DescriptionField } from '@robot-admin/naive-ui-components/C_Descriptions'
+import type {
+  DescriptionField,
+  FormInstance,
+  SearchConfig,
+} from '@robot-admin/naive-ui-components'
 import {
   useDictionaries,
   useDictionaryRefresh,
@@ -25,6 +27,7 @@ import {
   useMachTable,
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
+import { useMachTableController } from '@agile-team/mach-table-vue/workflows'
 import { delayWithSignal } from '@/utils/abort'
 import {
   CUSTOMER_COLUMNS,
@@ -66,36 +69,23 @@ export function useBusinessWorkbench() {
   const header = ref(clone(orders.value[0].header))
   const lines = shallowRef<OrderLine[]>([])
   const form = ref<FormInstance<OrderHeader> | null>(null)
-  const master = useMachTable<OrderHeader>()
+  const masterGrid = useMachTableController<OrderHeader>()
+  const master = masterGrid.table
   useDictionaryRefresh([statusSource], () =>
     master.api.value?.view.refreshCells()
   )
-  const detail = useMachTable<OrderLine>()
+  const detailGrid = useMachTableController<OrderLine>()
+  const detail = detailGrid.table
   const payments = useMachTable<{ id: string; stage: string; amount: string }>()
   const activeTab = ref<'lines' | 'payments'>('lines')
-  const detailEditing = ref(false)
-  // stop() 在无活动编辑器时也返回 false；仅对真正的编辑会话判断提交结果。
-  const commitDetailEdit = async (): Promise<boolean> =>
-    !detailEditing.value || (await detail.api.value?.editing.stop()) === true
-  const onDetailTabKeydown = (event: KeyboardEvent) => {
-    const sibling = activeTab.value === 'lines' ? 'payments' : 'lines'
-    const keys: Record<string, 'lines' | 'payments'> = {
-      ArrowLeft: sibling,
-      ArrowRight: sibling,
-      Home: 'lines',
-      End: 'payments',
-    }
-    const next = keys[event.key]
-    if (!next) return
-    event.preventDefault()
-    const tabs = (event.currentTarget as HTMLElement).closest(
-      '[role="tablist"]'
-    )
-    activeTab.value = next
-    void nextTick(() =>
-      tabs
-        ?.querySelector<HTMLElement>(`[role="tab"][data-name="${next}"]`)
-        ?.focus()
+  /** 编辑校验结束后，后续操作仍属于原明细表格实例。 */
+  const commitDetailEdit = async (): Promise<boolean> => {
+    const current = detail.api.value
+    if (!current) return true
+    return (
+      (await current.editing.commit()) &&
+      detail.api.value === current &&
+      !current.isDestroyed()
     )
   }
   const container = ref<HTMLElement | null>(null)
@@ -163,15 +153,14 @@ export function useBusinessWorkbench() {
   const localDemoNotice = '本地示例 · 所有改动仅保留在当前页面'
   const notice = ref(localDemoNotice)
   const isDefaultNotice = computed(() => notice.value === localDemoNotice)
-  const selectedCount = ref(0)
-  const selectedKeys = () => detail.api.value?.selection.getIds() ?? []
+  const selectedKeys = () => detailGrid.selectedRows.value.map(row => row.id)
   const batch = useOrderBatch({
     order: activeId,
     lines,
     notice,
     selectedKeys,
     saving: () => saving.value,
-    commitEdit: () => commitDetailEdit(),
+    commitEdit: commitDetailEdit,
     saveLine: (key, patch) => {
       selected.value.lines = selected.value.lines.map(row =>
         row.id === key ? { ...row, ...patch } : row
@@ -214,15 +203,13 @@ export function useBusinessWorkbench() {
       })
   )
   watch([activeId, () => filteredOrders.value.length], () => {
+    const id = activeId.value
     void nextTick(() => {
-      const index = filteredOrders.value.findIndex(
-        row => row.id === activeId.value
-      )
-      const api = master.api.value
-      if (index < 0 || !api) return
-      const pageSize = api.pagination.getPageSize()
-      api.pagination.setPage(Math.floor(index / pageSize) + 1)
-      api.view.scrollToRow(index % pageSize, 'nearest')
+      if (id !== activeId.value) return
+      masterGrid.editing.reveal(id, {
+        position: 'nearest',
+        positionOnPageChange: 'middle',
+      })
     })
   })
   const applyOrderQuery = async (params: WorkbenchQuery): Promise<void> => {
@@ -264,9 +251,9 @@ export function useBusinessWorkbench() {
     scope.clear()
     cancelSwitch()
     contractReview.close()
+    detailGrid.commands.clearSelection()
     activeId.value = id
     header.value = clone(selected.value.header)
-    selectedCount.value = 0
     batch.close()
     void nextTick(() => {
       form.value?.markAsClean()
@@ -370,20 +357,14 @@ export function useBusinessWorkbench() {
           : []
       }),
     reveal: async issue => {
+      const { rowKey, field = 'quantity' } = issue.target ?? {}
+      if (rowKey === undefined) return false
+      const id = activeId.value
       activeTab.value = 'lines'
       await nextTick()
+      if (id !== activeId.value) return false
       detail.api.value?.view.refreshLayout()
-      const index = lines.value.findIndex(
-        row => row.id === issue.target?.rowKey
-      )
-      if (index < 0) return false
-      detail.api.value?.view.scrollToRow(index, 'middle')
-      return (
-        detail.api.value?.editing.startCell({
-          rowIndex: index,
-          colId: issue.target?.field ?? 'quantity',
-        }) ?? false
-      )
+      return detailGrid.editing.reveal(String(rowKey), field, true)
     },
   })
   const syncLineEdit = () => {
@@ -430,10 +411,6 @@ export function useBusinessWorkbench() {
       after?.()
     }
   }
-  const selectAllLines = () => {
-    detail.api.value?.selection.selectAll()
-    selectedCount.value = detail.api.value?.selection.getIds().length ?? 0
-  }
   const restore = () => {
     scope.clear()
     contractReview.close()
@@ -453,10 +430,9 @@ export function useBusinessWorkbench() {
     requestOrder: chooseOrder,
     blocked,
     commitCell: commitDetailEdit,
-    selectedKeys: () => (selectedCount.value ? selectedKeys() : []),
+    selectedKeys,
     resetLineState: () => {
-      detail.api.value?.selection.clear()
-      selectedCount.value = 0
+      detailGrid.commands.clearSelection()
       batch.reset()
       scope.clear()
     },
@@ -514,7 +490,6 @@ export function useBusinessWorkbench() {
       shortLines,
       shortPayments,
       tab: activeTab,
-      onDetailTabKeydown,
       fullscreen,
       toggleFullscreen: toggleDetailFullscreen,
       splitSize,
@@ -562,13 +537,12 @@ export function useBusinessWorkbench() {
       grid: detail,
       rows: lines,
       columns: detailColumns,
-      editing: detailEditing,
       resource,
       actions: operations.lineActions,
       editor: operations.lineEditor,
-      selectedCount,
+      selectedCount: detailGrid.selectedCount,
       syncEdit: syncLineEdit,
-      selectAll: selectAllLines,
+      selectAll: detailGrid.commands.selectAll,
       totals,
     }),
     payments: proxyRefs({

@@ -201,10 +201,23 @@ export function createReport(
 }
 export type MatrixReport = ReturnType<typeof createReport>
 
+/** 报表预览和导出均按业务字段顺序展示。 */
+export const MATRIX_REPORT_FIELDS = [
+  '日期',
+  '班次',
+  '槽位',
+  '检测项目',
+  '单位',
+  '内控下限',
+  '内控上限',
+  '检测值',
+  '取样时间',
+  '判定',
+] as const satisfies readonly (keyof MatrixReport[number])[]
+
 /** 导出文本遵循 CSV 引号规则，并阻断电子表格公式注入。 */
 export function reportCsv(report: MatrixReport): string {
   if (!report.length) return ''
-  const headers = Object.keys(report[0])
   const escape = (value: unknown) => {
     const text = value == null ? '' : String(value)
     const safe =
@@ -213,9 +226,10 @@ export function reportCsv(report: MatrixReport): string {
         : text
     return `"${safe.replace(/"/g, '""')}"`
   }
+  const rows = report.map(row => MATRIX_REPORT_FIELDS.map(field => row[field]))
   return (
     '\uFEFF' +
-    [headers, ...report.map(row => Object.values(row))]
+    [MATRIX_REPORT_FIELDS, ...rows]
       .map(row => row.map(escape).join(','))
       .join('\r\n')
   )

@@ -5,12 +5,9 @@
  * @Description: 密码重置弹窗的目标、草稿与公司边界
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import {
-  PRESET_RULES,
-  type FormConfig,
-  type FormInstance,
-  type FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
+import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import type { FormConfig, FormOption } from '@robot-admin/naive-ui-components'
 import type { ResetPasswordForm, UserData } from '@/api/user-manage.contract'
 import { resetUserPasswordApi } from '@/api/user-manage'
 import { USER_FORM_RULES, DEFAULT_RESET_PASSWORD_FORM } from './data'
@@ -28,25 +25,16 @@ export function useUserPasswordReset(
   refresh: () => Promise<void>
 ) {
   const message = useMessage()
-  const form = ref<FormInstance<ResetPasswordForm> | null>(null)
-  const visible = ref(false)
-  const model = reactive<ResetPasswordForm>({ ...DEFAULT_RESET_PASSWORD_FORM })
+  const { editor, open: openEditor } = useFormModalEditor(savePassword)
   let target: PasswordTarget | undefined
-  const clear = () => {
-    target = undefined
-    Object.assign(model, DEFAULT_RESET_PASSWORD_FORM)
-  }
   watch(
-    visible,
+    editor.visible,
     shown => {
-      if (!shown) clear()
+      if (!shown) target = undefined
     },
     { flush: 'sync' }
   )
-  onDeactivated(() => {
-    visible.value = false
-  })
-  onScopeDispose(clear)
+  onDeactivated(editor.close)
 
   const open = (
     user: Pick<UserData, 'id' | 'status' | 'revision' | 'membershipRevision'>
@@ -55,21 +43,19 @@ export function useUserPasswordReset(
       message.warning('禁用用户无法重置密码')
       return
     }
-    if (form.value?.isSubmitting) return
-    clear()
+    if (editor.loading.value) return
     target = {
       id: user.id,
       revision: user.revision,
       membershipRevision: user.membershipRevision,
       contextId: getContextId(),
     }
-    visible.value = true
+    openEditor(DEFAULT_RESET_PASSWORD_FORM, '重置密码')
   }
 
   const options: FormOption<ResetPasswordForm>[] = [
     {
       prop: 'newPassword',
-      disabled: () => !!form.value?.isSubmitting,
       label: '新密码',
       type: 'input',
       placeholder: '请输入新密码',
@@ -78,7 +64,6 @@ export function useUserPasswordReset(
     },
     {
       prop: 'confirmPassword',
-      disabled: () => !!form.value?.isSubmitting,
       label: '确认密码',
       type: 'input',
       placeholder: '请再次输入新密码',
@@ -94,27 +79,32 @@ export function useUserPasswordReset(
   const config: FormConfig<ResetPasswordForm> = {
     labelPlacement: 'left',
     labelWidth: 100,
-    showActions: false,
-    onSubmit: async ({ model }) => {
-      const selected = target
-      if (!selected) throw new Error('未选择需要重置的用户')
-      if (selected.contextId !== getContextId())
-        throw new Error('当前公司已切换，请重新选择需要重置的用户')
-      try {
-        await resetUserPasswordApi(
-          selected.id,
-          model.newPassword,
-          selected.revision,
-          selected.membershipRevision,
-          selected.contextId
-        )
-      } catch (error) {
-        throw error instanceof Error ? error : new Error('密码重置失败')
-      }
-      if (target !== selected || selected.contextId !== getContextId()) return
-      message.success('密码重置成功')
-      await refresh()
-    },
   }
-  return { form, open, panel: proxyRefs({ visible, model, options, config }) }
+
+  /** 使用打开时的目标版本，并在异步完成后重新核对公司和当前会话。 */
+  async function savePassword(model: ResetPasswordForm): Promise<boolean> {
+    const selected = target
+    if (!selected) throw new Error('未选择需要重置的用户')
+    if (selected.contextId !== getContextId())
+      throw new Error('当前公司已切换，请重新选择需要重置的用户')
+
+    try {
+      await resetUserPasswordApi(
+        selected.id,
+        model.newPassword,
+        selected.revision,
+        selected.membershipRevision,
+        selected.contextId
+      )
+    } catch (error) {
+      throw error instanceof Error ? error : new Error('密码重置失败')
+    }
+    if (target !== selected || selected.contextId !== getContextId())
+      return false
+    message.success('密码重置成功')
+    await refresh()
+    return true
+  }
+
+  return { editor, open, options, config }
 }

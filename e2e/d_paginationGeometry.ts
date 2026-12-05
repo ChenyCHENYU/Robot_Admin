@@ -8,7 +8,10 @@
 import { expect, type Locator } from '@playwright/test'
 
 /** 按实际祖先裁切边界验收外框，并严格检查可见控件；允许不足半像素的 IO 舍入。 */
-export async function expectFirstPagerUsable(pagination: Locator) {
+export async function expectFirstPagerUsable(
+  pagination: Locator,
+  variant: 'classic' | 'numbered' = 'classic'
+) {
   await expect(pagination).toBeVisible()
   const clipped = await pagination.evaluate(element => {
     const target = element.getBoundingClientRect()
@@ -63,9 +66,20 @@ export async function expectFirstPagerUsable(pagination: Locator) {
   await pagination
     .getByRole('button', { name: '下一页', exact: true })
     .click({ trial: true })
-  await pagination
-    .getByRole('button', { name: '末页', exact: true })
-    .click({ trial: true })
+  if (variant === 'numbered') {
+    const numberedPages = pagination.getByRole('button', {
+      name: /^跳至页码 \d+$/,
+    })
+    await expect(numberedPages.first()).toHaveAttribute('aria-current', 'page')
+    await numberedPages.last().click({ trial: true })
+    await expect(
+      pagination.getByRole('textbox', { name: '跳至页码', exact: true })
+    ).toBeInViewport({ ratio: 1 })
+  } else {
+    await pagination
+      .getByRole('button', { name: '末页', exact: true })
+      .click({ trial: true })
+  }
   await pagination
     .getByRole('combobox', { name: 'page size', exact: true })
     .click({ trial: true })

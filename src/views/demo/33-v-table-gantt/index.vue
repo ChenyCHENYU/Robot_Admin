@@ -79,22 +79,14 @@
               >定位选中任务</NButton
             ></div
           ></header
-        ><div
-          v-if="currentTab.controls"
-          class="gantt-actions workspace-actions"
-          ><NButton
-            v-for="control in currentTab.controls"
-            :key="control.key"
-            size="small"
-            :type="control.type || 'default'"
-            @click="control.onClick"
-            >{{
-              typeof control.label === 'string'
-                ? control.label
-                : control.label.value
-            }}</NButton
-          ></div
-        ><div class="gantt-stage"
+        >
+        <C_ActionBar
+          v-if="ganttActions.length"
+          class="gantt-actions"
+          :actions="ganttActions"
+          :config="{ size: 'small', wrap: true }"
+        />
+        <div class="gantt-stage"
           ><C_VtableGantt
             v-if="visibleData.length"
             :key="activeTab"
@@ -204,18 +196,19 @@
       preset: 'basic',
       ganttTitle: '基础项目管理',
 
-      controls: [
+      controls: () => [
         {
           key: 'addBasicTask',
           onClick: () => addTask('basic'),
           label: '添加任务',
-
+          icon: 'mdi:plus',
           type: 'primary',
         },
         {
           key: 'updateBasicProgress',
           onClick: () => updateProgress('basic'),
           label: '更新进度',
+          icon: 'mdi:progress-check',
         },
       ],
     },
@@ -235,25 +228,27 @@
         '支持树形结构展示，清晰展现任务层级关系，默认展开2层',
         '点击全屏按钮进入浏览器全屏模式，按ESC键退出',
       ],
-      controls: [
+      controls: () => [
         {
           key: 'addProjectSubTask',
           onClick: () => addTask('project'),
           label: '添加子任务',
-
+          icon: 'mdi:plus',
           type: 'primary',
         },
         {
           key: 'updateProjectProgress',
           onClick: () => updateProgress('project'),
           label: '更新进度',
+          icon: 'mdi:progress-check',
         },
         {
           key: 'toggleProjectExpand',
           onClick: toggleProjectExpand,
-          label: computed(() =>
-            projectExpanded.value ? '收起全部' : '展开全部'
-          ),
+          label: projectExpanded.value ? '收起全部' : '展开全部',
+          icon: projectExpanded.value
+            ? 'mdi:unfold-less-horizontal'
+            : 'mdi:unfold-more-horizontal',
         },
       ],
       options: PROJECT_OPTIONS,
@@ -297,6 +292,7 @@
   const currentTab = computed(
     () => demoTabs.find(tab => tab.name === activeTab.value) ?? demoTabs[0]
   )
+  const ganttActions = computed(() => currentTab.value.controls?.() ?? [])
   const activeTasks = computed(() => ganttData.value[activeTab.value])
   const taskKey = (task: Pick<DemoGanttTask, 'id'>) => String(task.id)
   const tasksByKey = computed(() => {

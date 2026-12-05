@@ -5,6 +5,9 @@
  * @Description: 工作台局部主题与密集布局，表格复用 MachTable 主题变量和原生交互
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+@use '../workspace.scss';
+@include workspace.heading;
+
 .business-workbench,
 .workbench-batch,
 .workbench-details--fullscreen {
@@ -364,20 +367,15 @@
     padding-block: 4px;
     gap: 4px;
   }
-  .business-workbench :deep(.business-page-heading) {
+  .business-workbench .business-page-heading {
     padding-bottom: 0;
-  }
-  .business-workbench :deep(.business-page-heading__icon) {
-    width: 32px;
-    height: 32px;
   }
   .workbench-layout {
     min-height: 554px;
   }
   .business-workbench .sales-metrics,
   .business-workbench .workbench-status--hint,
-  .business-workbench :deep(.business-page-heading__eyebrow),
-  .business-workbench :deep(.business-page-heading__identity p) {
+  .business-workbench .business-page-heading p {
     display: none;
   }
 }

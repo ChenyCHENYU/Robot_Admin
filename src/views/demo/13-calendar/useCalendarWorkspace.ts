@@ -5,15 +5,13 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type {
+  CalendarEvent,
   CalendarExpose,
   CalendarProps,
-  CalendarEvent,
   CalendarViewType,
-} from '@robot-admin/naive-ui-components/C_FullCalendar'
-import type {
-  FormInstance,
   FormConfig,
-} from '@robot-admin/naive-ui-components/C_Form'
+  FormInstance,
+} from '@robot-admin/naive-ui-components'
 import type { DateClickArg } from '@fullcalendar/interaction'
 import {
   parseRecurrenceRule,

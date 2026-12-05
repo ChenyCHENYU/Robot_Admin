@@ -32,8 +32,8 @@ const scenes = [
     root: 'business-workbench',
     search: '.workbench-search',
     grids: [
-      { selector: '.workbench-master-grid', paged: true },
-      { selector: '.workbench-detail-grid', paged: false },
+      { selector: '.workbench-master-grid', pagination: 'numbered' },
+      { selector: '.workbench-detail-grid', pagination: false },
     ],
   },
   {
@@ -41,15 +41,15 @@ const scenes = [
     root: 'remote-workbench',
     search: '.ps-search',
     grids: [
-      { selector: '.remote-order-grid', paged: true },
-      { selector: '.remote-detail-grid', paged: true },
+      { selector: '.remote-order-grid', pagination: 'numbered' },
+      { selector: '.remote-detail-grid', pagination: 'classic' },
     ],
   },
   {
     route: 'production-matrix',
     root: 'production-matrix',
     search: '.matrix-toolbar',
-    grids: [{ selector: '.matrix-grid', paged: false }],
+    grids: [{ selector: '.matrix-grid', pagination: false }],
   },
 ] as const
 
@@ -98,7 +98,7 @@ async function expectReadableSearch(root: Locator, selector: string) {
 /** 经典滚动条检查命中区域，浮动滚动条用实际横向滚轮验证。 */
 async function expectGridReachable(
   grid: Locator,
-  paged: boolean,
+  paginationVariant: false | 'numbered' | 'classic',
   browserName: string
 ) {
   const root = grid.locator('.mach-root')
@@ -161,9 +161,9 @@ async function expectGridReachable(
       .toBeGreaterThan(0)
   }
   const pagination = root.locator('.mach-pagination')
-  if (paged) {
+  if (paginationVariant) {
     await pagination.scrollIntoViewIfNeeded()
-    await expectFirstPagerUsable(pagination)
+    await expectFirstPagerUsable(pagination, paginationVariant)
   } else await expect(pagination).toBeHidden()
 }
 
@@ -195,7 +195,7 @@ for (const scene of scenes) {
         // eslint-disable-next-line no-await-in-loop
         await expectGridReachable(
           root.locator(grid.selector),
-          grid.paged,
+          grid.pagination,
           browserName
         )
       await expectReadableSearch(root, scene.search)

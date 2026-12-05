@@ -12,51 +12,60 @@
     data-testid="production-actual"
   >
     <C_Density density="compact">
-      <PageHeading
-        title="炉次实绩记录"
-        eyebrow="产销业务 / 生产中心"
-        description="按炉次录入实绩，核对成分偏差并完成复核追溯。"
-      >
-        <NTag
-          :type="entry.dirty ? 'warning' : 'success'"
-          size="small"
-          :bordered="false"
-          >{{ entry.dirty ? '有未保存实绩' : '已保存' }}</NTag
-        ><NButton
-          v-if="!trace.visible"
-          size="small"
-          :disabled="entry.saving || review.locked"
-          @click="entry.restore"
-          :render-icon="actionIcons.restore"
-          >恢复记录</NButton
-        ><NButton
-          v-if="!trace.visible"
-          type="primary"
-          size="small"
-          :loading="entry.saving"
-          :disabled="review.locked"
-          @click="entry.save"
-          :render-icon="actionIcons.contentSaveOutline"
-          >保存实绩</NButton
-        >
-      </PageHeading>
+      <header class="business-page-heading">
+        <div>
+          <p class="business-page-heading__eyebrow">产销业务 / 生产中心</p>
+          <div class="business-page-heading__title">
+            <h1>炉次实绩记录</h1>
+            <NTag
+              size="small"
+              :bordered="false"
+              round
+              type="info"
+              >本地数据</NTag
+            >
+          </div>
+          <p>按炉次录入实绩，核对成分偏差并完成复核追溯。</p>
+        </div>
+        <div class="business-page-heading__actions">
+          <NTag
+            :type="entry.dirty ? 'warning' : 'success'"
+            size="small"
+            :bordered="false"
+            >{{ entry.dirty ? '有未保存实绩' : '已保存' }}</NTag
+          >
+          <C_ActionBar
+            v-if="!trace.visible"
+            :actions="entryActions"
+            :config="{ size: 'small', wrap: true }"
+          />
+        </div>
+      </header>
       <div class="ps-panel ps-toolbar"
         ><C_ActionBar
           :actions="review.reviewActions"
-          :config="{ compact: true, size: 'small' }"
+          :config="{ size: 'small' }"
         /><NSpace :size="8">
           <NButton
             size="small"
             :type="trace.visible ? 'primary' : 'default'"
             :aria-pressed="trace.visible"
             @click="trace.visible = !trace.visible"
-            :render-icon="actionIcons.chartTimelineVariant"
+            ><template #icon
+              ><C_Icon
+                name="mdi:chart-timeline-variant"
+                size="1em"
+                aria-hidden="true" /></template
             >工序追踪</NButton
           ><NButton
             size="small"
             :disabled="!comparison.previous"
             @click="comparison.visible = true"
-            :render-icon="actionIcons.history"
+            ><template #icon
+              ><C_Icon
+                name="mdi:history"
+                size="1em"
+                aria-hidden="true" /></template
             >上一炉参考</NButton
           >
         </NSpace></div
@@ -162,7 +171,6 @@
                       row-key="id"
                       :row-data="section.rows"
                       :column-defs="comparison.summaryColumns"
-                      :theme="themeStore.isDark ? 'dark' : 'light'"
                     />
                   </div>
                 </article>
@@ -180,12 +188,16 @@
                   size="small"
                   :type="chemistry.onlyDeviations ? 'primary' : 'default'"
                   :aria-pressed="chemistry.onlyDeviations"
-                  :render-icon="
-                    chemistry.onlyDeviations
-                      ? actionIcons.restore
-                      : actionIcons.filterOutline
-                  "
                   @click="chemistry.onlyDeviations = !chemistry.onlyDeviations"
+                  ><template #icon
+                    ><C_Icon
+                      :name="
+                        chemistry.onlyDeviations
+                          ? 'mdi:restore'
+                          : 'mdi:filter-outline'
+                      "
+                      size="1em"
+                      aria-hidden="true" /></template
                   >{{
                     chemistry.onlyDeviations ? '显示全部项目' : '仅看成分偏差'
                   }}</NButton
@@ -201,7 +213,6 @@
                   :locale="chemistry.locale"
                   :column-defs="chemistry.columns"
                   :row-style-rules="chemistry.rowStyles"
-                  :theme="themeStore.isDark ? 'dark' : 'light'"
                 />
               </div>
             </template>
@@ -245,38 +256,31 @@
       <C_FormModal
         :editor="review.reviewEditor"
         :options="review.fields"
-        :config="BUSINESS_FORM"
+        :config="{
+          density: 'compact',
+          layout: 'grid',
+          grid: { cols: 2, minItemWidth: 250, xGap: 16 },
+          labelWidth: 100,
+          validateOnChange: true,
+        }"
         :mask-closable="false"
         create-text="提交复核"
       />
       <NModal
-        v-model:show="review.historyVisible"
         preset="card"
-        title="炉次复核记录"
         size="small"
         :bordered="false"
-        :style="{
-          width: 'min(720px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
         class="ps-detail-modal"
+        style="--ps-detail-width: 720px"
+        v-model:show="review.historyVisible"
+        title="炉次复核记录"
       >
-        <NDescriptions
-          v-bind="BUSINESS_DETAIL"
-          :column="1"
-          ><NDescriptionsItem label="炉号">{{
-            heats.current.no
-          }}</NDescriptionsItem
-          ><NDescriptionsItem label="当前状态">{{
-            review.stateOf(heats.current.id, heats.current.state)
-          }}</NDescriptionsItem
-          ><NDescriptionsItem
-            v-if="review.latest"
-            label="最近意见"
-            >{{ review.latest.note }}</NDescriptionsItem
-          ></NDescriptions
-        >
+        <C_Descriptions
+          :data="review.historyDetails"
+          :fields="REVIEW_HISTORY_FIELDS"
+          :columns="1"
+          density="compact"
+        />
         <NDivider :style="{ margin: '12px 0' }">复核追溯</NDivider
         ><C_Timeline
           v-if="review.historyItems.length"
@@ -286,27 +290,27 @@
           v-else
           description="当前炉次暂无本地复核记录"
         />
-        <template #footer
-          ><NButton
-            size="small"
-            @click="review.historyVisible = false"
-            :render-icon="actionIcons.close"
-            >关闭记录</NButton
-          ></template
-        >
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭记录',
+                onClick: () => (review.historyVisible = false),
+              },
+            ]"
+            :config="{ size: 'small' }"
+          />
+        </template>
       </NModal>
       <NModal
-        v-model:show="comparison.visible"
         preset="card"
-        title="上一炉实绩参考"
         size="small"
         :bordered="false"
-        :style="{
-          width: 'min(900px, calc(100vw - 32px))',
-          maxHeight: 'calc(100dvh - 48px)',
-        }"
-        v-bind="BUSINESS_DETAIL_DIALOG"
         class="ps-detail-modal"
+        style="--ps-detail-width: 900px"
+        v-model:show="comparison.visible"
+        title="上一炉实绩参考"
       >
         <NAlert
           type="info"
@@ -321,38 +325,55 @@
             row-key="id"
             :row-data="comparison.data.rows"
             :column-defs="comparison.columns"
-            :theme="themeStore.isDark ? 'dark' : 'light'"
         /></div>
-        <template #footer
-          ><NButton
-            size="small"
-            @click="comparison.visible = false"
-            :render-icon="actionIcons.close"
-            >关闭参考</NButton
-          ></template
-        >
+        <template #footer>
+          <C_ActionBar
+            :actions="[
+              {
+                key: 'close',
+                label: '关闭参考',
+                onClick: () => (comparison.visible = false),
+              },
+            ]"
+            :config="{ size: 'small' }"
+          />
+        </template>
       </NModal>
     </C_Density>
   </main>
 </template>
 <script setup lang="ts">
-  import { actionIcons } from '../shared/actionIcons'
+  import '@/assets/data/production-sales-icons'
+  import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+
   import '@agile-team/mach-table-vue/styles.css'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { s_themeStore } from '@/stores/theme'
-  import {
-    BUSINESS_FORM,
-    BUSINESS_DETAIL,
-    BUSINESS_DETAIL_DIALOG,
-  } from '../shared/presentation'
+  import { REVIEW_HISTORY_FIELDS } from './operations'
   import { useProductionActual } from './useProductionActual'
-  import PageHeading from '../components/PageHeading/index.vue'
+
   import ProcessTrace from './components/ProcessTrace/index.vue'
 
   defineOptions({ name: 'ProductionActualWorkbench' })
-  const themeStore = s_themeStore()
   const { heats, entry, chemistry, comparison, review, trace } =
     useProductionActual()
+
+  const entryActions = defineActions([
+    {
+      key: 'restore',
+      label: '恢复记录',
+      icon: 'mdi:restore',
+      disabled: () => entry.saving || review.locked,
+      onClick: entry.restore,
+    },
+    {
+      key: 'save',
+      label: '保存实绩',
+      icon: 'mdi:content-save-outline',
+      disabled: () => review.locked,
+      loading: () => entry.saving,
+      onClick: entry.save,
+    },
+  ])
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

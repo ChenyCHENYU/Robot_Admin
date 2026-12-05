@@ -54,15 +54,15 @@
     "commitlint": "commitlint"
   },
   "dependencies": {
-    "@agile-team/mach-table-vue": "0.42.7",
+    "@agile-team/mach-table-vue": "0.42.15",
     "@antv/x6": "^2.19.2",
     "@iconify/vue": "^5.0.0",
     "@robot-admin/dictionary": "0.6.1",
     "@robot-admin/directives": "2.1.0",
     "@robot-admin/file-utils": "3.1.1",
-    "@robot-admin/form-validate": "3.4.4",
+    "@robot-admin/form-validate": "3.5.0",
     "@robot-admin/layout": "3.3.4",
-    "@robot-admin/naive-ui-components": "0.42.0",
+    "@robot-admin/naive-ui-components": "0.43.6",
     "@robot-admin/request-core": "0.7.0",
     "@robot-admin/theme": "0.6.1",
     "@splinetool/runtime": "^1.12.68",

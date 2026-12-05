@@ -232,6 +232,53 @@ describe('复合矩阵真实表格交互', () => {
       ).not.toBeNull()
     }
   )
+  test('离开页面后，迟到的编辑提交结果不再打开报表', async () => {
+    const { view, api, host, wrapper } = await controllerMatrix()
+    let resolveValidation!: (accepted: true) => void
+    const pending = new Promise<true>(resolve => {
+      resolveValidation = resolve
+    })
+    const validate = vi.fn(() => pending)
+    api.columns.setDefinitions([
+      { field: 'indicator', editable: true, validate },
+    ])
+    expect(api.editing.startCell({ rowIndex: 0, colId: 'indicator' })).toBe(
+      true
+    )
+    host.querySelector<HTMLInputElement>('.mach-editor-input')!.value = '检测项'
+    const opening = view.report.open()
+    expect(validate).toHaveBeenCalledOnce()
+    wrapper.unmount()
+    resolveValidation(true)
+    await opening
+    expect(view.report.visible).toBe(false)
+    expect(view.report.rows).toEqual([])
+  })
+  test('撤销等待原编辑器结束时，换表后不修改新表的历史', async () => {
+    const { view, wrapper } = await controllerMatrix()
+    try {
+      const { api, host, rows, slots } = matrix()
+      const slot = slots[0].id
+      expect(api.editing.startCell({ rowIndex: 0, colId: slot })).toBe(true)
+      host.querySelector<HTMLInputElement>(
+        '[data-testid="matrix-value-input"]'
+      )!.value = '66.5'
+      host.querySelector<HTMLInputElement>(
+        '[data-testid="matrix-time-input"]'
+      )!.value = '08:40'
+      expect(await api.editing.stop()).toBe(true)
+      expect(api.editing.canUndo()).toBe(true)
+
+      const pendingUndo = view.undo()
+      view.grid.onGridReady?.({ type: 'gridReady', api })
+      await pendingUndo
+      expect(rows[0].samples[slot]).toEqual({ value: 66.5, time: '08:40' })
+      expect(api.editing.canUndo()).toBe(true)
+    } finally {
+      wrapper.unmount()
+    }
+  })
+
   test('恢复确认框单例，路由Child卸载而全局Provider保留时只清理本页弹窗', async () => {
     let view!: ReturnType<typeof useProductionMatrix>
     let dialogs!: ReturnType<typeof useDialogReactiveList>

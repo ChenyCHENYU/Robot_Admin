@@ -9,7 +9,7 @@ export interface BrowserPerformance {
   fcp: number | null
   domReady: number | null
   mounted: number | null
-  resources: Array<{ name: string; duration: number; size: number }>
+  resources: Array<{ id: string; name: string; duration: number; size: number }>
   stages: Array<{ name: string; start: number; duration: number }>
 }
 
@@ -48,7 +48,9 @@ export const readBrowserPerformance = (): BrowserPerformance => {
     performance.getEntriesByType('resource') as PerformanceResourceTiming[]
   )
     .filter(item => /\.(js|css)(?:\?|$)/.test(item.name))
-    .map(item => ({
+    .map((item, index) => ({
+      // 在按耗时排序前标识请求，保留同名文件与同一 URL 的多次请求。
+      id: `${item.startTime}-${index}`,
       name: new URL(item.name).pathname.split('/').at(-1) ?? '',
       duration: item.duration,
       size: item.decodedBodySize,

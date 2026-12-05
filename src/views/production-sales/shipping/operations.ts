@@ -5,11 +5,11 @@
  * @Description: 发运任务编制弹窗与按状态开放的操作栏
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { actionIcons, BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
+import { createSpec, SPEC_RULES } from '@robot-admin/form-validate'
 import type { Ref } from 'vue'
-import { useNaiveTableCrud } from '@robot-admin/request-core/naive'
-import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
-import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
+import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 
 import { parseShippingWindow, type Shipment } from './data'
 
@@ -22,7 +22,7 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
     prop: 'customer',
     label: '客户',
     type: 'input',
-    rules: [{ required: true, message: '请填写客户' }],
+    rules: [SPEC_RULES.requiredText('请填写客户')],
   },
   {
     prop: 'grade',
@@ -32,7 +32,7 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
       value,
       label: value,
     })),
-    rules: [{ required: true, message: '请选择钢种' }],
+    rules: [SPEC_RULES.requiredText('请选择钢种')],
   },
   {
     prop: 'destination',
@@ -42,7 +42,7 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
       value,
       label: value,
     })),
-    rules: [{ required: true, message: '请选择目的地' }],
+    rules: [SPEC_RULES.requiredText('请选择目的地')],
   },
   {
     prop: 'weightKg',
@@ -50,12 +50,10 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
     type: 'inputNumber',
     attrs: { min: 1, precision: 0, showButton: false },
     rules: [
-      {
-        type: 'integer',
-        required: true,
-        min: 1,
-        message: '请填写正整数公斤数',
-      },
+      SPEC_RULES.requiredNumber(
+        { kind: 'integer', min: 1 },
+        '请填写正整数公斤数'
+      ),
     ],
   },
   {
@@ -65,10 +63,12 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
     placeholder: '09:00 — 10:00',
     rules: [
       {
+        ...createSpec(
+          [],
+          value => parseShippingWindow(value) !== null,
+          SHIPPING_WINDOW_ERROR
+        ),
         required: true,
-        validator: (_: unknown, value: unknown) =>
-          parseShippingWindow(value) !== null,
-        message: SHIPPING_WINDOW_ERROR,
       },
     ],
   },
@@ -83,7 +83,7 @@ export function useShipmentOperations(context: {
   vehicleDirty: () => boolean
 }) {
   const { rows, currentId, notice, activate, vehicleDirty } = context
-  const dialog = useDialog()
+  const message = useComponentFeedback()
   const detailVisible = ref(false)
   const detailShipment = shallowRef<Shipment | null>(null)
   const openDetail = (row: Shipment) => {
@@ -94,17 +94,44 @@ export function useShipmentOperations(context: {
     detailVisible.value = true
   }
   let sequence = rows.value.length
-  const { editor } = useNaiveTableCrud<Shipment>({
-    query: async () => ({ items: rows.value, total: rows.value.length }),
-    autoLoad: false,
-    refreshAfterMutation: false,
-    editor: {
-      createTitle: '新增发运任务',
-      editTitle: row => `编辑发运任务 · ${row.no}`,
-    },
-    createNewRow: () => {
-      const number = ++sequence
-      return {
+  const { editor, open: openEditor } = useFormModalEditor<Shipment>(
+    (row, mode) => {
+      if (
+        mode === 'edit' &&
+        rows.value.find(item => item.id === row.id)?.status !== 'waiting'
+      )
+        throw new Error('任务已开始装车，不能变更计划')
+      if (!parseShippingWindow(row.window))
+        throw new Error(SHIPPING_WINDOW_ERROR)
+
+      rows.value =
+        mode === 'create'
+          ? [...rows.value, { ...row, status: 'waiting', plate: '' }]
+          : rows.value.map(item =>
+              item.id === row.id ? { ...row, status: 'waiting' } : item
+            )
+      activate(row.id)
+      notice.value =
+        mode === 'create'
+          ? `${row.no} 已建立，接下来核对库存与车辆。`
+          : `${row.no} 已更新，库存勾选已清空，请重新核对配载。`
+      message.success(mode === 'create' ? '新增成功' : '更新成功')
+    }
+  )
+  const open = (row?: Shipment) => {
+    if (vehicleDirty()) {
+      notice.value = '当前车辆安排有未保存修改，请先生成装车单或恢复车辆安排。'
+      return
+    }
+    if (row) {
+      const target = rows.value.find(item => item.id === row.id)
+      if (target?.status === 'waiting')
+        openEditor(target, `编辑发运任务 · ${target.no}`)
+      return
+    }
+    const number = ++sequence
+    openEditor(
+      {
         id: `SHIP-${number}`,
         no: `DN-261029-${String(number).padStart(3, '0')}`,
         customer: '',
@@ -114,54 +141,23 @@ export function useShipmentOperations(context: {
         window: '15:00 — 16:00',
         plate: '',
         status: 'waiting',
-      }
-    },
-    mutations: {
-      create: async row => {
-        if (!parseShippingWindow(row.window))
-          throw new Error(SHIPPING_WINDOW_ERROR)
-        rows.value = [...rows.value, { ...row, status: 'waiting', plate: '' }]
-        activate(row.id)
-        notice.value = `${row.no} 已建立，接下来核对库存与车辆。`
       },
-      update: async row => {
-        if (rows.value.find(item => item.id === row.id)?.status !== 'waiting')
-          throw new Error('任务已开始装车，不能变更计划')
-        if (!parseShippingWindow(row.window))
-          throw new Error(SHIPPING_WINDOW_ERROR)
-        rows.value = rows.value.map(item =>
-          item.id === row.id ? { ...row, status: 'waiting' } : item
-        )
-        activate(row.id)
-        notice.value = `${row.no} 已更新，库存勾选已清空，请重新核对配载。`
-      },
-    },
-  })
-  const open = (row?: Shipment) => {
-    if (vehicleDirty()) {
-      notice.value = '当前车辆安排有未保存修改，请先生成装车单或恢复车辆安排。'
-      return
-    }
-    if (!row) editor.openCreate()
-    else {
-      const target = rows.value.find(item => item.id === row.id)
-      if (target?.status === 'waiting') editor.openEdit(target)
-    }
+      '新增发运任务',
+      'create'
+    )
   }
   const remove = (target: Shipment) => {
     if (target.status !== 'waiting' || vehicleDirty()) return
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      positiveButtonProps: {
-        ...BUSINESS_DIALOG_BUTTONS.positiveButtonProps,
-        renderIcon: actionIcons.deleteOutline,
-      },
+    void message.confirm({
+      type: 'error',
       title: '删除待配载任务',
       content: `确认删除 ${target.no}？已开始装车和已出厂任务保留追溯记录。`,
       positiveText: '确认删除',
-      negativeText: '取消',
-      onPositiveClick: () => {
-        if (rows.value.find(row => row.id === target.id)?.status !== 'waiting')
+      action: () => {
+        if (
+          vehicleDirty() ||
+          rows.value.find(row => row.id === target.id)?.status !== 'waiting'
+        )
           return
         rows.value = rows.value.filter(row => row.id !== target.id)
         if (currentId.value === target.id) activate(rows.value[0]?.id ?? '')
@@ -173,7 +169,7 @@ export function useShipmentOperations(context: {
     {
       key: 'create',
       label: '新增发运任务',
-      buttonProps: { renderIcon: actionIcons.plus },
+      icon: 'mdi:plus',
       onClick: () => open(),
     },
   ])

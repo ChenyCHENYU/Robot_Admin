@@ -5,12 +5,14 @@
  * @Description: 销售订单类型、示例数据、金额口径与静态组件配置
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { DataPickerSourceInput } from '@robot-admin/naive-ui-components/C_DataPicker'
+import { SPEC_RULES } from '@robot-admin/form-validate'
 import type {
+  DataPickerSourceInput,
+  DescriptionField,
   FormConfig,
   FormOption,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { SearchFormItem } from '@robot-admin/naive-ui-components/C_FormSearch'
+  SearchFormItem,
+} from '@robot-admin/naive-ui-components'
 import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
 import {
   summarizeRows,
@@ -18,8 +20,6 @@ import {
 } from '@agile-team/mach-table-vue/business'
 import { ORDER_STATUS_OPTIONS } from '@/config/enums'
 import { delayWithSignal } from '@/utils/abort'
-import { CUSTOMERS } from './options'
-export { CUSTOMERS } from './options'
 
 export interface Customer {
   id: string
@@ -27,6 +27,13 @@ export interface Customer {
   name: string
   region: string
 }
+
+const CUSTOMERS: Customer[] = [
+  { id: 'CU-001', code: '0001', name: '星海科技', region: '华东' },
+  { id: 'CU-002', code: '0002', name: '云帆智造', region: '华南' },
+  { id: 'CU-003', code: '0003', name: '远川能源', region: '华北' },
+]
+
 export interface OrderHeader {
   id: string
   orderNo: string
@@ -51,6 +58,37 @@ export interface OrderLine {
   unit: string
   note: string | null
 }
+export const LINE_DESCRIPTIONS = [
+  { key: 'id', label: '明细编号' },
+  { key: 'product', label: '商品' },
+  {
+    key: 'quantity',
+    label: '数量',
+    format: row => `${row.quantity ?? '—'} ${row.unit}`,
+  },
+  {
+    key: 'amount',
+    label: '金额',
+    format: row => `${row.amount ?? '—'} ${row.currency}`,
+  },
+  { key: 'note', label: '备注' },
+] satisfies DescriptionField<OrderLine>[]
+
+export const DETAIL_TABS = [
+  {
+    key: 'lines',
+    label: '商品明细',
+    tabId: 'workbench-tab-lines',
+    panelId: 'workbench-lines-panel',
+  },
+  {
+    key: 'payments',
+    label: '收款安排',
+    tabId: 'workbench-tab-payments',
+    panelId: 'workbench-payments-panel',
+  },
+] as const
+
 export interface BusinessOrder {
   header: OrderHeader
   lines: OrderLine[]
@@ -230,7 +268,7 @@ export const HEADER_FIELDS: FormOption<OrderHeader>[] = [
     prop: 'customer',
     label: '订货客户',
     required: true,
-    rules: [{ required: true, message: '请选择订货客户' }],
+    rules: [SPEC_RULES.requiredText('请选择订货客户')],
     focusTarget: ({ element }) => element?.querySelector('button') ?? null,
   },
   {
@@ -243,13 +281,21 @@ export const HEADER_FIELDS: FormOption<OrderHeader>[] = [
     type: 'input',
     prop: 'owner',
     label: '业务人员',
-    rules: [{ required: true, message: '请输入业务人员' }],
+    rules: [SPEC_RULES.requiredText('请输入业务人员')],
   },
   { type: 'input', prop: 'contractNo', label: '合同编号', readonly: true },
   { type: 'input', prop: 'delivery', label: '交货日期', readonly: true },
   { type: 'input', prop: 'region', label: '销售区域' },
   { type: 'input', prop: 'note', label: '订单备注' },
 ]
+export const ORDER_EDITOR_CONFIG = {
+  density: 'compact',
+  layout: 'grid',
+  grid: { cols: 2, minItemWidth: 250, xGap: 16 },
+  labelWidth: 100,
+  validateOnChange: true,
+} satisfies FormConfig
+
 export const FORM_CONFIG: FormConfig<OrderHeader> = {
   layout: 'grid',
   density: 'compact',

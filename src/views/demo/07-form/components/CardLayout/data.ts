@@ -8,10 +8,11 @@
 
 import {
   defineFormOptions,
+  NAIVE_COMBOS,
   PRESET_RULES,
 } from '@robot-admin/naive-ui-components/C_Form'
 
-const { required, length, email, mobile, range } = PRESET_RULES
+const { required, length, range } = PRESET_RULES
 
 export interface CardFormData {
   username?: string
@@ -80,7 +81,7 @@ export const FORM_OPTIONS = defineFormOptions<CardFormData>([
     label: '邮箱',
     placeholder: '请输入邮箱地址',
     layout: { group: 'contact' },
-    rules: [required('邮箱'), email('邮箱')],
+    rules: NAIVE_COMBOS.email('邮箱'),
   },
   {
     type: 'input' as const,
@@ -88,7 +89,7 @@ export const FORM_OPTIONS = defineFormOptions<CardFormData>([
     label: '手机号',
     placeholder: '请输入手机号',
     layout: { group: 'contact' },
-    rules: [required('手机号'), mobile('手机号')],
+    rules: NAIVE_COMBOS.mobile('手机号'),
   },
   {
     type: 'textarea' as const,

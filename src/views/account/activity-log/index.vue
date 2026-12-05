@@ -12,60 +12,20 @@
       class="search-card"
       :bordered="true"
     >
-      <div class="search-bar">
-        <NInput
-          v-model:value="searchForm.keyword"
-          placeholder="搜索操作描述、模块名称..."
-          clearable
-          style="width: 260px"
-          @keyup.enter="handleSearch"
-        >
-          <template #prefix>
-            <span
-              class="i-mdi-magnify"
-              style="font-size: 16px; color: #9ca3af"
-            />
-          </template>
-        </NInput>
-        <NSelect
-          v-model:value="searchForm.actionType"
-          placeholder="操作类型"
-          clearable
-          style="width: 120px"
-          :options="ACTION_TYPE_OPTIONS"
-          @update:value="handleSearch"
-        />
-        <NSelect
-          v-model:value="searchForm.result"
-          placeholder="执行结果"
-          clearable
-          style="width: 120px"
-          :options="RESULT_OPTIONS"
-          @update:value="handleSearch"
-        />
-        <NDatePicker
-          v-model:value="searchForm.dateRange"
-          type="daterange"
-          clearable
-          style="width: 260px"
-          @update:value="handleSearch"
-        />
-        <NButton
-          type="primary"
-          @click="handleSearch"
-        >
-          <template #icon>
-            <span class="i-mdi-magnify" />
-          </template>
-          查询
-        </NButton>
-        <NButton @click="handleReset">
-          <template #icon>
-            <span class="i-mdi-refresh" />
-          </template>
-          重置
-        </NButton>
-      </div>
+      <C_FormSearch
+        v-model="searchForm"
+        :form-item-list="ACTIVITY_SEARCH_FIELDS"
+        :bordered="false"
+        :config="{
+          layout: 'grid',
+          density: 'compact',
+          columns: 5,
+          fieldMinWidth: 144,
+          labelPlacement: 'top',
+          searchOnReset: true,
+          onSearch: resetPage,
+        }"
+      />
     </NCard>
 
     <!-- 统计概览 -->
@@ -122,13 +82,14 @@
         :columns="columns"
         :data="filteredRecords"
         :loading="recordsLoading"
-        :pagination="pagination"
         flex-height
         style="height: 100%"
         :config="{
           toolbar: { show: false },
+          pagination,
           display: { bordered: false, striped: true, size: 'small' },
         }"
+        @pagination-change="updatePagination"
       >
         <template #loading>
           <C_Loading label="正在加载操作记录" />
@@ -141,8 +102,7 @@
 <script setup lang="ts">
   import {
     MOCK_ACTIVITY_RECORDS,
-    ACTION_TYPE_OPTIONS,
-    RESULT_OPTIONS,
+    ACTIVITY_SEARCH_FIELDS,
     createColumns,
     activityDateBounds,
     type ActivitySearchForm,
@@ -154,13 +114,12 @@
   defineOptions({ name: 'AccountActivityLog' })
   const message = useMessage()
 
-  const defaultSearch: ActivitySearchForm = {
+  const searchForm = ref<ActivitySearchForm>({
     keyword: '',
     actionType: null,
     result: null,
     dateRange: null,
-  }
-  const searchForm = reactive({ ...defaultSearch })
+  })
 
   // 表格列
   const columns = createColumns()
@@ -171,47 +130,34 @@
     pageSize: 10,
     showSizePicker: true,
     pageSizes: [10, 20, 50],
-    onChange: (page: number) => {
-      pagination.page = page
-    },
-    onUpdatePageSize: (pageSize: number) => {
-      pagination.pageSize = pageSize
-      pagination.page = 1
-    },
   })
+
+  /** 查询重置和底层分页共用同一份页码和页大小。 */
+  const updatePagination = (page: number, pageSize: number) => {
+    pagination.page = page
+    pagination.pageSize = pageSize
+  }
 
   const allRecords = ref(isMockDataMode() ? [...MOCK_ACTIVITY_RECORDS] : [])
 
   // 过滤后的记录
   const filteredRecords = computed(() => {
-    let data = [...allRecords.value]
-
-    if (searchForm.keyword) {
-      const kw = searchForm.keyword.toLowerCase()
-      data = data.filter(
-        r =>
-          r.description.toLowerCase().includes(kw) ||
-          r.module.toLowerCase().includes(kw)
+    const { keyword, actionType, result, dateRange } = searchForm.value
+    const term = keyword.toLowerCase()
+    const bounds = dateRange && activityDateBounds(...dateRange)
+    return allRecords.value.filter(row => {
+      if (actionType && row.actionType !== actionType) return false
+      if (result && row.result !== result) return false
+      if (
+        term &&
+        !row.description.toLowerCase().includes(term) &&
+        !row.module.toLowerCase().includes(term)
       )
-    }
-
-    if (searchForm.actionType) {
-      data = data.filter(r => r.actionType === searchForm.actionType)
-    }
-
-    if (searchForm.result) {
-      data = data.filter(r => r.result === searchForm.result)
-    }
-
-    if (searchForm.dateRange) {
-      const { start, end } = activityDateBounds(...searchForm.dateRange)
-      data = data.filter(r => {
-        const t = new Date(r.time).getTime()
-        return t >= start && t < end
-      })
-    }
-
-    return data
+        return false
+      if (!bounds) return true
+      const time = new Date(row.time).getTime()
+      return time >= bounds.start && time < bounds.end
+    })
   })
 
   // 统计
@@ -229,16 +175,19 @@
     }
   })
 
-  /** 搜索 */
-  const handleSearch = () => {
+  /** 查询以及原有的下拉和日期即时筛选都回到第一页。 */
+  const resetPage = () => {
     pagination.page = 1
   }
-
-  /** 重置 */
-  const handleReset = () => {
-    Object.assign(searchForm, defaultSearch)
-    handleSearch()
-  }
+  watch(
+    [
+      () => searchForm.value.actionType,
+      () => searchForm.value.result,
+      () => searchForm.value.dateRange?.[0],
+      () => searchForm.value.dateRange?.[1],
+    ],
+    resetPage
+  )
 
   const { loading: recordsLoading, run: runLatestActivityRequest } =
     useLatestRequest()

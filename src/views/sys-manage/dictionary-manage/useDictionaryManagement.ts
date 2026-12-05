@@ -6,16 +6,15 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
-import type { ApiResponse } from '@/api/management.contract'
-import type {
-  FormInstance,
-  FormConfig,
-  SubmitEventPayload,
-} from '@robot-admin/naive-ui-components/C_Form'
 import type { DialogReactive, FormItemRule } from 'naive-ui/es'
-import type { TreeExpose } from '@robot-admin/naive-ui-components/C_Tree'
-import type { ActionItem } from '@robot-admin/naive-ui-components'
+import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
+import type {
+  ActionItem,
+  FormConfig,
+  TreeExpose,
+} from '@robot-admin/naive-ui-components'
+import type { ApiResponse } from '@/api/management.contract'
+import { useTreeSearchExpansion } from '../shared/useTreeSearchExpansion'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
@@ -62,10 +61,9 @@ export const useDictionaryManagement = () => {
   const searchPattern = ref('')
   const selectedId = ref<string | null>(null)
   const treeRef = ref<TreeExpose<DictData> | null>(null)
-  const formRef = ref<FormInstance<DictFormData> | null>(null)
-  const showModal = ref(false)
-  const formData = reactive<DictFormData>({ ...DEFAULT_DICT_FORM_DATA })
-  const saving = ref(false)
+  const { editor, open } = useFormModalEditor(submitDraft)
+  const { loading: saving } = editor
+  const formData = computed(() => editor.model.value ?? DEFAULT_DICT_FORM_DATA)
   const mutating = ref(false)
   const busy = computed(() => saving.value || mutating.value)
   const confirms = new Set<DialogReactive>()
@@ -80,6 +78,8 @@ export const useDictionaryManagement = () => {
     const context = contextId()
     return () => isCurrentSession(generation, context)
   }
+  let editorSession = () => false
+  watch(contextId, editor.close, { flush: 'sync' })
   const commit = useDictionaryCommit()
   const dismissConfirms = () => {
     for (const confirm of confirms) confirm.destroy()
@@ -90,7 +90,7 @@ export const useDictionaryManagement = () => {
     dismissConfirms()
   })
   onDeactivated(() => {
-    showModal.value = false
+    editor.close()
     dismissConfirms()
   })
 
@@ -135,13 +135,13 @@ export const useDictionaryManagement = () => {
       value: dict.id,
       disabled:
         dict.status === 0 &&
-        dict.id !== findDictionary(dictList.value, formData.id)?.parentId,
+        dict.id !== findDictionary(dictList.value, formData.value.id)?.parentId,
     }))
   )
   const formItemState = computed(() =>
     getDictionaryState(
-      formData,
-      findDictionary(dictList.value, formData.parentId)
+      formData.value,
+      findDictionary(dictList.value, formData.value.parentId)
     )
   )
   /** 字段级规则使用组件当前模型，复用原有领域约束。 */
@@ -157,11 +157,6 @@ export const useDictionaryManagement = () => {
       },
     },
   ]
-  const modalTitle = computed(
-    () =>
-      `${formData.id ? '编辑' : '新增'}${formData.type === 'type' ? '字典类型' : '字典项'}`
-  )
-
   const selectDict = async (id: string) => {
     selectedId.value = id
     await nextTick()
@@ -208,44 +203,46 @@ export const useDictionaryManagement = () => {
     if (expanded.value) treeRef.value?.expandAll()
     else treeRef.value?.collapseAll()
   }
-  const resetForm = () => {
-    delete formData.id
-    delete formData.revision
-    Object.assign(formData, DEFAULT_DICT_FORM_DATA)
-    formRef.value?.clearValidation()
+  /** 将打开时的公司与权限范围和草稿绑定。 */
+  const openDraft = (draft: DictFormData, mode: 'create' | 'edit') => {
+    editorSession = captureSession()
+    const title = `${mode === 'edit' ? '编辑' : '新增'}${draft.type === 'type' ? '字典类型' : '字典项'}`
+    open(draft, title, mode)
   }
   const handleAdd = (parent?: DictData) => {
     if (busy.value || loading.value || loadError.value) return
     if (parent && parent.status === 0) return
-    resetForm()
-    if (parent) Object.assign(formData, { type: 'item', parentId: parent.id })
     const siblings = parent?.children || dictList.value
-    formData.sort = Math.min(
-      9999,
-      Math.max(0, ...siblings.map(dict => dict.sort)) + 1
+    openDraft(
+      {
+        ...DEFAULT_DICT_FORM_DATA,
+        ...(parent ? { type: 'item', parentId: parent.id } : {}),
+        sort: Math.min(
+          9999,
+          Math.max(0, ...siblings.map(dict => dict.sort)) + 1
+        ),
+      },
+      'create'
     )
-    showModal.value = true
   }
   const handleEdit = (dict: DictData) => {
     if (busy.value || loadError.value) return
-    resetForm()
+    const draft: DictFormData = { ...DEFAULT_DICT_FORM_DATA }
     for (const key of Object.keys(
       DEFAULT_DICT_FORM_DATA
     ) as (keyof typeof DEFAULT_DICT_FORM_DATA)[])
-      Object.assign(formData, {
-        [key]: dict[key] ?? DEFAULT_DICT_FORM_DATA[key],
-      })
-    Object.assign(formData, {
-      id: dict.id,
-      revision: dict.revision,
-      typeCode: dict.type === 'type' ? dict.code : '',
-      dictValue: dict.dictValue ?? dict.value ?? '',
-      name: dict.dictLabel || dict.name,
-    })
-    showModal.value = true
-  }
-  const handleCancel = () => {
-    if (!saving.value) showModal.value = false
+      Object.assign(draft, { [key]: dict[key] ?? DEFAULT_DICT_FORM_DATA[key] })
+    openDraft(
+      {
+        ...draft,
+        id: dict.id,
+        revision: dict.revision,
+        typeCode: dict.type === 'type' ? dict.code : '',
+        dictValue: dict.dictValue ?? dict.value ?? '',
+        name: dict.dictLabel || dict.name,
+      },
+      'edit'
+    )
   }
   const reloadSavedDraft = async (draft: DictFormData) => {
     const refreshed = await loadDicts(
@@ -257,45 +254,23 @@ export const useDictionaryManagement = () => {
     }
     return refreshed
   }
-  const saveDraft = async (draft: DictFormData): Promise<boolean> => {
-    const isCurrent = captureSession()
-    try {
-      return await commit(
-        () => (draft.id ? updateDictApi(draft) : addDictApi(draft)),
-        () => reloadSavedDraft(draft),
-        '字典已保存',
-        isCurrent
-      )
-    } catch (error) {
-      if (isCurrent()) throw new Error(describeError(error, '保存失败，请重试'))
-      return false
-    }
-  }
-  const formConfig = computed<FormConfig<DictFormData>>(() => ({
+  const formConfig: FormConfig<DictFormData> = {
     layout: 'grid',
     grid: { cols: 2, gutter: 16 },
     labelPlacement: 'top',
-    showActions: false,
-    disabled: saving.value,
     preserveRemovedFields: true,
-    onSubmit: submitDraft,
-  }))
-  /** 统一入口复用组件的校验和提交锁，保留领域提交与导航同步。 */
-  const handleSave = () =>
-    busy.value
-      ? Promise.resolve(false)
-      : (formRef.value?.submit() ?? Promise.resolve(false))
+  }
   /** 提交领域数据，保留鉴权上下文与列表同步。 */
-  async function submitDraft({
-    model,
-  }: SubmitEventPayload<DictFormData>): Promise<void> {
-    saving.value = true
-    try {
-      if (!(await saveDraft(prepareDictionaryForm(model))))
-        throw new Error('字典保存未完成')
-    } finally {
-      saving.value = false
-    }
+  async function submitDraft(model: DictFormData): Promise<boolean> {
+    const isCurrent = editorSession
+    if (!isCurrent()) return false
+    const draft = prepareDictionaryForm(model)
+    return commit(
+      () => (draft.id ? updateDictApi(draft) : addDictApi(draft)),
+      () => reloadSavedDraft(draft),
+      '字典已保存',
+      isCurrent
+    )
   }
   const mutate = async (
     operation: () => Promise<void>,
@@ -349,8 +324,8 @@ export const useDictionaryManagement = () => {
     })
     confirms.add(confirm)
   }
-  const handleNodeAction = (action: string, node: unknown) => {
-    const dict = findDictionary(dictList.value, (node as DictData).id)
+  const handleNodeAction = (action: string, node: Pick<DictData, 'id'>) => {
+    const dict = findDictionary(dictList.value, node.id)
     if (!dict) return
     if (action === 'add') handleAdd(dict)
     if (action === 'edit') handleEdit(dict)
@@ -407,7 +382,6 @@ export const useDictionaryManagement = () => {
     busy,
     mutating,
     treeRef,
-    formRef,
     toolbarActions,
     statusConfigs: DICT_STATUS_CONFIGS,
     iconConfig: {
@@ -434,18 +408,14 @@ export const useDictionaryManagement = () => {
       enabledCount: enabledItems,
     }),
     editor: proxyRefs({
+      state: editor,
       model: formData,
       rules: fieldRules,
       config: formConfig,
       parentOptions,
       itemState: formItemState,
-      visible: showModal,
-      title: modalTitle,
-      saving,
       add: handleAdd,
       edit: handleEdit,
-      cancel: handleCancel,
-      save: handleSave,
     }),
     commands: proxyRefs({
       toggle: handleToggle,

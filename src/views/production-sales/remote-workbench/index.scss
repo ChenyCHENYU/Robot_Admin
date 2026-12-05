@@ -5,7 +5,7 @@
  * @Description: 远程订单协同的局部蓝灰布局，沿用产销主题
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-@use '../shared/workspace';
+@use '../workspace.scss';
 @include workspace.page;
 
 .remote-page {
@@ -26,7 +26,8 @@
 .remote-workspace {
   flex: 1 1 0;
   min-width: 0;
-  min-height: 0;
+  // 主档 220px + 明细 260px + 分隔条 10px，上下两侧还需留出拖动空间。
+  min-height: 550px;
 }
 .remote-main-split,
 .remote-detail-stack {
@@ -159,7 +160,7 @@
     min-height: 100%;
     .remote-workspace {
       flex: none;
-      height: max(520px, 75dvh);
+      height: 75dvh;
     }
   }
   .remote-page--stacked .remote-workspace,

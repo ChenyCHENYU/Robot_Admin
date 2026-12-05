@@ -12,12 +12,12 @@ import {
   sanitizeFileName,
   type DownloadConfig,
 } from '@robot-admin/file-utils'
-import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
+import { customRule, PRESET_RULES } from '@robot-admin/form-validate'
 import {
-  PRESET_RULES,
+  defineActions,
   defineFormConfig,
   defineFormOptions,
-} from '@robot-admin/naive-ui-components/C_Form'
+} from '@robot-admin/naive-ui-components/workflows'
 import {
   BATCH_DOWNLOAD_TYPES,
   DOWNLOAD_FORMATS,
@@ -71,17 +71,14 @@ export const CUSTOM_DOWNLOAD_FIELDS = defineFormOptions<DownloadForm>([
     placeholder: '例如：{"category": "report"}',
     attrs: { rows: 3 },
     rules: [
-      {
-        trigger: 'blur',
-        validator: (_rule: unknown, value: string) => {
-          try {
-            parseParams(value)
-            return true
-          } catch {
-            return new Error('参数格式错误，请输入有效的 JSON')
-          }
-        },
-      },
+      customRule((value: string) => {
+        try {
+          parseParams(value)
+          return true
+        } catch {
+          return false
+        }
+      }, '参数格式错误，请输入有效的 JSON'),
     ],
   },
 ])

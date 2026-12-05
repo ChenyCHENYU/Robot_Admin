@@ -11,12 +11,12 @@ import {
   indexColumn,
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
+import { SPEC_RULES } from '@robot-admin/form-validate'
 import type {
-  FormOption,
   FormConfig,
-} from '@robot-admin/naive-ui-components/C_Form'
-import type { RecordListStatusType } from '@robot-admin/naive-ui-components/C_RecordList'
-import { statusTag } from '../shared/presentation'
+  FormOption,
+  RecordListStatusType,
+} from '@robot-admin/naive-ui-components'
 import {
   ACTUAL_SECTIONS,
   measurementLabel,
@@ -47,14 +47,7 @@ function measurementInput(field: Measurement): FormOption<ActualModel> {
           : 2,
       showButton: false,
     },
-    rules: [
-      {
-        type: 'number',
-        required: true,
-        min: 0,
-        message: `请填写非负的${label}`,
-      },
-    ],
+    rules: [SPEC_RULES.requiredNumber({ min: 0 }, `请填写非负的${label}`)],
   }
 }
 
@@ -167,13 +160,12 @@ export function createChemistryOptions(
       colId: 'result',
       headerName: '核对结果',
       width: 130,
-      render: row =>
-        row.value === null
-          ? statusTag('待检测', 'default')
-          : statusTag(
-              row.failed ? '偏差待复核' : '范围内',
-              row.failed ? 'error' : 'success'
-            ),
+      valueGetter: ({ data }) => {
+        if (!data) return undefined
+        if (data.value === null) return '待检测'
+        return data.failed ? '偏差待复核' : '范围内'
+      },
+      status: { 待检测: 'neutral', 偏差待复核: 'danger', 范围内: 'success' },
     },
     actionsColumn<ChemistryRow>({
       width: 66,

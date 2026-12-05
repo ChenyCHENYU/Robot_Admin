@@ -65,28 +65,28 @@ bun run dev
 
 | 能力           | 已提供的行为                                                                                               | 从哪里开始                                                              |
 | -------------- | ---------------------------------------------------------------------------------------------------------- | ----------------------------------------------------------------------- |
-| 表单与弹窗     | 动态字段与规则、字段联动、网格/步骤/动态布局；异步校验、提交锁定、取消与草稿保护；紧凑模式保留完整错误提示 | [表单配置](./docs/form-configuration.md)                                |
-| 搜索区         | 配置 3/4 列，随容器收拢；展开折叠、条件历史、字段设置、固定条件；搜索和重置共用查询入口                    | [搜索与选择](./docs/core-components.md#搜索与选择)                      |
+| 表单与弹窗     | 动态字段与规则、字段联动、网格/步骤/动态布局；异步校验、提交锁定、取消与草稿保护；紧凑模式保留完整错误提示 | [表单配置](./docs/README.md#表单配置)                                   |
+| 搜索区         | 配置 3/4 列，随容器收拢；展开折叠、条件历史、字段设置、固定条件；搜索和重置共用查询入口                    | [搜索与选择](./docs/README.md#搜索与选择)                               |
 | 日期与选项     | 日期/时间及范围、联动约束、远程选项、自由文本建议；多选标签、长文本收敛与清空语义                          | [组件体验入口](#组件与网格体验入口)                                     |
 | 实体选择       | 分页检索、已选回显、确认/取消；在编辑表单内部选择客户，复用当前会话                                        | [销售订单实现](./src/views/production-sales/sales-orders/operations.ts) |
 | 普通业务表格   | `C_Table`：配置列、CRUD 编辑、树/展开行、原生分页、序号、状态标签、内容适宽与行操作                        | [两种表格怎么选](#两种表格怎么选)                                       |
-| 高密度数据网格 | MachTable：虚拟化、固定列、编辑、合并、选择、粘贴、拖拽排序、导入校验与完整快照输出                        | [MachTable 场景](./docs/core-components.md#machtable-场景)              |
-| 字典与枚举     | 统一远程加载、去重缓存、类型保留、空数据/失败区分、局部重试；表单、搜索、列表、详情共享翻译                | [独立字典接入](./docs/dictionaries.md)                                  |
+| 高密度数据网格 | MachTable：虚拟化、固定列、编辑、合并、选择、粘贴、拖拽排序、导入校验与完整快照输出                        | [MachTable 场景](./docs/README.md#machtable-场景)                       |
+| 字典与枚举     | 统一远程加载、去重缓存、类型保留、空数据/失败区分、局部重试；表单、搜索、列表、详情共享翻译                | [独立字典接入](./docs/README.md#字典接入)                               |
 | 业务组合       | 主从联动、独立分页、分栏拖动、精确合计、跨区域校验定位、批改预览与部分失败重试                             | [产销业务场景](#产销业务场景)                                           |
 | 编辑与流程     | 代码、Markdown、富文本、Cron 预览、公式试算、流程图与工作流节点配置                                        | [工作流示例](./src/views/demo/28-work-flow-editor/index.vue)            |
 | 文件与展示     | Excel/CSV/ZIP、上传下载、预览、打印、签名裁剪、音视频、日历、时间线、甘特与图表                            | [在线体验](https://robotadmin.cn)                                       |
 
 ### 身份、工作空间与工程观测
 
-| 领域           | 当前实现                                                                                                 |
-| -------------- | -------------------------------------------------------------------------------------------------------- |
-| 公司与会话     | 账号验证后激活授权公司，支持主/兼任公司、公司内角色及登录后切换                                          |
-| 权限与治理     | 用户、角色、菜单、字典、动态路由、按钮权限、临时角色授权；按后端能力开放操作并检查并发版本               |
-| 工作空间       | 6 种布局、亮/暗/跟随系统、多标签页、页面缓存、主题设置与功能引导                                         |
-| 企业消息       | 共享收件箱、待办、模板、发送投递、审计与偏好；[本地演示及远端协议](./docs/enterprise-notifications.md)   |
-| 工程与使用统计 | 当前仓库与构建分析、浏览器加载时间线、导航 PV、功能操作及耗时分位数；[统计口径](./docs/observability.md) |
+| 领域           | 当前实现                                                                                                   |
+| -------------- | ---------------------------------------------------------------------------------------------------------- |
+| 公司与会话     | 账号验证后激活授权公司，支持主/兼任公司、公司内角色及登录后切换                                            |
+| 权限与治理     | 用户、角色、菜单、字典、动态路由、按钮权限、临时角色授权；按后端能力开放操作并检查并发版本                 |
+| 工作空间       | 6 种布局、亮/暗/跟随系统、多标签页、页面缓存、主题设置与功能引导                                           |
+| 企业消息       | 共享收件箱、待办、模板、发送投递、审计与偏好；[本地演示及远端协议](./docs/README.md#企业消息)              |
+| 工程与使用统计 | 当前仓库与构建分析、浏览器加载时间线、导航 PV、功能操作及耗时分位数；[统计口径](./docs/README.md#工程观测) |
 
-公司切换会清理旧权限、动态路由、页签及页面缓存；身份代次阻止旧请求覆盖新会话。治理页的 Remote 写入范围由能力接口决定，字段权限与范围配置的演示不代表后端已提供相应写入能力。详见[企业认证](./docs/enterprise-auth.md)与[生产接入基线](./docs/production-readiness.md)。
+公司切换会清理旧权限、动态路由、页签及页面缓存；身份代次阻止旧请求覆盖新会话。治理页的 Remote 写入范围由能力接口决定，字段权限与范围配置的演示不代表后端已提供相应写入能力。详见[企业认证](./docs/README.md#企业认证)与[生产接入基线](./docs/README.md#生产接入)。
 
 ## 场景体验
 
@@ -113,7 +113,7 @@ bun run dev
 
 工作区支持桌面分栏、窄屏堆叠与矮屏滚动；表格内独立滚动，分页和底部横轨保持可达。订单、炉次与库存明细短内容随内容收起，长内容在上限内滚动。
 
-公开预览使用本地样例。“远程订单协同”也提供授权后的业务只读入口，接口字段、分页与动态列要求见[订单工作台接入](./docs/production-readiness.md#订单工作台只读接入)。原 `/#/demo/business-workbench` 跳转到销售页。
+公开预览使用本地样例。“远程订单协同”也提供授权后的业务只读入口，接口字段、分页与动态列要求见[订单工作台接入](./docs/README.md#订单工作台只读接入)。原 `/#/demo/business-workbench` 跳转到销售页。
 
 ### 组件与网格体验入口
 
@@ -129,7 +129,7 @@ bun run dev
 | 字典联动    | 销售订单协同 →「字典联动体验」                                 | 共享请求、空字典、失败重试、作用域切换、`0/false/"0"/"001"` 与多选               |
 | 工作流      | `/#/editor/work-flow-editor`                                   | 节点配置、审批方式、条件、只读预览、本机草稿及导出                               |
 
-演示目录包含 **58 个演示页 + 8 个表单布局 + 4 个页内组件（70 个 index.vue）**，与产销六页分别计数。更多交互入口和组合写法见[当前组件接入指南](./docs/core-components.md)。
+演示目录包含 **58 个演示页 + 8 个表单布局 + 4 个页内组件（70 个 index.vue）**，与产销六页分别计数。更多交互入口和组合写法见[当前组件接入指南](./docs/README.md#组件接入)。
 
 MachTable 的「顺序调整」提供多项拖动、键盘移动、撤销/重做及本地保存失败/版本冲突演练。「导入校验」先预览规范值和逐行问题，再确认导入。「千万行视口」使用按块生成的逻辑数据源，每次生成 200 行、最多缓存 8 块，不预先创建千万行数组。
 
@@ -179,7 +179,7 @@ MachTable 的「标准 CRUD」默认展示表头说明。悬停或用键盘聚�
 
 动态报表把稳定报表/列方案 ID 纳入偏好键；owner/key 管理偏好读写归属，选择属于查询与行身份，dirty 属于编辑草稿。切换偏好键不会自动清空后两者，页面仍需按业务边界处理选择重置及未保存保护。
 
-公共外观在 [MachTable 配置](./src/config/mach-table.ts) 与 [组件插件](./src/plugins/naive-ui-plugin.ts) 集中提供；表单/搜索、字典和表格的组合见[接入指南](./docs/core-components.md)。
+公共外观在 [MachTable 配置](./src/config/mach-table.ts) 与 [组件插件](./src/plugins/naive-ui-plugin.ts) 集中提供；表单/搜索、字典和表格的组合见[接入指南](./docs/README.md#组件接入)。
 
 ## 多架构选择
 
@@ -192,7 +192,7 @@ MachTable 的「标准 CRUD」默认展示表头说明。悬停或用键盘聚�
 | **Module Federation** | 独立 `remoteEntry.js` 产物、Vue 桥接、物流消费端与联调验证       | 运行时消费远程模块、拆分发布边界         | [`module-federation`](https://github.com/ChenyCHENYU/Robot_Admin/tree/module-federation) · [分支说明](https://github.com/ChenyCHENYU/Robot_Admin/blob/module-federation/README.md) |
 | **MicroApp**          | 门户与独立子应用、iframe 沙箱、主题与上下文通信                  | 已有系统接入门户、多团队独立维护         | [`micro-app`](https://github.com/ChenyCHENYU/Robot_Admin/tree/micro-app) · [升级指南](https://github.com/ChenyCHENYU/Robot_Admin/blob/micro-app/docs/MICRO_APP_UPGRADE.md)         |
 
-分支的依赖与功能版本以各自清单为准，切换架构需要按对应指南接入与验收。Monorepo 的 SaaS 应用目前是架构演示壳层；`systemApp / public / template` 平台分层是[后续演进计划](./docs/module-federation-platform-plan.md)，与已存在的模块联邦分支分别说明。
+分支的依赖与功能版本以各自清单为准，切换架构需要按对应指南接入与验收。Monorepo 的 SaaS 应用目前是架构演示壳层；`systemApp / public / template` 平台分层是[后续演进计划](./docs/README.md#架构分支)，与已存在的模块联邦分支分别说明。
 
 ## 插件生态
 
@@ -210,32 +210,32 @@ flowchart TB
 
 以下是**本项目锁定的接入版本**，完整 API 与上游能力以各包文档为准。
 
-页面直接绑定公开属性与业务数据，抽出配置时复用组件包的公开类型。搜索重置复用统一查询入口，展开表的父子选择、拖拽排序和编辑器生命周期由组件负责。具体组合见[接入指南](./docs/core-components.md)。
+页面直接绑定公开属性与业务数据，抽出配置时复用组件包的公开类型。搜索重置复用统一查询入口，展开表的父子选择、拖拽排序和编辑器生命周期由组件负责。具体组合见[接入指南](./docs/README.md#组件接入)。
 
 | 包                                                                                                   | 接入版本 | 核心能力                                                   | 在项目中的职责                         |
 | ---------------------------------------------------------------------------------------------------- | -------- | ---------------------------------------------------------- | -------------------------------------- |
-| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.42.0` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
+| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.6` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`  | 静态枚举、远程字典、隔离缓存及详情字段绑定                 | 表单、搜索、详情与两种表格共享翻译     |
 | [`@robot-admin/request-core`](https://www.npmjs.com/package/@robot-admin/request-core)               | `0.7.0`  | 实例化请求编排、认证恢复、取消与 Headless CRUD             | 类型化 API、会话一致性、列表与编辑状态 |
-| [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.4.4`  | 规则核心、组合与批量校验、Naive UI / Element Plus 适配     | 已内置于 `C_Form`，页面直接配置规则    |
+| [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.5.0`  | 规则核心、组合与批量校验、Naive UI / Element Plus 适配     | 已内置于 `C_Form`，页面直接配置规则    |
 | [`@robot-admin/layout`](https://www.npmjs.com/package/@robot-admin/layout)                           | `3.3.4`  | 6 种布局、框架无关设置协议、Vue Headless 与 Naive 入口     | 宿主提供菜单、路由和插槽，布局由包实现 |
 | [`@robot-admin/theme`](https://www.npmjs.com/package/@robot-admin/theme)                             | `0.6.1`  | 主题核心、Vue 状态、Naive UI 适配、亮／暗／跟随系统        | 统一组件外观与主题状态                 |
 | [`@robot-admin/directives`](https://www.npmjs.com/package/@robot-admin/directives)                   | `2.1.0`  | 11 个指令：权限、复制、拖拽、防抖、节流等                  | 声明式交互，组件卸载时回收资源         |
 | [`@robot-admin/file-utils`](https://www.npmjs.com/package/@robot-admin/file-utils)                   | `3.1.1`  | 隔离实例、Excel / CSV / ZIP、可取消分片与文件处理          | 文件场景复用，按需加载重型依赖         |
 | [`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards)             | `1.0.5`  | 配置保护与 Git 工程标准                                    | 开发期提交规范与初始化工具             |
 
-数据网格使用 **MachTable 0.42.7** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
+数据网格使用 **MachTable 0.42.15** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)。Robot Admin 目前接入 Vue；Core、React、XLSX 及其他可选能力见 [MachTable](https://github.com/ChenyCHENYU/MachTable)。组件源码见 [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components)，其余运行时包见 [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages)。
 
 ## 工程机制与质量保障
 
-| 机制           | 验证入口与边界                                                                                    |
-| -------------- | ------------------------------------------------------------------------------------------------- |
-| 配置与部署校验 | 校验环境、代理和部署用途；业务发布拒绝 Mock 与本地源码 alias                                      |
-| 按需加载与缓存 | 路由分包、组件子路径、受网络/设备条件约束的预取；依赖清单变化后重启开发服务                       |
-| 构建预算       | 入口、预加载、CSS、首屏合计、请求数量及最大异步块；`bun run check:bundle`                         |
-| 类型与行为     | 双 Lint、样式边界、类型检查、Bun 逻辑测试和真实 Vue 组件挂载                                      |
-| 页面回归       | 正式构建上的表格交互、明暗主题、窄/矮屏、tags 往返、账号/公司切换及实际绘制                       |
-| 构建身份       | `/build-info.json` 记录版本、环境、部署类型、提交及构建时间；[溯源说明](./docs/build-identity.md) |
+| 机制           | 验证入口与边界                                                                                     |
+| -------------- | -------------------------------------------------------------------------------------------------- |
+| 配置与部署校验 | 校验环境、代理和部署用途；业务发布拒绝 Mock 与本地源码 alias                                       |
+| 按需加载与缓存 | 路由分包、组件子路径、受网络/设备条件约束的预取；依赖清单变化后重启开发服务                        |
+| 构建预算       | 入口、预加载、CSS、首屏合计、请求数量及最大异步块；`bun run check:bundle`                          |
+| 类型与行为     | 双 Lint、样式边界、类型检查、Bun 逻辑测试和真实 Vue 组件挂载                                       |
+| 页面回归       | 正式构建上的表格交互、明暗主题、窄/矮屏、tags 往返、账号/公司切换及实际绘制                        |
+| 构建身份       | `/build-info.json` 记录版本、环境、部署类型、提交及构建时间；[溯源说明](./docs/README.md#构建身份) |
 
 ```bash
 bun run verify                   # 双 Lint、样式、类型、逻辑/组件测试、双模式构建、预算
@@ -243,9 +243,9 @@ bunx playwright install chromium  # 首次安装浏览器
 bun run test:e2e                  # 使用正式构建产物执行页面回归
 ```
 
-[CI 配置](./.github/workflows/ci.yml)包含完整验证、依赖审计、浏览器与高 DPI 绘制检查。测试数量与测量结果对应具体提交和环境，不作为永久性能承诺；指标口径见[工程观测](./docs/observability.md)。
+[CI 配置](./.github/workflows/ci.yml)包含完整验证、依赖审计、浏览器与高 DPI 绘制检查。测试数量与测量结果对应具体提交和环境，不作为永久性能承诺；指标口径见[工程观测](./docs/README.md#工程观测)。
 
-[AGENTS.md](./AGENTS.md) 与[编码指南](./docs/coding-guide.md)约束命名、目录、导入、样式和提交；7 个项目 Skill 覆盖开发流程。[MCP](./mcp/server.ts) 可通过 `bun mcp/server.ts` 查询组件 API、路由、接口与验证预设。
+[AGENTS.md](./AGENTS.md) 约束命名、目录、导入、样式和提交；7 个项目 Skill 覆盖开发流程。[MCP](./mcp/server.ts) 可通过 `bun mcp/server.ts` 查询组件 API、路由、接口与验证预设。
 
 ## 接入业务
 
@@ -262,7 +262,7 @@ VITE_API_BASE=/api
 API_PROXY_TARGET=https://your-api.example.com
 ```
 
-`bun run build` 默认生成公开演示产物 `dist/`；`bun run build:application` 生成业务预发验收产物 `dist/application/`。远端失败不回填演示数据，真实接口与网关按[生产接入基线](./docs/production-readiness.md)配置。
+`bun run build` 默认生成公开演示产物 `dist/`；`bun run build:application` 生成业务预发验收产物 `dist/application/`。远端失败不回填演示数据，真实接口与网关按[生产接入基线](./docs/README.md#生产接入)配置。
 
 ### 2. 对齐会话、资源与写入契约
 
@@ -275,17 +275,17 @@ API_PROXY_TARGET=https://your-api.example.com
 | 治理边界   | 能力接口决定可写项；数据范围、约束与审计当前只读，字段权限未接入，读取失败保持禁写                           |
 | 个人账户   | Remote 保存昵称/邮箱/手机号；联系方式显式 `null` 清空。头像/简介及安全开关遵循当前只读边界，改密走专用接口   |
 
-企业认证、成员与公司归属见[认证契约](./docs/enterprise-auth.md)；资源字段见 `src/api/*contract.ts`。与 [Robot Cloud](https://github.com/ChenyCHENYU/Robot_Cloud) 联调时保留双方构建身份及网关响应，验收版本冲突、撤权、停用成员和临时授权边界。
+企业认证、成员与公司归属见[认证契约](./docs/README.md#企业认证)；资源字段见 `src/api/*contract.ts`。与 [Robot Cloud](https://github.com/ChenyCHENYU/Robot_Cloud) 联调时保留双方构建身份及网关响应，验收版本冲突、撤权、停用成员和临时授权边界。
 
 ### 3. 接入统计与部署平台
 
-访问统计默认是当前浏览器的本机样本；全站汇总需要配置同源采集/查询接口。Vercel Analytics / Speed Insights 仅在生产且显式启用时加载。仓库提供 [vercel.json](./vercel.json) 的路由回退与安全响应头，其他平台按[生产文档](./docs/production-readiness.md)提供等效部署配置。
+访问统计默认是当前浏览器的本机样本；全站汇总需要配置同源采集/查询接口。Vercel Analytics / Speed Insights 仅在生产且显式启用时加载。仓库提供 [vercel.json](./vercel.json) 的路由回退与安全响应头，其他平台按[生产文档](./docs/README.md#生产接入)提供等效部署配置。
 
 ## 国际化与设计系统
 
 主题使用 CSS 变量和 Naive UI Provider，亮/暗/跟随系统与六种布局共享状态。语言支持 `zh-cn / en / ja / ko`，中文为源码，外语按当前词典加载；普通开发和生产构建不请求翻译服务。
 
-新词条通过 `bun run i18n:generate` 显式生成并审核后提交；语言切换保留一次刷新以同步静态文案、菜单和页签。详见[国际化维护](./docs/internationalization.md)与[设计系统](./docs/design-system/README.md)。
+新词条通过 `bun run i18n:generate` 显式生成并审核后提交；语言切换保留一次刷新以同步静态文案、菜单和页签。详见[国际化维护](./docs/README.md#国际化维护)与[设计系统](./docs/README.md#主题与设计)。
 
 ## 技术栈与项目结构
 
@@ -296,7 +296,7 @@ API_PROXY_TARGET=https://your-api.example.com
 | 应用     | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | 界面     | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | 构建     | **Vite 8.4.1** · **Bun 1.4.5** · Sass · 自动导入与按需组件 Resolver                     |
-| 数据网格 | **MachTable 0.42.7** · Vue 适配层                                                       |
+| 数据网格 | **MachTable 0.42.15** · Vue 适配层                                                      |
 | 验证     | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text
@@ -337,7 +337,7 @@ Robot_Admin/
 | 规范化提交              | `bun run commit`                              |
 | dev / main 分支同步     | `bun run deploy` 识别当前分支并在确认后同步   |
 
-生态包源码联调、独立缓存、端口排查与更多命令见 [开发环境](./docs/development.md)。应用版本与正式日志由 Release Please 管理，历史变更集中在 [CHANGELOG.md](./CHANGELOG.md)。
+生态包源码联调、独立缓存、端口排查与更多命令见 [开发环境](./docs/commands.md#联调与排查)。应用版本与正式日志由 Release Please 管理，历史变更集中在 [CHANGELOG.md](./CHANGELOG.md)。
 
 ## Robot 生态
 
@@ -356,17 +356,17 @@ Robot_Admin/
 
 ## 文档与参与
 
-| 主题                 | 入口                                                                                                                |
-| -------------------- | ------------------------------------------------------------------------------------------------------------------- |
-| 当前能力与组件组合   | [组件、搜索、表格与产销指南](./docs/core-components.md)                                                             |
-| 字典、枚举与详情翻译 | [字典接入](./docs/dictionaries.md)                                                                                  |
-| 表单、校验与异步提交 | [表单配置](./docs/form-configuration.md)                                                                            |
-| 开发、源码联调与维护 | [开发环境](./docs/development.md) · [文档索引](./docs/README.md)                                                    |
-| 真实业务接入         | [生产基线](./docs/production-readiness.md) · [认证](./docs/enterprise-auth.md) · [环境](./envs/README.md)           |
-| 观测、构建与回归     | [观测](./docs/observability.md) · [构建身份](./docs/build-identity.md) · [运行时回归](./docs/runtime-regression.md) |
-| 表格业务验证         | [三浏览器复合表格回归](./docs/table-regression.md)：动态列、独立调宽、弹窗校验、tags 恢复及账号/公司偏好隔离        |
-| 设计与协作           | [设计系统](./docs/design-system/README.md) · [贡献指南](./CONTRIBUTING.md) · [Agent 指南](./AGENTS.md)              |
-| 历史变化             | [CHANGELOG](./CHANGELOG.md) · [Releases](https://github.com/ChenyCHENYU/Robot_Admin/releases)                       |
+| 主题                 | 入口                                                                                                                  |
+| -------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| 当前能力与组件组合   | [组件、搜索、表格与产销指南](./docs/README.md#组件接入)                                                               |
+| 字典、枚举与详情翻译 | [字典接入](./docs/README.md#字典接入)                                                                                 |
+| 表单、校验与异步提交 | [表单配置](./docs/README.md#表单配置)                                                                                 |
+| 开发、源码联调与维护 | [开发环境](./docs/commands.md#联调与排查) · [文档索引](./docs/README.md)                                              |
+| 真实业务接入         | [生产基线](./docs/README.md#生产接入) · [认证](./docs/README.md#企业认证) · [环境](./envs/README.md)                  |
+| 观测、构建与回归     | [观测](./docs/README.md#工程观测) · [构建身份](./docs/README.md#构建身份) · [运行时回归](./docs/README.md#运行时回归) |
+| 表格业务验证         | [三浏览器复合表格回归](./docs/README.md#表格业务回归)：动态列、独立调宽、弹窗校验、tags 恢复及账号/公司偏好隔离       |
+| 设计与协作           | [设计系统](./docs/README.md#主题与设计) · [贡献指南](./CONTRIBUTING.md) · [Agent 指南](./AGENTS.md)                   |
+| 历史变化             | [CHANGELOG](./CHANGELOG.md) · [Releases](https://github.com/ChenyCHENYU/Robot_Admin/releases)                         |
 
 问题反馈请附路由、复现步骤、浏览器版本和构建身份：[GitHub Issues](https://github.com/ChenyCHENYU/Robot_Admin/issues)。作者：[CHENY](https://github.com/ChenyCHENYU) · [ycyplus@gmail.com](mailto:ycyplus@gmail.com)。
 

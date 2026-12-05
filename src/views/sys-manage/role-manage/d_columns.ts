@@ -22,26 +22,17 @@ export function createRoleColumns(
       title: '角色类型',
       width: 100,
       editable: false,
-      render: (row: RoleData) =>
-        h(
+      render: row => {
+        const { type, icon, text } = ROLE_TYPE_CONFIG[row.type]
+        return h(
           NTag,
+          { type, size: 'small' },
           {
-            type: ROLE_TYPE_CONFIG[row.type as keyof typeof ROLE_TYPE_CONFIG]
-              .type,
-            size: 'small',
-          },
-          {
-            icon: () =>
-              h(C_Icon, {
-                name: ROLE_TYPE_CONFIG[
-                  row.type as keyof typeof ROLE_TYPE_CONFIG
-                ].icon,
-                size: 10,
-              }),
-            default: () =>
-              ROLE_TYPE_CONFIG[row.type as keyof typeof ROLE_TYPE_CONFIG].text,
+            icon: () => h(C_Icon, { name: icon, size: 10 }),
+            default: () => text,
           }
-        ),
+        )
+      },
     },
     {
       key: 'name',
@@ -56,15 +47,15 @@ export function createRoleColumns(
       title: '描述',
       width: 180,
       editable: true,
-      editType: 'textarea' as const,
+      editType: 'textarea',
     },
     {
       key: 'permissionNames',
       title: '权限',
       width: 200,
-      align: 'center' as const,
+      align: 'center',
       editable: false,
-      render: (row: RoleData) => {
+      render: row => {
         const { permissionNames } = row
         if (!permissionNames?.length) {
           return h('div', { style: { textAlign: 'center' } }, '-')
@@ -110,7 +101,7 @@ export function createRoleColumns(
                   h(
                     'div',
                     { style: { maxHeight: '200px', overflowY: 'auto' } },
-                    permissionNames.map((name: string) =>
+                    permissionNames.map(name =>
                       h(
                         'div',
                         {
@@ -141,9 +132,9 @@ export function createRoleColumns(
       key: 'userCount',
       title: '用户数',
       width: 80,
-      align: 'center' as const,
+      align: 'center',
       editable: false,
-      render: (row: RoleData) =>
+      render: row =>
         row.userCount
           ? h(
               NButton,
@@ -162,15 +153,15 @@ export function createRoleColumns(
       title: '排序',
       width: 80,
       editable: true,
-      editType: 'number' as const,
+      editType: 'number',
     },
     {
       key: 'status',
       title: '状态',
       width: 80,
       editable: true,
-      editType: 'switch' as const,
-      render: (row: RoleData) =>
+      editType: 'switch',
+      render: row =>
         h(
           NTag,
           {

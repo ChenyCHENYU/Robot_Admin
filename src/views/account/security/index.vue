@@ -122,12 +122,11 @@
 </template>
 
 <script setup lang="ts">
-  import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
-
   import type {
     FormConfig,
     FormInstance,
-  } from '@robot-admin/naive-ui-components/C_Form'
+    TableColumn,
+  } from '@robot-admin/naive-ui-components'
   import {
     SECURITY_SETTINGS,
     PASSWORD_FORM_OPTIONS,

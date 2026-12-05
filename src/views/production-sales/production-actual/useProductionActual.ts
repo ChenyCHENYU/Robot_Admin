@@ -5,8 +5,8 @@
  * @Description: 炉次实绩的录入、对照、成分核对和复核状态
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
-import { BUSINESS_DIALOG_BUTTONS } from '../shared/actionIcons'
 import {
   ACTUAL_SECTIONS,
   HEATS,
@@ -28,7 +28,7 @@ import { REVIEW_FIELDS, useActualReview } from './operations'
 /** 多分区表单共用业务模型，跨炉次切换保护未保存内容。 */
 export function useProductionActual() {
   const route = useRoute()
-  const dialog = useDialog()
+  const { confirm } = useComponentFeedback()
   const container = useTemplateRef<HTMLElement>('container')
   const savedRecords = shallowReactive(
     HEATS.map((_, index) => createActualRecord(index))
@@ -118,20 +118,20 @@ export function useProductionActual() {
     traceRecord.value = 'shipment'
     forms.forEach(form => form.clearValidation())
   }
-  const chooseHeat = (id: string) => {
-    if (id === current.value.id || saving.value) return
-    if (!dirty.value) {
-      activate(id)
-      return
+  const chooseHeat = async (id: string) => {
+    const currentId = current.value.id
+    if (id === currentId || saving.value) return
+    if (dirty.value) {
+      const accepted = await confirm({
+        type: 'warning',
+        title: '当前炉次有未保存实绩',
+        content: '切换后将放弃当前未保存修改。',
+        positiveText: '放弃并切换',
+        negativeText: '保留当前炉次',
+      })
+      if (!accepted || saving.value || current.value.id !== currentId) return
     }
-    dialog.warning({
-      ...BUSINESS_DIALOG_BUTTONS,
-      title: '当前炉次有未保存实绩',
-      content: '切换后将放弃当前未保存修改。',
-      positiveText: '放弃并切换',
-      negativeText: '保留当前炉次',
-      onPositiveClick: () => activate(id),
-    })
+    activate(id)
   }
   const restore = () => {
     if (review.locked.value || saving.value) return

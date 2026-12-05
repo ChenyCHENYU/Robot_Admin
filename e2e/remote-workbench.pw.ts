@@ -41,7 +41,9 @@ test('台账直接跳页，点击明细单元格保留批量勾选', async ({ pa
   const jump = orders.getByRole('textbox', { name: '跳至页码' })
   await jump.fill('3')
   await jump.press('Enter')
-  await expect(orders.locator('.mach-pagination-page')).toContainText('3 / 3')
+  await expect(
+    orders.getByRole('button', { name: '跳至页码 3', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
   await expect(
     orders.getByText('SO-20261112-013', { exact: true })
   ).toBeVisible()
@@ -57,6 +59,52 @@ test('台账直接跳页，点击明细单元格保留批量勾选', async ({ pa
     .locator('.mach-row[data-id="RO-1-L2"] .mach-cell[data-col-id="product"]')
     .click()
   await expect(picked).toBeChecked()
+  await expect(details).toContainText('已选 1 项')
+})
+
+test('导航栏实时切换主题，主从网格继承应用外观并保留已选明细', async ({
+  page,
+}) => {
+  await page.addInitScript(() => localStorage.setItem('theme-mode', 'light'))
+  await open(page)
+  const orders = page.locator('[aria-label="远程订单列表"]')
+  const details = page.locator('[aria-label="远程商品明细"]')
+  const masterGrid = orders.locator('.mach-root')
+  const detailGrid = details.locator('.mach-root')
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+  await expect(masterGrid).not.toHaveClass(/mach-theme-dark/)
+  await expect(detailGrid).not.toHaveClass(/mach-theme-dark/)
+  await expect(orders.locator('.mach-pagination-numbers')).toBeVisible()
+  await expect(details.locator('.mach-pagination-page')).toBeVisible()
+  await expect(details.locator('.mach-pagination-numbers')).toBeHidden()
+
+  const selected = details.locator(
+    '.mach-row[data-id="RO-1-L1"] input[type="checkbox"]'
+  )
+  await selected.check()
+  await expect(details).toContainText('已选 1 项')
+  const originalGrid = await detailGrid.elementHandle()
+  const lightBackground = await detailGrid.evaluate(
+    element => getComputedStyle(element).backgroundColor
+  )
+  const switcher = page.getByRole('button', { name: /当前:.*点击切换/ })
+  await expect(switcher).toHaveAttribute('aria-label', /浅色模式/)
+  await switcher.click()
+  await expect(page.locator('html')).toHaveAttribute('data-theme', 'dark')
+  await expect(masterGrid).toHaveClass(/mach-theme-dark/)
+  await expect(detailGrid).toHaveClass(/mach-theme-dark/)
+  await expect
+    .poll(() =>
+      detailGrid.evaluate(element => getComputedStyle(element).backgroundColor)
+    )
+    .not.toBe(lightBackground)
+  expect(
+    await detailGrid.evaluate(
+      (element, original) => element === original,
+      originalGrid
+    )
+  ).toBe(true)
+  await expect(selected).toBeChecked()
   await expect(details).toContainText('已选 1 项')
 })
 
@@ -142,6 +190,10 @@ test('主从各自分页，切单清选择回首页；草稿先确认，编号�
   await open(page)
   const master = page.locator('[aria-label="远程订单列表"]')
   const details = page.locator('[aria-label="远程商品明细"]')
+  const activeRow = master.locator(
+    '.mach-pane--center .mach-row[data-row-tone="info"]'
+  )
+  await expect(activeRow).toHaveAttribute('data-id', 'RO-1')
   await details.locator('.mach-pagination-next').click()
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-1-L5"]')
@@ -174,6 +226,7 @@ test('主从各自分页，切单清选择回首页；草稿先确认，编号�
     .locator('.n-dialog')
     .getByRole('button', { name: '放弃并切换', exact: true })
     .click()
+  await expect(activeRow).toHaveAttribute('data-id', 'RO-2')
   await expect(
     details.locator('.mach-pane--center .mach-row[data-id="RO-2-L1"]')
   ).toBeVisible()
@@ -294,7 +347,7 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
 }) => {
   await open(page)
   const master = page.locator('[aria-label="远程订单列表"]')
-  await master.locator('.mach-pagination-last').click()
+  await master.getByRole('button', { name: '跳至页码 3', exact: true }).click()
   const row = master.locator('.mach-pane--center .mach-row[data-id="RO-13"]')
   const remove = master
     .locator(
@@ -318,6 +371,9 @@ test('删除最后一页仅有的待下达订单，取消不变更，确认后�
   ).toBeVisible()
   await expect(master.locator('.mach-row[data-id="RO-13"]')).toHaveCount(0)
   await expect(master.locator('.mach-pagination-total')).toContainText('12')
+  await expect(
+    master.getByRole('button', { name: '跳至页码 2', exact: true })
+  ).toHaveAttribute('aria-current', 'page')
   await expect(master.locator('.mach-pagination-next')).toBeDisabled()
   await expect(master.locator('.mach-pagination-prev')).toBeEnabled()
 })
