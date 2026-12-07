@@ -382,21 +382,21 @@ export function useDispatchDemo() {
     hint: string,
     apply: (targets: readonly Plan[]) => void
   ) {
-    return runAction(isAllowed, hint, targets => {
+    return runAction(isAllowed, hint, async targets => {
       const ids = planIds(targets)
-      void message.confirm({
+      const confirmed = await message.confirm({
         title: label,
         content: `确定对选中的 ${ids.length} 条计划执行${label}吗？`,
-        action: () => {
-          const latest = readPlanBatch(ids)
-          if (!latest || !isAllowed(latest)) {
-            message.warning(hint)
-            return
-          }
-          apply(latest)
-          message.success(`${label}完成`)
-        },
       })
+      if (!confirmed) return
+
+      const latest = readPlanBatch(ids)
+      if (!latest || !isAllowed(latest)) {
+        message.warning(hint)
+        return
+      }
+      apply(latest)
+      message.success(`${label}完成`)
     })
   }
 
@@ -477,7 +477,7 @@ export function useDispatchDemo() {
   function runAction(
     isAllowed: (targets: readonly Plan[]) => boolean,
     hint: string,
-    run: (targets: readonly Plan[]) => void
+    run: (targets: readonly Plan[]) => void | Promise<void>
   ) {
     return () => {
       const ids = planIds(selection.value)
@@ -490,7 +490,7 @@ export function useDispatchDemo() {
         message.warning(hint)
         return
       }
-      run(targets)
+      return run(targets)
     }
   }
 

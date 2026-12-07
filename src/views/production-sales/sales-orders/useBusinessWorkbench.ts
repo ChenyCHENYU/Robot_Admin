@@ -29,6 +29,7 @@ import {
 } from '@agile-team/mach-table-vue'
 import { useMachTableController } from '@agile-team/mach-table-vue/workflows'
 import { delayWithSignal } from '@/utils/abort'
+import { useMachTableEditCommit } from '../useMachTableEditCommit'
 import {
   CUSTOMER_COLUMNS,
   FIELD_DICTIONARIES,
@@ -78,16 +79,7 @@ export function useBusinessWorkbench() {
   const detail = detailGrid.table
   const payments = useMachTable<{ id: string; stage: string; amount: string }>()
   const activeTab = ref<'lines' | 'payments'>('lines')
-  /** 编辑校验结束后，后续操作仍属于原明细表格实例。 */
-  const commitDetailEdit = async (): Promise<boolean> => {
-    const current = detail.api.value
-    if (!current) return true
-    return (
-      (await current.editing.commit()) &&
-      detail.api.value === current &&
-      !current.isDestroyed()
-    )
-  }
+  const commitDetailEdit = useMachTableEditCommit(() => detail.api.value)
   const container = ref<HTMLElement | null>(null)
   const stacked = ref(false)
   useResizeObserver(container, ([entry]) => {

@@ -137,22 +137,22 @@
   ])
 
   /** 确认删除所选记录，完成后清除选择。 */
-  function remove() {
+  async function remove() {
     const ids = new Set(selectedRows.value.map(row => row.id))
     if (!ids.size) return
-    void message.confirm({
+    const confirmed = await message.confirm({
       type: 'error',
       title: '删除钢包记录',
       content: `确定删除选中的 ${ids.size} 条钢包记录吗？`,
       positiveText: '删除',
-      action: () => {
-        const remaining = records.value.filter(row => !ids.has(row.id))
-        if (remaining.length === records.value.length) return
-        records.value = remaining
-        api.value?.selection.clear()
-        message.success('选中记录已删除')
-      },
     })
+    if (!confirmed) return
+
+    const remaining = records.value.filter(row => !ids.has(row.id))
+    if (remaining.length === records.value.length) return
+    records.value = remaining
+    api.value?.selection.clear()
+    message.success('选中记录已删除')
   }
 </script>
 

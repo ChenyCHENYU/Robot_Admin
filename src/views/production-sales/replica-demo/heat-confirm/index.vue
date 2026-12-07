@@ -20,9 +20,7 @@
       :config="{
         layout: 'grid',
         columns: 4,
-        fieldMinWidth: 215,
         labelPlacement: 'left',
-        labelWidth: 96,
         requireValue: false,
         searchOnReset: true,
       }"

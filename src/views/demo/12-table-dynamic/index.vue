@@ -10,7 +10,7 @@
     <c_vTitle
       title="动态表格场景示例"
       icon="mdi:table-sync"
-      description="支持动态增删行、行内编辑、顺序调整与打印水印，修改仅保存在当前演示中"
+      description="支持动态增删行、行内编辑和打印水印。可拖动行手柄调整顺序，修改仅保存在当前演示中。"
     />
 
     <NCard class="mb-4">
@@ -185,6 +185,7 @@
   // 表格配置
   const tableConfig: TableConfig<DynamicEmployee> = {
     pagination: false,
+    rowDrag: { handleSelector: '.employee-row-drag-handle' },
     dynamicRows: {
       printOptions: {
         watermark: {
