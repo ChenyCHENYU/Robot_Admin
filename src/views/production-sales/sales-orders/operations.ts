@@ -11,6 +11,7 @@ import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 
+import { useAbortableConfirmation } from '../useAbortableConfirmation'
 import type { BusinessOrder, OrderHeader, OrderLine } from './data'
 
 /** 明细保持最多三位的精确十进制字符串；零值有效，不经 Number 转换。 */
@@ -136,7 +137,8 @@ export function useSalesOperations(context: {
     selectedKeys,
     resetLineState,
   } = context
-  const { confirm, success } = useComponentFeedback()
+  const { success } = useComponentFeedback()
+  const confirm = useAbortableConfirmation()
   let confirmationScope = new AbortController()
   let copying = false
   onActivated(() => {
@@ -259,13 +261,15 @@ export function useSalesOperations(context: {
     const source = orders.value.find(order => order.header.id === row.id)
     if (!source) return
     copying = true
-    const accepted = confirm({
-      type: 'info',
-      title: '复制销售订单',
-      content: `将 ${source.header.orderNo} 及商品明细复制为一份新的草稿订单，自动生成新订单号。原订单保持不变，履约进度归零，需要调整时可编辑新订单。`,
-      positiveText: '确认复制',
-      signal: confirmationScope.signal,
-      action: () => {
+    void confirm(
+      {
+        type: 'info',
+        title: '复制销售订单',
+        content: `将 ${source.header.orderNo} 及商品明细复制为一份新的草稿订单，自动生成新订单号。原订单保持不变，履约进度归零，需要调整时可编辑新订单。`,
+        positiveText: '确认复制',
+      },
+      confirmationScope.signal,
+      () => {
         if (blocked() || dirty.value || orderEditor.visible.value) {
           notice.value = '请先保存或恢复当前订单，再新增或复制订单。'
           return
@@ -283,9 +287,8 @@ export function useSalesOperations(context: {
           latest.lines
         )
         notice.value = `已将 ${latest.header.orderNo} 复制为 ${identity.orderNo}，新订单为草稿状态，履约进度归零（本地演示）。`
-      },
-    })
-    void Promise.resolve(accepted).finally(() => {
+      }
+    ).finally(() => {
       copying = false
     })
   }
@@ -298,12 +301,14 @@ export function useSalesOperations(context: {
   const removeOrder = (row: OrderHeader) => {
     const target = orders.value.find(item => item.header.id === row.id)
     if (!target || target.header.status !== 0 || blocked()) return
-    void confirm({
-      title: '删除草稿订单',
-      content: `确认删除 ${target.header.orderNo} 及其商品明细？未保存修改会一起放弃。执行中和已完成的订单不能删除。`,
-      positiveText: '确认删除',
-      signal: confirmationScope.signal,
-      action: () => {
+    void confirm(
+      {
+        title: '删除草稿订单',
+        content: `确认删除 ${target.header.orderNo} 及其商品明细？未保存修改会一起放弃。执行中和已完成的订单不能删除。`,
+        positiveText: '确认删除',
+      },
+      confirmationScope.signal,
+      () => {
         if (
           orders.value.find(item => item.header.id === target.header.id)?.header
             .status !== 0 ||
@@ -316,8 +321,8 @@ export function useSalesOperations(context: {
         if (activeId.value === target.header.id)
           activate(orders.value[0].header.id)
         notice.value = `${target.header.orderNo} 已删除（本地示例）。`
-      },
-    })
+      }
+    )
   }
   const persistLine = (row: OrderLine, create: boolean) => {
     if (activeId.value !== lineOwner || blocked())
@@ -362,20 +367,22 @@ export function useSalesOperations(context: {
     const owner = activeId.value
     const ids = targetIds ?? selectedKeys()
     if (!ids.length) return
-    void confirm({
-      title: targetIds ? '删除商品明细' : '删除选中明细',
-      content: targetIds
-        ? `确认删除 ${ids[0]} · ${lines.value.find(row => row.id === ids[0])?.product ?? ''}？保存整单后生效。`
-        : `将从当前草稿移除 ${ids.length} 条明细，保存整单后生效。`,
-      positiveText: '删除明细',
-      signal: confirmationScope.signal,
-      action: () => {
+    void confirm(
+      {
+        title: targetIds ? '删除商品明细' : '删除选中明细',
+        content: targetIds
+          ? `确认删除 ${ids[0]} · ${lines.value.find(row => row.id === ids[0])?.product ?? ''}？保存整单后生效。`
+          : `将从当前草稿移除 ${ids.length} 条明细，保存整单后生效。`,
+        positiveText: '删除明细',
+      },
+      confirmationScope.signal,
+      () => {
         if (activeId.value !== owner || blocked()) return
         lines.value = lines.value.filter(row => !ids.includes(row.id))
         resetLineState()
         notice.value = `已移除 ${ids.length} 条明细，请保存整单。`
-      },
-    })
+      }
+    )
   }
   const orderActions = computed<ActionItem[]>(() => [
     {

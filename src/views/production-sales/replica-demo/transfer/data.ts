@@ -425,46 +425,46 @@ export function useSteelTransfer() {
   }
 
   /** 只有总物耗守恒且来源可转移时才登记履历。 */
-  function confirmAllocation() {
+  async function confirmAllocation() {
     const source = active.value
     if (!source || !canConfirm.value) return
     const rows = allocation.value
     const explanation = reason.value.trim()
-    void confirm({
+    const confirmed = await confirm({
       title: '确认分摊',
       content: `确定将炉次 ${source.heat} 的钢水和物耗分摊至 ${rows.length} 个目标炉次吗？`,
-      action: () => {
-        if (
-          active.value !== source ||
-          allocation.value !== rows ||
-          !canConfirm.value
-        ) {
-          message.warning('分摊草稿已变化，请重新确认')
-          return false
-        }
-        journal.value = [
-          {
-            id: crypto.randomUUID(),
-            sourceId: source.id,
-            plant: source.plant,
-            factory: source.factory,
-            heat: source.heat,
-            process: source.process,
-            count: rows.length,
-            targets: rows.map(row => row.heat).join('、'),
-            steel: source.weight,
-            material: source.material,
-            status: '已确认',
-            time: new Date().toLocaleString('sv-SE'),
-            reason: explanation,
-            cancellation: '',
-          },
-          ...journal.value,
-        ]
-        selectSource(source.id)
-        message.success('钢水转移及物料分摊已确认')
-      },
     })
+    if (!confirmed) return
+
+    if (
+      active.value !== source ||
+      allocation.value !== rows ||
+      !canConfirm.value
+    ) {
+      message.warning('分摊草稿已变化，请重新确认')
+      return
+    }
+    journal.value = [
+      {
+        id: crypto.randomUUID(),
+        sourceId: source.id,
+        plant: source.plant,
+        factory: source.factory,
+        heat: source.heat,
+        process: source.process,
+        count: rows.length,
+        targets: rows.map(row => row.heat).join('、'),
+        steel: source.weight,
+        material: source.material,
+        status: '已确认',
+        time: new Date().toLocaleString('sv-SE'),
+        reason: explanation,
+        cancellation: '',
+      },
+      ...journal.value,
+    ]
+    selectSource(source.id)
+    message.success('钢水转移及物料分摊已确认')
   }
 
   const { editor: cancellationEditor, open: openCancellation } =

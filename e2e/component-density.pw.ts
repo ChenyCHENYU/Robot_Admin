@@ -38,6 +38,12 @@ const clickRadio = (page: Page, name: string) =>
     })
     .click()
 
+/** 用场景标题定位搜索区域，避免新增演示改变顺序。 */
+const searchSection = (page: Page, name: RegExp) =>
+  page.locator('.demo-section').filter({
+    has: page.getByRole('heading', { name }),
+  })
+
 /** 页面加载期间可存在可访问控件，交互需等待启动遮罩退出。 */
 const gotoReady = async (page: Page, path: string) => {
   await page.goto(path)
@@ -108,10 +114,7 @@ test('搜索和表格在同屏同步大小与留白，条件只在提交后更�
   page,
 }) => {
   await gotoReady(page, '/#/demo/form-manage/form-search')
-  const basic = page
-    .locator('.demo-section')
-    .filter({ has: page.locator('.form-search') })
-    .first()
+  const basic = searchSection(page, /^基础用法/)
   const table = basic.locator('.c-table-wrapper')
   await expect(table.locator('tbody tr')).toHaveCount(3)
   await expect(table.locator('thead')).toContainText('序号')
@@ -140,11 +143,8 @@ test('展开搜索条件和状态0在密度切换后保留，真实列表按条�
   page,
 }) => {
   await gotoReady(page, '/#/demo/form-manage/form-search')
-  const sections = page
-    .locator('.demo-section')
-    .filter({ has: page.locator('.form-search') })
-  const basic = sections.nth(0)
-  const advanced = sections.nth(1)
+  const basic = searchSection(page, /^基础用法/)
+  const advanced = searchSection(page, /^高级用法/)
   await advanced
     .getByRole('button', { name: '展开搜索条件', exact: true })
     .click()
@@ -236,10 +236,7 @@ for (const mode of [
     await page.setViewportSize({ width: mode.width, height: 1000 })
     await gotoReady(page, '/#/demo/form-manage/form-search')
     await expect(page.locator('html')).toHaveAttribute('data-theme', mode.theme)
-    const basic = page
-      .locator('.demo-section')
-      .filter({ has: page.locator('.form-search') })
-      .first()
+    const basic = searchSection(page, /^基础用法/)
     await expect(basic.locator('tbody tr')).toHaveCount(3)
     expect(
       Math.abs(

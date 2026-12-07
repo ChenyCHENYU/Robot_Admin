@@ -146,24 +146,23 @@ export function useShipmentOperations(context: {
       'create'
     )
   }
-  const remove = (target: Shipment) => {
+  const remove = async (target: Shipment) => {
     if (target.status !== 'waiting' || vehicleDirty()) return
-    void message.confirm({
+    const accepted = await message.confirm({
       type: 'error',
       title: '删除待配载任务',
       content: `确认删除 ${target.no}？已开始装车和已出厂任务保留追溯记录。`,
       positiveText: '确认删除',
-      action: () => {
-        if (
-          vehicleDirty() ||
-          rows.value.find(row => row.id === target.id)?.status !== 'waiting'
-        )
-          return
-        rows.value = rows.value.filter(row => row.id !== target.id)
-        if (currentId.value === target.id) activate(rows.value[0]?.id ?? '')
-        notice.value = `${target.no} 已删除（本地演示）。`
-      },
     })
+    if (
+      !accepted ||
+      vehicleDirty() ||
+      rows.value.find(row => row.id === target.id)?.status !== 'waiting'
+    )
+      return
+    rows.value = rows.value.filter(row => row.id !== target.id)
+    if (currentId.value === target.id) activate(rows.value[0]?.id ?? '')
+    notice.value = `${target.no} 已删除（本地演示）。`
   }
   const actions = computed<ActionItem[]>(() => [
     {

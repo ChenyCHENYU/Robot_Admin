@@ -25,30 +25,40 @@ export interface Log {
 // ================= 表格列配置 =================
 export const dynamicTableColumns: TableColumn<DynamicEmployee>[] = [
   {
+    key: 'rowOrder',
+    title: '',
+    width: 40,
+    resizable: false,
+    editable: false,
+    allowExport: false,
+    render: () =>
+      h(
+        'span',
+        { class: 'employee-row-drag-handle', title: '拖拽调整顺序' },
+        '⠿'
+      ),
+  },
+  {
     key: 'name',
     title: '姓名',
-    width: 100,
     editable: true,
     editType: 'input',
   },
   {
     key: 'age',
     title: '年龄',
-    width: 80,
     editable: true,
     editType: 'number',
   },
   {
     key: 'email',
     title: '邮箱',
-    width: 200,
     editable: true,
     editType: 'email',
   },
   {
     key: 'department',
     title: '部门',
-    width: 100,
     editable: true,
     editType: 'select',
     editProps: {
@@ -63,25 +73,19 @@ export const dynamicTableColumns: TableColumn<DynamicEmployee>[] = [
   {
     key: 'role',
     title: '角色',
-    width: 120,
     editable: true,
     editType: 'input',
   },
   {
     key: 'salary',
     title: '薪资',
-    width: 100,
     editable: true,
     editType: 'number',
-    render: (row: DynamicEmployee) => {
-      const employee = row
-      return `¥${employee.salary.toLocaleString()}`
-    },
+    formatter: { type: 'currency', config: { prefix: '¥', precision: 0 } },
   },
   {
     key: 'status',
     title: '状态',
-    width: 80,
     editable: true,
     editType: 'select',
     editProps: {
@@ -90,10 +94,7 @@ export const dynamicTableColumns: TableColumn<DynamicEmployee>[] = [
         { label: '离职', value: '离职' },
       ],
     },
-    render: (row: DynamicEmployee) => {
-      const employee = row
-      return employee.status === '在职' ? '🟢 在职' : '🔴 离职'
-    },
+    formatter: { type: 'enum', mapping: { 在职: '🟢 在职', 离职: '🔴 离职' } },
   },
 ]
 

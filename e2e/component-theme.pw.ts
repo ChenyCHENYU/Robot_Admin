@@ -29,8 +29,11 @@ for (const initialMode of ['light', 'dark'] as const) {
     const errors: string[] = []
     page.on('pageerror', error => errors.push(error.message))
     await page.goto('/#/demo/form-manage/form-search')
-    const form = page.locator('.form-search-demo .form-search-card').first()
-    const input = form.locator('input').first()
+    const form = page
+      .locator('.demo-section')
+      .filter({ has: page.getByRole('heading', { name: /^基础用法/ }) })
+      .locator('.form-search-card')
+    const input = form.getByPlaceholder('请输入用户名称')
     await expect(input).toBeVisible()
     await input.fill('主题切换保留条件')
     await expect(form).toHaveCSS('--c-theme-primary', '#a16207')
