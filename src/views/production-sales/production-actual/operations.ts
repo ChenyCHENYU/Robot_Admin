@@ -126,32 +126,31 @@ export function useActualReview(context: {
       'create'
     )
   }
-  const withdraw = () => {
+  const withdraw = async () => {
     const record = latest.value
     if (record?.result !== 'pass') return
-    void message.confirm({
+    const accepted = await message.confirm({
       title: '撤回实绩复核',
       content: `${record.heatNo} 将恢复可编辑，原复核记录保留。`,
       positiveText: '确认撤回',
-      action: () => {
-        if (
-          latest.value?.id !== record.id ||
-          current.value.id !== record.heatId
-        )
-          return
-        history.value = [
-          ...history.value,
-          {
-            ...record,
-            id: `REVIEW-${++sequence}`,
-            result: 'withdraw',
-            note: '撤回复核，重新补充实绩',
-            time: new Date().toLocaleString('zh-CN', { hour12: false }),
-          },
-        ]
-        notice.value = `${record.heatNo} 已撤回复核，可以重新补录。`
-      },
     })
+    if (
+      !accepted ||
+      latest.value?.id !== record.id ||
+      current.value.id !== record.heatId
+    )
+      return
+    history.value = [
+      ...history.value,
+      {
+        ...record,
+        id: `REVIEW-${++sequence}`,
+        result: 'withdraw',
+        note: '撤回复核，重新补充实绩',
+        time: new Date().toLocaleString('zh-CN', { hour12: false }),
+      },
+    ]
+    notice.value = `${record.heatNo} 已撤回复核，可以重新补录。`
   }
   const historyItems = computed<TimelineItem[]>(() =>
     history.value

@@ -397,6 +397,135 @@ test('钢包表单校验编号和日期，炉役关闭状态只用于查询和�
   await expect(record).toHaveCount(0)
 })
 
+test('炉次确认的搜索字段等宽对齐，悬停时面板位置稳定', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.setViewportSize({ width: 1800, height: 950 })
+  await page.goto('/#/production-sales/replica-demo/heat-confirm')
+
+  const search = page.getByLabel('炉次确认查询', { exact: true })
+  const fieldLayout = search.locator('.form-search-layout')
+  const fields = () =>
+    fieldLayout.locator('.form-search-item-box:visible').evaluateAll(elements =>
+      elements.map(field => {
+        const control = field.querySelector('.n-form-item-blank > :first-child')
+        const label = field.querySelector('.n-form-item-label')!
+        const text =
+          control!.querySelector('.n-input__input-el, .n-base-selection') ??
+          control!
+        const { x, y, width, height } = control!.getBoundingClientRect()
+        const labelStyle = getComputedStyle(label)
+        return {
+          x,
+          y,
+          width,
+          height,
+          labelFont: labelStyle.fontSize,
+          labelGap: labelStyle.paddingInlineEnd,
+          controlFont: getComputedStyle(text).fontSize,
+        }
+      })
+    )
+  const columns = () =>
+    fieldLayout.evaluate(
+      element => getComputedStyle(element).gridTemplateColumns.split(' ').length
+    )
+  await expect.poll(columns).toBe(4)
+  await expect(fieldLayout).toHaveCSS('column-gap', '32px')
+  await expect.poll(async () => (await fields()).length).toBe(7)
+  const desktop = await fields()
+  expect(
+    Math.max(...desktop.map(field => field.width)) -
+      Math.min(...desktop.map(field => field.width))
+  ).toBeLessThan(2)
+  for (const index of [0, 1, 2])
+    expect(desktop[index].x).toBeCloseTo(desktop[index + 4].x, 0)
+  const gaps = desktop
+    .slice(1, 4)
+    .map((field, index) => field.x - desktop[index].x - desktop[index].width)
+  expect(Math.min(...gaps)).toBeGreaterThanOrEqual(110)
+  expect(Math.max(...gaps) - Math.min(...gaps)).toBeLessThan(2)
+  expect(
+    desktop.every(
+      field =>
+        field.labelGap === '16px' &&
+        field.labelFont === '12px' &&
+        field.controlFont === '12px'
+    )
+  ).toBe(true)
+  const actions = await search
+    .getByRole('button', { name: '搜索', exact: true })
+    .boundingBox()
+  const bottomField = desktop.at(-1)!
+  expect(
+    Math.abs(
+      actions!.y + actions!.height / 2 - bottomField.y - bottomField.height / 2
+    )
+  ).toBeLessThan(2)
+
+  const card = () =>
+    search.evaluate(element => {
+      const style = getComputedStyle(element)
+      return {
+        top: element.getBoundingClientRect().top,
+        transform: style.transform,
+        duration: style.transitionDuration,
+        shadow: style.boxShadow,
+      }
+    })
+  await page.mouse.move(0, 0)
+  const before = await card()
+  await search.hover()
+  expect(await card()).toEqual(before)
+  expect(before.transform).toBe('none')
+  expect(before.duration).toBe('0s')
+
+  await page.setViewportSize({ width: 980, height: 950 })
+  await expect.poll(columns).toBeLessThan(4)
+  await expect
+    .poll(async () => {
+      const narrow = await fields()
+      const widths = narrow.map(field => field.width)
+      return (
+        Math.min(...widths) > 0 && Math.max(...widths) - Math.min(...widths) < 2
+      )
+    })
+    .toBe(true)
+})
+
+test('炉次确认的紧凑搜索允许业务覆盖字号', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/production-sales/replica-demo/heat-confirm')
+
+  const search = page.getByLabel('炉次确认查询', { exact: true })
+  const controls = [
+    search.locator('.n-form-item-label').first(),
+    search.getByPlaceholder('选择日期').first(),
+    search.locator('.n-base-selection').first(),
+  ]
+  const expectFontSize = (size: string) =>
+    Promise.all(
+      controls.map(control => expect(control).toHaveCSS('font-size', size))
+    )
+  await expectFontSize('12px')
+
+  await search.evaluate(element =>
+    element.style.setProperty('--c-search-font-size', '15px')
+  )
+  await expectFontSize('15px')
+  await search.evaluate(element =>
+    element.style.removeProperty('--c-search-font-size')
+  )
+
+  // 使用普通页面选择器验证字号覆盖，不依赖加载顺序或 !important。
+  await page.evaluate(() => {
+    const stylesheet = document.createElement('style')
+    stylesheet.textContent =
+      '[aria-label="炉次确认查询"] .n-form-item :is(.n-form-item-label, .n-input, .n-base-selection) { font-size: 16px }'
+    document.head.prepend(stylesheet)
+  })
+  await expectFontSize('16px')
+})
+
 test('炉次确认支持取消和 Escape，物件表检及两级回退保持独立', async ({
   page,
 }) => {

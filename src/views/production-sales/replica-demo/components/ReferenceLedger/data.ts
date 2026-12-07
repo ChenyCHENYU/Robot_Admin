@@ -201,7 +201,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
   }
 
   /** 删除和状态切换使用同一个确认入口。 */
-  function batch(label: '删除' | '启用' | '停用') {
+  async function batch(label: '删除' | '启用' | '停用') {
     const rows = selected()
     if (!rows.length) {
       warning(`请先勾选要${label}的记录`)
@@ -214,22 +214,22 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       return
     }
     const ids = new Set(eligible.map(row => row.id))
-    void confirm({
+    const confirmed = await confirm({
       title: label,
       content: `确定${label}选中的 ${ids.size} 条记录吗？`,
-      action: () => {
-        if (label === '删除') {
-          records.value = records.value.filter(row => !ids.has(row.id))
-          if (currentId.value !== null && ids.has(currentId.value))
-            currentId.value = null
-        } else {
-          records.value = records.value.map(row =>
-            ids.has(row.id) ? { ...row, enabled: label } : row
-          )
-        }
-        success(`${label}完成`)
-      },
     })
+    if (!confirmed) return
+
+    if (label === '删除') {
+      records.value = records.value.filter(row => !ids.has(row.id))
+      if (currentId.value !== null && ids.has(currentId.value))
+        currentId.value = null
+    } else {
+      records.value = records.value.map(row =>
+        ids.has(row.id) ? { ...row, enabled: label } : row
+      )
+    }
+    success(`${label}完成`)
   }
 
   const toolbar: ActionItem[] = [

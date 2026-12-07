@@ -45,6 +45,8 @@
 
 `C_FormSearch` 的搜索和重置复用同一查询入口，页面在成功时更新结果。远程实体使用选择组件的分页搜索，大量数据按关键字查找。业务条件、接口参数和默认搜索值由页面持有。
 
+紧凑模式的小号标签和内置控件默认使用 `12px`。在上层容器设置 `--c-search-font-size` 可统一调整，也可以在单个 `C_FormSearch` 上设置 `style="--c-search-font-size: 13px"`。
+
 ### MachTable 场景
 
 密集只读表格、编辑、虚拟滚动和批处理使用 MachTable。公共外观见 [MachTable 配置](../src/config/mach-table.ts)，普通列表可用组件库的 `C_Table`。列宽、顺序和显隐属于列偏好；主从切换、确认放弃草稿和保存属于业务状态。分页、排序和筛选由表的实际查询方式统一管理。优先复用 [MachTable 示例](../src/views/demo/57-mach-table/) 中已有的配置。
@@ -117,7 +119,7 @@
 
 | 生态包                             | 版本   |
 | ---------------------------------- | ------ |
-| `@robot-admin/naive-ui-components` | 0.43.6 |
+| `@robot-admin/naive-ui-components` | 0.43.7 |
 | `@robot-admin/layout`              | 3.3.4  |
 | `@robot-admin/dictionary`          | 0.6.1  |
 | `@robot-admin/request-core`        | 0.7.0  |

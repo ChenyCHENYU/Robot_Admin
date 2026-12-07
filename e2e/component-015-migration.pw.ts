@@ -165,6 +165,103 @@ test('没有 randomUUID 的环境下，动态表格仍能连续新增、复制�
   await expect(rows.first()).toContainText('张三')
 })
 
+test('动态表格铺满宽屏，窄屏滚动时完整保留员工字段', async ({ page }) => {
+  await page.goto('/#/demo/table-manage/table-dynamic')
+  const table = page.locator('.table-dynamic-demo .n-data-table')
+  const body = table.locator(
+    '.n-data-table-base-table-body .n-scrollbar-container'
+  )
+  await expect(tableRows(table)).toHaveCount(5)
+  const geometry = () =>
+    body.evaluate(element => ({
+      viewport: element.clientWidth,
+      table: element.querySelector('table')?.getBoundingClientRect().width ?? 0,
+      clipped: [...element.querySelectorAll('.cell-value')].filter(
+        cell => cell.scrollWidth > cell.clientWidth + 1
+      ).length,
+    }))
+
+  await expect
+    .poll(async () => {
+      const { viewport, table, clipped } = await geometry()
+      return viewport > 0 && Math.abs(table - viewport) <= 2 && clipped === 0
+    })
+    .toBe(true)
+  await expect(table.locator('.c-table-layout-gap')).toHaveCount(0)
+
+  await page.setViewportSize({ width: 720, height: 1000 })
+  await expect
+    .poll(async () => {
+      const { viewport, table, clipped } = await geometry()
+      return viewport > 0 && table > viewport && clipped === 0
+    })
+    .toBe(true)
+})
+
+test('动态表格通过专用手柄重排并保留勾选身份', async ({ page }) => {
+  await page.goto('/#/demo/table-manage/table-dynamic')
+  const table = page.locator('.table-dynamic-demo .n-data-table')
+  const rows = tableRows(table)
+  await expect(rows).toHaveCount(5)
+  const first = rows.first()
+  await first.getByRole('radio').check()
+  await first.locator('.employee-row-drag-handle').dragTo(rows.nth(3))
+  await expect(rows.first()).toContainText('李四')
+  const selected = rows.filter({ hasText: '张三' })
+  await expect(selected.getByRole('radio')).toBeChecked()
+  await expect(rows).toHaveCount(5)
+})
+
+test('窄屏单元格编辑保持一行，仅当前列扩宽并在取消后恢复', async ({ page }) => {
+  await page.setViewportSize({ width: 720, height: 1000 })
+  await page.goto('/#/demo/table-manage/table-dynamic')
+  const table = page.locator('.table-dynamic-demo .n-data-table')
+  const rows = tableRows(table)
+  await expect(rows).toHaveCount(5)
+  const header = table.getByRole('columnheader', { name: '部门', exact: true })
+  const index = await header.evaluate(
+    element => (element as HTMLTableCellElement).cellIndex
+  )
+  const row = rows.nth(2)
+  const cell = row.locator('td').nth(index)
+  const readWidths = () =>
+    row
+      .locator('td')
+      .evaluateAll(cells =>
+        cells.map(cell => Math.round(cell.getBoundingClientRect().width))
+      )
+  await cell.hover()
+  const before = await readWidths()
+  await cell.locator('.cell-edit-icon').click()
+  const editor = cell.locator('.cell-editing-container')
+  await expect(editor).toBeVisible()
+  await expect
+    .poll(async () => (await readWidths())[index])
+    .toBeGreaterThan(before[index])
+  expect(
+    (await readWidths()).filter((_, position) => position !== index)
+  ).toEqual(before.filter((_, position) => position !== index))
+  const input = await editor.locator('.cell-editing-input').boundingBox()
+  const actions = await editor.locator('.cell-editing-actions').boundingBox()
+  expect(input).toBeTruthy()
+  expect(actions).toBeTruthy()
+  expect(
+    Math.abs(input!.y + input!.height / 2 - actions!.y - actions!.height / 2)
+  ).toBeLessThan(2)
+  expect(actions!.x).toBeGreaterThanOrEqual(input!.x + input!.width)
+  await expect
+    .poll(() =>
+      table
+        .locator('.n-data-table-base-table-body .n-scrollbar-container')
+        .evaluate(element => element.scrollWidth > element.clientWidth)
+    )
+    .toBe(true)
+
+  await editor.locator('.cell-action-cancel').click()
+  await expect(editor).toHaveCount(0)
+  await expect.poll(readWidths).toEqual(before)
+})
+
 test('行与单元格保存更新选中摘要，操作列删除同步外部数据', async ({ page }) => {
   await page.goto('/#/demo/table-manage/table-dynamic')
   const demo = page.locator('.table-dynamic-demo')

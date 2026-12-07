@@ -14,6 +14,8 @@ import {
 } from '@agile-team/mach-table-vue'
 import { useDictionary } from '@robot-admin/dictionary/vue'
 import '@/assets/data/production-sales-icons'
+import { useAbortableConfirmation } from '../useAbortableConfirmation'
+import { useMachTableEditCommit } from '../useMachTableEditCommit'
 import { createMatrixColumns, setMatrixRange } from './cell'
 import {
   createSlots,
@@ -39,6 +41,7 @@ export const REPORT_COLUMNS = MATRIX_REPORT_FIELDS.map(field => ({
 /** 仅在本页维护本地记录；复合值编辑与撤销历史由 MachTable 负责。 */
 export function useProductionMatrix() {
   const message = useComponentFeedback()
+  const confirm = useAbortableConfirmation()
   const tips = useDictionary('demo-acid-pickling-header-help')
   const headerTooltips = computed(() =>
     Object.fromEntries(
@@ -127,16 +130,7 @@ export function useProductionMatrix() {
       message.warning(error)
     },
   })
-  /** 编辑校验结束后，后续操作仍属于原表格实例。 */
-  const commitActiveEdit = async (): Promise<boolean> => {
-    const current = api.value
-    if (!current) return true
-    return (
-      (await current.editing.commit()) &&
-      api.value === current &&
-      !current.isDestroyed()
-    )
-  }
+  const commitActiveEdit = useMachTableEditCommit(() => api.value)
   /** 日期范围切换先提交在编格；校验不通过时保持当前范围。 */
   const changeDays = async (value: number) => {
     if (!(await commitActiveEdit())) return
@@ -165,20 +159,23 @@ export function useProductionMatrix() {
     sync()
     message.success('检测记录已保存到当前本地工作区')
   }
-  const restore = () => {
+  const restore = async () => {
     if (restoring) return
     const grid = api.value
     restoring = new AbortController()
-    const confirmed = message.confirm({
-      title: '恢复检测记录',
-      content: '放弃本次未保存的修改，恢复至最近一次保存的记录？',
-      positiveText: '恢复记录',
-      signal: restoring.signal,
-      action: signal => changeHistory('rollback', grid, signal),
-    })
-    void Promise.resolve(confirmed).finally(() => {
+    try {
+      await confirm(
+        {
+          title: '恢复检测记录',
+          content: '放弃本次未保存的修改，恢复至最近一次保存的记录？',
+          positiveText: '恢复记录',
+        },
+        restoring.signal,
+        signal => changeHistory('rollback', grid, signal)
+      )
+    } finally {
       restoring = undefined
-    })
+    }
   }
   /** 报表弹窗持有独立快照，导出与打印均使用这份记录，包含未取样的空记录。 */
   const openReport = async () => {

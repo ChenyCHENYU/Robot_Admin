@@ -14,10 +14,6 @@ import {
   type RowStyleRule,
 } from '@agile-team/mach-table-vue'
 import { useMachTableQuery } from '@agile-team/mach-table-vue/workflows'
-import {
-  useComponentFeedback,
-  type ConfirmOptions,
-} from '@robot-admin/naive-ui-components/config'
 import { useResizeObserver } from '@vueuse/core'
 import { routeLocationKey } from 'vue-router'
 import { withModifiers } from 'vue'
@@ -45,6 +41,10 @@ import {
 import { isMockDataMode } from '@/config/dataMode'
 import { getRemoteOrderLinesApi, getRemoteOrdersApi } from './remoteApi'
 import { createAbortError, isAbortError } from '@/utils/abort'
+import {
+  useAbortableConfirmation,
+  type ConfirmationPrompt,
+} from '../useAbortableConfirmation'
 import { DRAFT_FIELDS, formatOrderWeight, ORDER_STATUS_TONES } from './data'
 import { useRemoteOrderDraft } from './useRemoteOrderDraft'
 import { useRemoteOrderLines } from './useRemoteOrderLines'
@@ -61,7 +61,7 @@ export function useRemoteWorkbench() {
     stacked.value = width > 0 && width < 1040
   })
   const message = useMessage()
-  const { confirm } = useComponentFeedback()
+  const confirm = useAbortableConfirmation()
   const faults = reactive({ ...DEFAULT_FAULTS })
   const api = createRemoteOrderDemoApi(faults)
   const query = ref<OrderSearch>({ keyword: '', status: null, urgent: null })
@@ -170,16 +170,13 @@ export function useRemoteWorkbench() {
 
   /** 在确认结束前阻止其他订单操作，离页时取消本页确认。 */
   async function confirmOrder(
-    prompt: Pick<
-      ConfirmOptions,
-      'title' | 'content' | 'positiveText' | 'negativeText'
-    >,
-    action: NonNullable<ConfirmOptions['action']>
+    prompt: ConfirmationPrompt,
+    action: (signal: AbortSignal) => void | boolean | Promise<void | boolean>
   ) {
     const controller = new AbortController()
     confirmation.value = controller
     try {
-      await confirm({ ...prompt, action, signal: controller.signal })
+      await confirm(prompt, controller.signal, action)
     } finally {
       confirmation.value = null
     }

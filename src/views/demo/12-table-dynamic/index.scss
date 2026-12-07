@@ -8,6 +8,20 @@
 .table-dynamic-demo {
   padding: 20px;
 }
+.table-dynamic-demo :deep(.employee-row-drag-handle) {
+  display: inline-grid;
+  place-items: center;
+  width: 24px;
+  height: 26px;
+  color: var(--app-text-secondary);
+  cursor: grab;
+  user-select: none;
+  touch-action: none;
+
+  &:active {
+    cursor: grabbing;
+  }
+}
 .log-list {
   display: flex;
   flex-direction: column;
