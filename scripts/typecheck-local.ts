@@ -11,6 +11,7 @@ import { tmpdir } from 'node:os'
 import { join, resolve } from 'node:path'
 import { fileURLToPath } from 'node:url'
 import {
+  installedNaiveUiComponentsRoot,
   machTableRoot,
   naiveUiComponentsRoot,
 } from '../src/config/vite/localPackageRoots.ts'
@@ -21,7 +22,10 @@ const projectRoot = fileURLToPath(new URL('../', import.meta.url))
 const configRoot = resolve(projectRoot, 'tsconfig')
 const localProject = resolve(configRoot, 'tsconfig.local.json')
 const checkoutRoots = [
-  ['../../naive-ui-components/', naiveUiComponentsRoot],
+  [
+    '../../naive-ui-components/',
+    naiveUiComponentsRoot ?? installedNaiveUiComponentsRoot,
+  ],
   ['../../MachTable/', machTableRoot],
 ] as const
 

@@ -13,6 +13,7 @@ import {
   NMessageProvider,
   NButton,
   NInput,
+  NPagination,
   useDialogReactiveList,
 } from 'naive-ui'
 import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
@@ -31,6 +32,7 @@ import { addDictApi, deleteDictApi } from '@/api/dictionary-manage'
 import { addMenuApi, deleteMenuApi, updateMenuApi } from '@/api/menu-manage'
 import {
   createRoleApi,
+  getRoleListApi,
   getRoleUsersPageApi,
   updateRoleApi,
 } from '@/api/role-manage'
@@ -174,6 +176,59 @@ function mountController<T>(
   )
   return { controller, wrapper, dialogs }
 }
+
+test.each(['角色', '用户'])(
+  '%s列表的页码、每页条数和总数由同一份远程分页配置驱动',
+  async kind => {
+    const request = vi.mocked(kind === '角色' ? getRoleListApi : getUserListApi)
+    request.mockClear()
+    for (const [page, pageSize] of [
+      [1, 20],
+      [2, 20],
+      [1, 50],
+    ]) {
+      request.mockResolvedValueOnce({
+        code: 0,
+        msg: '成功',
+        data: { list: [], total: 65, page, pageSize },
+      })
+    }
+    const { wrapper } = mountController(
+      () =>
+        kind === '角色'
+          ? useRoleManagement().ledger
+          : useUserManagement().ledger,
+      ledger =>
+        h(C_Table<{ id: string }>, {
+          data: ledger.rows,
+          columns: [{ key: 'id', title: '编号' }],
+          config: { pagination: ledger.pagination, toolbar: { show: false } },
+          onPaginationChange: ledger.changePage,
+        })
+    )
+    try {
+      await flushPromises()
+      const pager = wrapper.getComponent(NPagination)
+      expect(pager.props('itemCount')).toBe(65)
+      pager.vm.$emit('update:page', 2)
+      await flushPromises()
+      expect(pager.props('page')).toBe(2)
+      pager.vm.$emit('update:pageSize', 50)
+      await flushPromises()
+      expect(pager.props('pageSize')).toBe(50)
+      expect(pager.props('page')).toBe(1)
+      expect(
+        request.mock.calls.map(([params]) => [params.page, params.pageSize])
+      ).toEqual([
+        [1, 20],
+        [2, 20],
+        [1, 50],
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
 
 test('用户保存失败保留公司归属草稿，切换公司后拒绝继续写入', async () => {
   activeCompanyId = 'jinheng-nanjing'

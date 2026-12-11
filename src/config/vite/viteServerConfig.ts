@@ -21,8 +21,9 @@ const useLocalMonorepoRoots =
   localPackageInfo.standaloneMode
 const localPackageRoots = [
   ...(useLocalMonorepoRoots
-    ? [resolve(process.cwd(), '../robot-admin-packages'), naiveUiComponentsRoot]
+    ? [resolve(process.cwd(), '../robot-admin-packages')]
     : []),
+  ...(naiveUiComponentsRoot ? [naiveUiComponentsRoot] : []),
   ...(localPackageInfo.machTableMode ? [localPackageInfo.machTableRoot] : []),
 ]
 

@@ -119,7 +119,7 @@
 
 | 生态包                             | 版本   |
 | ---------------------------------- | ------ |
-| `@robot-admin/naive-ui-components` | 0.43.7 |
+| `@robot-admin/naive-ui-components` | 0.43.9 |
 | `@robot-admin/layout`              | 3.3.4  |
 | `@robot-admin/dictionary`          | 0.6.1  |
 | `@robot-admin/request-core`        | 0.7.0  |

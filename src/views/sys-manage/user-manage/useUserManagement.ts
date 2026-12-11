@@ -171,10 +171,8 @@ export function useUserManagement() {
   const pagination = reactive({
     page: 1,
     pageSize: 20,
-    itemCount: 0,
-    showSizePicker: true,
-    pageSizes: [10, 20, 50, 100],
-    showQuickJumper: true,
+    total: 0,
+    remote: true,
   })
 
   // ==================== 计算属性 ====================
@@ -740,7 +738,7 @@ export function useUserManagement() {
       if (!response) return
       userList.length = 0
       userList.push(...response.data.list)
-      pagination.itemCount = response.data.total
+      pagination.total = response.data.total
     } catch {
       message.error('加载用户列表失败')
     }

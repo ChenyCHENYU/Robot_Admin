@@ -70,7 +70,7 @@
                 size="small"
                 style="margin-left: 8px"
               >
-                共 {{ view.ledger.pagination.itemCount }} 个
+                共 {{ view.ledger.pagination.total }} 个
               </NTag>
             </NText>
           </NSpace>
@@ -90,12 +90,7 @@
               modalWidth: 800,
               onSave: view.ledger.saveRow,
             },
-            pagination: {
-              page: view.ledger.pagination.page,
-              pageSize: view.ledger.pagination.pageSize,
-              total: view.ledger.pagination.itemCount,
-              remote: true,
-            },
+            pagination: view.ledger.pagination,
           }"
           @pagination-change="view.ledger.changePage"
         />

@@ -122,10 +122,8 @@ export function useRoleManagement() {
   const pagination = reactive({
     page: 1,
     pageSize: 20,
-    itemCount: 0,
-    showSizePicker: true,
-    pageSizes: [10, 20, 50, 100],
-    showQuickJumper: true,
+    total: 0,
+    remote: true,
   })
 
   // ==================== 计算属性 ====================
@@ -501,7 +499,7 @@ export function useRoleManagement() {
       if (!response) return
       roleList.length = 0
       roleList.push(...response.data.list)
-      pagination.itemCount = response.data.total
+      pagination.total = response.data.total
     } catch {
       message.error('加载角色列表失败')
     }

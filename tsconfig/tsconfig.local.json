@@ -16,6 +16,15 @@
         "../../naive-ui-components/dist/C_*.d.ts",
         "../node_modules/@robot-admin/naive-ui-components/C_*"
       ],
+      "@robot-admin/naive-ui-components/config": [
+        "../../naive-ui-components/dist/config.d.ts"
+      ],
+      "@robot-admin/naive-ui-components/data": [
+        "../../naive-ui-components/dist/data.d.ts"
+      ],
+      "@robot-admin/naive-ui-components/workflows": [
+        "../../naive-ui-components/dist/workflows.d.ts"
+      ],
       "@agile-team/mach-table": [
         "../../MachTable/packages/core/dist/index.d.ts",
         "../node_modules/@agile-team/mach-table"

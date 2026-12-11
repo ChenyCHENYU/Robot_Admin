@@ -40,9 +40,9 @@ interface LocalPackageConfig {
  * bun run dev:local          # 启用所有本地包（monorepo + 独立包）
  * ```
  */
-const STANDALONE_LOCAL_PACKAGES: Record<string, string> = {
-  'naive-ui-components': naiveUiComponentsRoot,
-}
+const STANDALONE_LOCAL_PACKAGES: Record<string, string> = naiveUiComponentsRoot
+  ? { 'naive-ui-components': naiveUiComponentsRoot }
+  : {}
 
 /** 组件源码自身已携带样式；这些入口只补充无法写入 scoped SFC 的第三方样式。 */
 const COMPONENT_VENDOR_STYLE_ENTRIES: Record<string, string> = {
@@ -244,6 +244,7 @@ const addStandaloneAliases = (
     const fullPackageName = `${LOCAL_PACKAGE_CONFIG.namespace}/${pkgName}`
 
     if (pkgName === 'naive-ui-components') {
+      collectSourceSubpathAliases(packageRoot, srcDir, fullPackageName, aliases)
       for (const [styleEntry, dependencyStyle] of Object.entries(
         COMPONENT_VENDOR_STYLE_ENTRIES
       )) {

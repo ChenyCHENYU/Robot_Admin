@@ -119,7 +119,7 @@
                     size="small"
                     style="margin-left: 8px"
                   >
-                    共 {{ view.ledger.pagination.itemCount }} 人
+                    共 {{ view.ledger.pagination.total }} 人
                   </NTag>
                 </NText>
                 <C_ActionBar
@@ -140,15 +140,8 @@
               :row-class-name="view.ledger.rowClass"
               :config="{
                 actions: view.ledger.actions,
-                selection: {
-                  enabled: true,
-                },
-                pagination: {
-                  page: view.ledger.pagination.page,
-                  pageSize: view.ledger.pagination.pageSize,
-                  total: view.ledger.pagination.itemCount,
-                  remote: true,
-                },
+                selection: true,
+                pagination: view.ledger.pagination,
                 display: { scrollX: 1500 },
               }"
               @pagination-change="view.ledger.changePage"
