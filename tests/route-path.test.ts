@@ -11,7 +11,7 @@ import {
   collectRoutePaths,
   joinRoutePath,
   toRouteRecordPath,
-} from '../src/router/routePath'
+} from '../src/router/d_routeRecords'
 
 describe('动态路由路径', () => {
   test('子路由保留相对 path 供 Vue Router 嵌套解析', () => {

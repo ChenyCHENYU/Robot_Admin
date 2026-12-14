@@ -14,13 +14,16 @@ import type {
   FormConfig,
   FormModalMode,
   FormOption,
+  SimpleTableActions,
 } from '@robot-admin/naive-ui-components'
+import { s_userStore } from '@/stores/user'
 import { refreshCurrentAuthorization } from '@/utils/d_refreshPermissions'
 
 import { compareRolePermissions } from '@/utils/d_permissionComparison'
 
 import {
   getRoleListApi,
+  getRoleGrantsApi,
   getPermissionListApi,
   getRoleDataScopesApi,
   getRoleTempAuthorizationsApi,
@@ -55,6 +58,9 @@ import {
 /** 创建角色管理页面的独立状态与业务行为。 */
 export function useRoleManagement() {
   const message = useMessage()
+  const users = s_userStore()
+  const contextId = () => users.activeContext?.id
+  const grantRequest = useLatestRequest()
 
   // ==================== 响应式数据 ====================
   const { loading, run: runLatestRoleRequest } = useLatestRequest()
@@ -69,6 +75,15 @@ export function useRoleManagement() {
   const selectedTemplate = ref<string | null>(null)
   const currentRole = ref<RoleData | null>(null)
   const permissionRole = ref<RoleData | null>(null)
+  const closeEditors = () => {
+    grantRequest.cancel()
+    showPermissionDrawer.value = false
+    showPermissionTemplate.value = false
+    permissionRole.value = null
+    editor.close()
+  }
+  watch(contextId, closeEditors, { flush: 'sync' })
+  onDeactivated(grantRequest.cancel)
 
   const roleList = reactive<RoleData[]>([])
   const permissionList = reactive<PermissionData[]>([])
@@ -240,50 +255,40 @@ export function useRoleManagement() {
   // ==================== 行键配置 ====================
   const rowKey = (row: RoleData) => row.id
 
-  // ==================== 表格列配置 ====================
-  // ==================== 表格操作配置 ====================
-  const tableActions = computed(() => ({
-    detail: (row: RoleData) => viewRole(row),
-    edit: openRoleModal,
-    delete: async (row: RoleData) => {
-      if (row.type === 'system') {
-        message.warning('系统角色不能删除')
-        return Promise.reject(new Error('系统角色不能删除'))
-      }
-      await deleteRole(row.id)
-    },
-    custom: [
-      {
-        key: 'permission',
-        label: '权限',
-        icon: 'mdi:shield-account',
-        type: 'primary' as const,
-        onClick: (row: RoleData) => openPermissionDrawer(row),
+  /** 删除确认、操作锁和成败提示由 C_Table 负责。 */
+  const tableActions = computed<SimpleTableActions<RoleData>>(() => {
+    const isCurrent = users.captureSession()
+    return {
+      detail: viewRole,
+      edit: openRoleModal,
+      delete: async row => {
+        const current = roleList.find(role => role.id === row.id)
+        if (!isCurrent() || !current || current.revision !== row.revision)
+          throw new Error('角色快照已失效，请刷新后重试')
+        if (current.type === 'system') throw new Error('系统角色不能删除')
+        await deleteRoleApi(row.id, row.revision)
+        if (isCurrent()) await loadRoles()
       },
-      {
-        key: 'enable',
-        label: '启用',
-        icon: 'mdi:play',
-        type: 'success' as const,
-        onClick: (row: RoleData) => toggleRoleStatus(row),
-        show: (row: RoleData) =>
-          row.status === 0 &&
-          !(row.type === 'system' && row.code === 'super_admin'),
-      },
-      {
-        key: 'disable',
-        label: '禁用',
-        icon: 'mdi:pause',
-        type: 'warning' as const,
-        onClick: (row: RoleData) => toggleRoleStatus(row),
-        show: (row: RoleData) =>
-          row.status === 1 &&
-          !(row.type === 'system' && row.code === 'super_admin'),
-      },
-    ],
-  }))
+      custom: [
+        {
+          key: 'permission',
+          label: '权限',
+          icon: 'mdi:shield-account',
+          type: 'primary',
+          onClick: openPermissionDrawer,
+        },
+        {
+          key: 'toggle',
+          label: row => (row.status === 1 ? '禁用' : '启用'),
+          icon: row => (row.status === 1 ? 'mdi:pause' : 'mdi:play'),
+          type: row => (row.status === 1 ? 'warning' : 'success'),
+          onClick: toggleRoleStatus,
+          show: row => !isSuperAdmin(row),
+        },
+      ],
+    }
+  })
 
-  // ==================== 表格用户列配置 ====================
   // ==================== 工具栏按钮配置 ====================
   const toolbarActions = defineActions([
     {
@@ -335,8 +340,8 @@ export function useRoleManagement() {
   }
 
   const refreshData = async () => {
-    await Promise.all([loadRoles(), loadPermissions()])
-    message.success('刷新成功')
+    const loaded = await Promise.all([loadRoles(), loadPermissions()])
+    if (loaded.every(Boolean)) message.success('刷新成功')
   }
 
   const openRoleModal = (role?: RoleData) => {
@@ -350,11 +355,10 @@ export function useRoleManagement() {
           type: role.type,
           status: role.status,
           description: role.description || '',
-          permissionIds: [],
           sort: role.sort,
           remark: role.remark || '',
         }
-      : { ...DEFAULT_ROLE_FORM_DATA, permissionIds: [] }
+      : { ...DEFAULT_ROLE_FORM_DATA }
     open(draft, role ? '编辑角色' : '新增角色', role ? 'edit' : 'create')
   }
 
@@ -399,8 +403,11 @@ export function useRoleManagement() {
     compareResult.value = compareRolePermissions(roleA, roleB)
   }
 
+  const isSuperAdmin = (role: RoleData) =>
+    role.type === 'system' && role.code.toUpperCase() === 'SUPER_ADMIN'
+
   const toggleRoleStatus = async (role: RoleData) => {
-    if (role.type === 'system' && role.code === 'super_admin') {
+    if (isSuperAdmin(role)) {
       message.warning('超级管理员角色不能禁用')
       return
     }
@@ -417,47 +424,37 @@ export function useRoleManagement() {
     }
   }
 
-  const deleteRole = async (id: string) => {
-    try {
-      const row = roleList.find(role => role.id === id)
-      if (!row) throw new Error('角色快照已失效，请刷新后重试')
-      await deleteRoleApi(id, row.revision)
-      message.success('删除成功')
-      await loadRoles()
-    } catch {
-      message.error('删除失败')
-    }
-  }
-
   /** 提交角色快照，保留角色编码唯一性与列表刷新。 */
   async function handleSaveRole(
     model: RoleFormData,
     mode: FormModalMode
   ): Promise<void> {
-    try {
-      if (mode === 'create') {
-        await createRoleApi(model)
-        message.success('添加成功')
-      } else {
-        await updateRoleApi(model.id!, model)
-        message.success('修改成功')
-      }
-
-      await loadRoles()
-    } catch (error) {
-      throw error instanceof Error ? error : new Error('保存失败')
+    const isCurrent = users.captureSession()
+    if (mode === 'create') {
+      await createRoleApi(model)
+    } else {
+      if (!model.id) throw new Error('角色 ID 缺失，请重新选择')
+      await updateRoleApi(model.id, model)
     }
+    if (!isCurrent()) return
+    message.success(mode === 'create' ? '添加成功' : '修改成功')
+    await loadRoles()
   }
 
   // 权限分配
-  const openPermissionDrawer = (role: RoleData) => {
-    permissionRole.value = role
-    selectedPermissionIds.value = [...(role.permissionIds || [])]
+  const openPermissionDrawer = async (role: RoleData) => {
+    const target = await grantRequest.run(signal =>
+      getRoleGrantsApi(role, signal)
+    )
+    if (!target?.permissionIds) return
+    permissionRole.value = target
+    selectedPermissionIds.value = [...target.permissionIds]
     showPermissionDrawer.value = true
   }
 
   const handleSavePermissions = async () => {
     if (!permissionRole.value) return
+    const isCurrent = users.captureSession()
 
     try {
       await updateRolePermissionsApi(
@@ -465,13 +462,19 @@ export function useRoleManagement() {
         selectedPermissionIds.value,
         permissionRole.value.revision
       )
+    } catch {
+      if (isCurrent()) message.error('权限分配失败')
+      return
+    }
+    if (!isCurrent()) return
+    showPermissionDrawer.value = false
+    try {
       await refreshCurrentAuthorization()
       message.success('权限分配成功')
-      showPermissionDrawer.value = false
-      await loadRoles()
     } catch {
-      message.error('权限分配失败')
+      message.warning('权限已提交，请刷新页面重新获取权限')
     }
+    await loadRoles()
   }
 
   const applyPermissionTemplate = () => {
@@ -496,12 +499,14 @@ export function useRoleManagement() {
       const response = await runLatestRoleRequest(signal =>
         getRoleListApi(params, signal)
       )
-      if (!response) return
+      if (!response) return false
       roleList.length = 0
       roleList.push(...response.data.list)
       pagination.total = response.data.total
+      return true
     } catch {
       message.error('加载角色列表失败')
+      return false
     }
   }
 
@@ -510,8 +515,10 @@ export function useRoleManagement() {
       const response = await getPermissionListApi()
       permissionList.length = 0
       permissionList.push(...response.data)
+      return true
     } catch {
       message.error('加载权限列表失败')
+      return false
     }
   }
 

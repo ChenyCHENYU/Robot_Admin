@@ -4,6 +4,7 @@
  * @Description: 图片工作台的素材加载、参数切换与可靠导出
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import type {
   CropOutputFormat,
   CropResult,
@@ -176,12 +177,9 @@ export function useCropWorkspace() {
   }
   const download = () => {
     if (!result.value || stale.value) return
-    const url = URL.createObjectURL(result.value.blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${fileName.value.replace(/\.[^.]+$/, '')}-crop.${result.value.format === 'jpeg' ? 'jpg' : result.value.format}`
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    const { blob, format } = result.value
+    const name = fileName.value.replace(/\.[^.]+$/, '')
+    downloadBlob(blob, `${name}-crop.${format === 'jpeg' ? 'jpg' : format}`)
   }
   const openModal = () => {
     if (!ready.value || !modalRef.value || exporting.value) return

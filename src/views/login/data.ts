@@ -18,7 +18,7 @@ export const resolveLoginDefaults = (
     ? { username: 'CHENY', password: '123456' }
     : { username: '', password: '' }
 
-// ================= 登录功能开关 =================
+/** 演示也保留人机验证交互。 */
 export const LOGIN_FEATURES: LoginFeatures = {
   passwordLogin: true,
   captchaLogin: false,
@@ -29,8 +29,3 @@ export const LOGIN_FEATURES: LoginFeatures = {
   rememberMe: false,
   forgotPassword: false,
 }
-
-/** 演示也保留人机验证交互；Mock 拼图不是安全边界。 */
-export const resolveLoginFeatures = (): LoginFeatures => ({
-  ...LOGIN_FEATURES,
-})

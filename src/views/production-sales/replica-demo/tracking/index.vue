@@ -60,6 +60,7 @@
         <p>单击下方时间块切换炉次信息，双击异常时间块查看异常明细。</p>
       </div>
       <C_Descriptions
+        class="detail-fields"
         :data="view.summary"
         :fields="SUMMARY_FIELDS"
         :columns="4"
@@ -179,6 +180,7 @@
 </template>
 
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@agile-team/mach-table-vue/styles.css'
   import '@/assets/data/production-sales-icons'
   import { MachTable } from '@agile-team/mach-table-vue'

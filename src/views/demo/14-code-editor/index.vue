@@ -13,13 +13,13 @@
       ><div class="workspace-actions"
         ><NButton
           size="small"
-          @click="view.reset"
+          @click="reset"
           >恢复当前示例</NButton
         ><NButton
           size="small"
           type="primary"
-          :disabled="!view.code"
-          @click="view.download"
+          :disabled="!code"
+          @click="download"
           >下载当前文件</NButton
         ></div
       ></header
@@ -33,8 +33,8 @@
             :key="file.name"
             type="button"
             class="workspace-choice"
-            :aria-pressed="view.current === file"
-            @click="view.current = file"
+            :aria-pressed="current === file"
+            @click="current = file"
             ><span
               ><strong>{{ file.name }}</strong
               ><small>{{ file.language }}</small></span
@@ -43,11 +43,11 @@
         ><section class="workspace-section"
           ><h2>阅读设置</h2
           ><label class="workspace-label"
-            ><NCheckbox v-model:checked="view.lineNumbers"
+            ><NCheckbox v-model:checked="lineNumbers"
               >显示行号</NCheckbox
             ></label
           ><label class="workspace-label"
-            ><NCheckbox v-model:checked="view.wrap">自动换行</NCheckbox></label
+            ><NCheckbox v-model:checked="wrap">自动换行</NCheckbox></label
           ><p
             >每份文件的修改在当前页面分别保留。此工作台只编辑与高亮文本，不执行代码。</p
           ></section
@@ -56,10 +56,9 @@
       <main class="workspace-panel"
         ><header class="workspace-toolbar"
           ><div
-            ><h2>{{ view.current.name }}</h2
+            ><h2>{{ current.name }}</h2
             ><small
-              >{{ view.code.split('\n').length }} 行 ·
-              {{ view.code.length }} 字符</small
+              >{{ code.split('\n').length }} 行 · {{ code.length }} 字符</small
             ></div
           ></header
         ><div class="code-split"
@@ -75,7 +74,7 @@
               ><section class="code-pane"
                 ><h3>编辑文本</h3
                 ><NInput
-                  v-model:value="view.code"
+                  v-model:value="code"
                   type="textarea"
                   :input-props="{ 'aria-label': '代码文本', spellcheck: false }"
                   :resizable="false" /></section></template
@@ -83,11 +82,11 @@
               ><section class="code-pane"
                 ><h3>语法预览</h3
                 ><C_Code
-                  :code="view.code"
-                  :language="view.current.language"
-                  :title="view.current.name"
-                  :show-line-numbers="view.lineNumbers"
-                  :word-wrap="view.wrap"
+                  :code="code"
+                  :language="current.language"
+                  :title="current.name"
+                  :show-line-numbers="lineNumbers"
+                  :word-wrap="wrap"
                   :max-height="600"
                   :show-fullscreen="
                     true
@@ -102,12 +101,32 @@
 </template>
 <script setup lang="ts">
   import { useWindowSize } from '@vueuse/core'
+  import { downloadBlob } from '@robot-admin/file-utils'
   import { CODE_FILES } from './data'
-  import { useCodeWorkspace } from './useCodeWorkspace'
+
   defineOptions({ name: 'Demo14CodeEditor' })
+  type CodeFile = (typeof CODE_FILES)[number]
   const { width } = useWindowSize()
   const splitSize = ref(50)
-  const view = proxyRefs(useCodeWorkspace())
+  const current = shallowRef<CodeFile>(CODE_FILES[0])
+  const lineNumbers = ref(true)
+  const wrap = ref(true)
+  const drafts = reactive<Partial<Record<CodeFile['name'], string>>>({})
+  const code = computed({
+    get: () => drafts[current.value.name] ?? current.value.content,
+    set: value => {
+      drafts[current.value.name] = value
+    },
+  })
+  const reset = () => {
+    delete drafts[current.value.name]
+  }
+  const download = () => {
+    downloadBlob(
+      new Blob([code.value], { type: 'text/plain;charset=utf-8' }),
+      current.value.name
+    )
+  }
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

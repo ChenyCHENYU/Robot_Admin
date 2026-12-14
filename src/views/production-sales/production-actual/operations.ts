@@ -56,10 +56,7 @@ export const REVIEW_FIELDS: FormOption<ActualReview>[] = [
     attrs: { rows: 3 },
     layout: { span: 2 },
     rules: [
-      {
-        ...SPEC_RULES.required('复核意见', []),
-        message: '请填写复核意见，存在成分偏差时说明处置依据',
-      },
+      SPEC_RULES.requiredText('请填写复核意见，存在成分偏差时说明处置依据'),
     ],
   },
 ]

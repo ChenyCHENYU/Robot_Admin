@@ -142,7 +142,6 @@ export const DEFAULT_ROLE_FORM_DATA: RoleFormData = {
   type: 'custom',
   status: 1,
   description: '',
-  permissionIds: [],
   sort: 0,
   remark: '',
 }

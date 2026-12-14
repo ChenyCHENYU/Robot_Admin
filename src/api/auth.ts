@@ -10,7 +10,7 @@ import DynamicRouter from '@/assets/data/dynamicRouter.json'
 import { applyMockMenuCachePolicy } from './menu-cache.mock'
 import { getData, postData } from '@robot-admin/request-core/axios'
 import type { DynamicRoute } from '@/router/dynamicRouter'
-import { withoutLegacyAccountMenus } from '@/router/authenticatedRoutes'
+import { withoutLegacyAccountMenus } from '@/router/staticRoutes'
 import {
   resolveAuthMode,
   type ActivateAuthContextRequest,

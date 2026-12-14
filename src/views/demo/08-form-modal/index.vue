@@ -124,7 +124,6 @@
       :editor="editor"
       :options="modalOptions"
       :config="modalConfig"
-      :session-key="activeIndex"
       :before-close="confirmDiscard"
       :renderers="renderers"
       save-text="保存用户资料"
@@ -258,10 +257,19 @@
 </template>
 
 <script setup lang="ts">
-  import type { FormInstance } from '@robot-admin/naive-ui-components/C_Form'
+  import type {
+    FormInstance,
+    FormRenderer,
+  } from '@robot-admin/naive-ui-components/C_Form'
+  import {
+    useFormModalEditor,
+    type FormModalBeforeCloseContext,
+    type FormModalInstance,
+  } from '@robot-admin/naive-ui-components/C_FormModal'
   import {
     cards,
     modalOptions,
+    modalUsers,
     modalConfig,
     drawerOptions,
     drawerConfig,
@@ -272,20 +280,74 @@
     wizardOptions,
     wizardConfig,
     type ContainerKey,
+    type ModalUser,
   } from './data'
-  import { useUserModalDemo } from './useUserModalDemo'
 
   defineOptions({ name: 'FormModalDemo' })
 
-  // ============ 容器显隐 ============
-  const {
-    editor,
-    modalRef,
-    activeIndex,
-    renderers,
-    openUserModal,
-    confirmDiscard,
-  } = useUserModalDemo()
+  const dialog = useDialog()
+  const { record } = useComponentDemoProgress()
+  const users = ref(modalUsers.map(user => ({ ...user })))
+  const modalRef = ref<FormModalInstance>()
+  const activeIndex = ref(0)
+  const { editor, open } = useFormModalEditor<ModalUser>(draft => {
+    users.value[activeIndex.value] = draft
+    record('edit')
+  })
+
+  /** 每次打开或切换时，从最近保存的记录建立新表单会话。 */
+  function openUserModal(index = activeIndex.value) {
+    const user = users.value[index]
+    if (!user) return
+    activeIndex.value = index
+    open(user, `用户信息管理 · 记录 ${index + 1}`)
+  }
+
+  /** 沿用弹窗的未保存保护执行切换。 */
+  function switchUser() {
+    const nextIndex = (activeIndex.value + 1) % users.value.length
+    return modalRef.value?.requestDiscard(() => openUserModal(nextIndex))
+  }
+
+  /** 由宿主展示确认，旧会话取消时同时收起确认框。 */
+  function confirmDiscard({ signal }: FormModalBeforeCloseContext) {
+    return new Promise<boolean>(resolve => {
+      const settle = (discard: boolean) => {
+        signal.removeEventListener('abort', abort)
+        resolve(discard)
+      }
+      const abort = () => {
+        confirmation.destroy()
+        settle(false)
+      }
+      const confirmation = dialog.warning({
+        title: '放弃未保存的修改？',
+        content: '继续编辑会保留当前草稿，放弃后将恢复最近保存的资料。',
+        positiveText: '放弃修改',
+        negativeText: '继续编辑',
+        onPositiveClick: () => settle(true),
+        onAfterLeave: () => settle(false),
+      })
+      signal.addEventListener('abort', abort, { once: true })
+    })
+  }
+
+  const renderers: Record<string, FormRenderer> = {
+    demoUserSwitcher: () =>
+      h(
+        NButton,
+        { size: 'small', onClick: switchUser },
+        {
+          icon: () =>
+            h('span', {
+              class: 'i-mdi:swap-horizontal',
+              'aria-hidden': 'true',
+            }),
+          default: () => '切换到另一条记录',
+        }
+      ),
+  }
+
   const showDrawer = ref(false)
   const showSidebar = ref(false)
   const showPopover = ref(false)

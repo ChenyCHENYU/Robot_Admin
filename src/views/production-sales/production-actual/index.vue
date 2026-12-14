@@ -271,25 +271,39 @@
         size="small"
         :bordered="false"
         class="ps-detail-modal"
-        style="--ps-detail-width: 720px"
+        style="--ps-detail-width: 860px"
         v-model:show="review.historyVisible"
         title="炉次复核记录"
       >
-        <C_Descriptions
-          :data="review.historyDetails"
-          :fields="REVIEW_HISTORY_FIELDS"
-          :columns="1"
-          density="compact"
-        />
-        <NDivider :style="{ margin: '12px 0' }">复核追溯</NDivider
-        ><C_Timeline
-          v-if="review.historyItems.length"
-          :items="review.historyItems"
-          size="small"
-        /><NEmpty
-          v-else
-          description="当前炉次暂无本地复核记录"
-        />
+        <div class="ps-detail-sections">
+          <section
+            class="ps-detail-section"
+            aria-labelledby="actual-review-summary"
+          >
+            <h3 id="actual-review-summary">复核概况</h3>
+            <C_Descriptions
+              :data="review.historyDetails"
+              :fields="REVIEW_HISTORY_FIELDS"
+              :columns="1"
+              density="compact"
+            />
+          </section>
+          <section
+            class="ps-detail-section ps-detail-section--progress"
+            aria-labelledby="actual-review-history"
+          >
+            <h3 id="actual-review-history">复核追溯</h3>
+            <C_Timeline
+              v-if="review.historyItems.length"
+              :items="review.historyItems"
+              size="small"
+            />
+            <NEmpty
+              v-else
+              description="当前炉次暂无本地复核记录"
+            />
+          </section>
+        </div>
         <template #footer>
           <C_ActionBar
             :actions="[
@@ -299,7 +313,7 @@
                 onClick: () => (review.historyVisible = false),
               },
             ]"
-            :config="{ size: 'small' }"
+            :config="{ size: 'small', align: 'right' }"
           />
         </template>
       </NModal>
@@ -343,6 +357,7 @@
   </main>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@/assets/data/production-sales-icons'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
 

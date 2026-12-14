@@ -56,6 +56,49 @@ const withFixture = (check: (directory: string) => void) => {
 }
 
 describe('dependency security gate', () => {
+  test('Commitizen, Rimraf and js-beautify use the repaired glob release', async () => {
+    const directory = fs.mkdtempSync(
+      path.join(os.tmpdir(), 'robot-glob-compat-')
+    )
+    try {
+      const child = path.join(directory, 'child')
+      fs.mkdirSync(child)
+      fs.writeFileSync(path.join(directory, '.cz.json'), '{}')
+      fs.writeFileSync(path.join(directory, 'a.ts'), '')
+      fs.writeFileSync(path.join(directory, 'b.js'), '')
+      fs.writeFileSync(path.join(child, 'c.ts'), '')
+
+      const require = createRequire(path.join(root, 'package.json'))
+      const commitizenConfig = require('commitizen/dist/configLoader')
+      expect(
+        commitizenConfig.findup(['.cz.json'], { cwd: child }, () => true)
+      ).toBe(path.join(directory, '.cz.json'))
+
+      const rimraf = require('rimraf')
+      await new Promise<void>((resolve, reject) =>
+        rimraf(path.join(directory, '*.ts'), (error: unknown) =>
+          error ? reject(error) : resolve()
+        )
+      )
+      expect(fs.existsSync(path.join(directory, 'a.ts'))).toBe(false)
+      expect(fs.existsSync(path.join(directory, 'b.js'))).toBe(true)
+      expect(fs.existsSync(path.join(child, 'c.ts'))).toBe(true)
+      rimraf.sync(path.join(child, '*.ts'))
+      expect(fs.existsSync(path.join(child, 'c.ts'))).toBe(false)
+
+      const patchedGlob = require.resolve('glob')
+      for (const name of ['commitizen', 'rimraf', 'js-beautify']) {
+        const resolveConsumer = createRequire(require.resolve(name))
+        expect(resolveConsumer.resolve('glob')).toBe(patchedGlob)
+      }
+      expect(require('js-beautify').html('<div><div>ok</div></div>')).toContain(
+        '\n'
+      )
+    } finally {
+      fs.rmSync(directory, { recursive: true, force: true })
+    }
+  })
+
   test('verifies the real installed patch, malicious strings/direct ASTs and normal glob behavior', () => {
     const result = evaluateAuditResult(
       auditResult({ braces: [knownAdvisory] }),

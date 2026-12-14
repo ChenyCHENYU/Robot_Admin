@@ -86,7 +86,7 @@
   </div>
 </template>
 <script setup lang="ts">
-  import type { StructureNode } from './types'
+  import type { StructureNode } from '../../data'
   defineOptions({ name: 'StructureMap' })
   const props = defineProps<{
     nodes: StructureNode[]

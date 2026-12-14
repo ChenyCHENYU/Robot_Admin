@@ -14,7 +14,13 @@ import {
   type RenderTask,
 } from 'pdfjs-dist'
 import workerUrl from 'pdfjs-dist/build/pdf.worker.min.mjs?url'
-import type { PdfReaderProps } from './types'
+
+export interface PdfReaderProps {
+  file?: File
+  url?: string
+  name: string
+}
+
 /** 文档在本机渲染；切换文件和离开页面时取消旧任务并释放 Worker。 */
 export function usePdfReader(props: Readonly<PdfReaderProps>) {
   GlobalWorkerOptions.workerSrc = workerUrl

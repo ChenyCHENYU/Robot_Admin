@@ -5,6 +5,7 @@
  * @Description: 本机实时统计与可选全站查询分开显示，失败不替换数据范围
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import { observabilityConfig } from '@/config/observability'
 import { telemetry, recordTelemetry } from '@/utils/d_telemetry'
 import { summarizeTelemetry } from '@/utils/d_telemetryStore'
@@ -68,14 +69,12 @@ export const useUsageStats = () => {
       summary: summary.value,
       ...(source.value === 'browser' ? { events: samples.value } : {}),
     }
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(payload, null, 2)], { type: 'application/json' })
+    downloadBlob(
+      new Blob([JSON.stringify(payload, null, 2)], {
+        type: 'application/json',
+      }),
+      `robot-admin-usage-${source.value}-${new Date().toISOString().slice(0, 10)}.json`
     )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `robot-admin-usage-${source.value}-${new Date().toISOString().slice(0, 10)}.json`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
     recordTelemetry('feature_action', {
       route: 'dashboard-statistics',
       action: 'report_export',

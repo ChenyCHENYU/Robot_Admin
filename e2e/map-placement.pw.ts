@@ -25,33 +25,43 @@ async function pickPoint(page: Page, fraction = { x: 0.62, y: 0.4 }) {
   const map = page.locator('.leaflet-container')
   await map.scrollIntoViewIfNeeded()
   await expect(map).not.toHaveClass(/leaflet-zoom-anim/)
+  // 初始拟合时可能只有上一缩放级别的拉伸瓦片。等当前级别绘制后再取坐标。
+  const tiles = map.locator(
+    '.leaflet-tile-container[style$="scale(1);"] .leaflet-tile-loaded'
+  )
+  await expect(tiles.first()).toBeAttached()
   const bounds = (await map.boundingBox())!
-  const offset = { x: bounds.width * fraction.x, y: bounds.height * fraction.y }
-  const coordinate = await map.evaluate((node, position) => {
-    const bounds = node.getBoundingClientRect()
-    const x = bounds.left + position.x
-    const y = bounds.top + position.y
-    const tile = Array.from(
-      node.querySelectorAll<HTMLImageElement>('.leaflet-tile-loaded')
-    ).find(image => {
+  // 计算与鼠标事件共用整数视口坐标，避免局部点击偏移包含不同的边框或舍入。
+  const point = {
+    x: Math.round(bounds.x + bounds.width * fraction.x),
+    y: Math.round(bounds.y + bounds.height * fraction.y),
+  }
+  const coordinate = await tiles.evaluateAll((images, { x, y }) => {
+    const tile = images.find(image => {
       const rect = image.getBoundingClientRect()
       return (
         x >= rect.left && x < rect.right && y >= rect.top && y < rect.bottom
       )
-    })!
+    }) as HTMLImageElement
     const rect = tile.getBoundingClientRect()
     const [, zoom, tileX, tileY] = new URL(tile.src).pathname.match(
       /\/(\d+)\/(\d+)\/(\d+)\.png$/
     )!
     const scale = 2 ** Number(zoom)
+    const lngPerPixel = 360 / (scale * rect.width)
     const lng =
-      ((Number(tileX) + (x - rect.left) / rect.width) / scale) * 360 - 180
-    const projectedY = (Number(tileY) + (y - rect.top) / rect.height) / scale
-    const lat =
-      (Math.atan(Math.sinh(Math.PI * (1 - 2 * projectedY))) * 180) / Math.PI
-    return { lat, lng }
-  }, offset)
-  await map.click({ position: offset })
+      (Number(tileX) / scale) * 360 + (x - rect.left) * lngPerPixel - 180
+    const latitudeAt = (screenY: number) => {
+      const projectedY =
+        (Number(tileY) + (screenY - rect.top) / rect.height) / scale
+      return (
+        (Math.atan(Math.sinh(Math.PI * (1 - 2 * projectedY))) * 180) / Math.PI
+      )
+    }
+    const lat = latitudeAt(y)
+    return { lat, lng, latPerPixel: lat - latitudeAt(y + 1), lngPerPixel }
+  }, point)
+  await page.mouse.click(point.x, point.y)
   await expect(page.locator('.map-marker-dialog')).toBeVisible()
   return coordinate
 }
@@ -74,13 +84,12 @@ for (const width of [1700, 768]) {
     const coordinate = await pickPoint(page)
     const pickedLat = (await page.getByLabel('选中纬度').textContent())!
     const pickedLng = (await page.getByLabel('选中经度').textContent())!
-    expect(Number(await page.getByLabel('选中纬度').textContent())).toBeCloseTo(
-      coordinate.lat,
-      4
+    // Leaflet 用整数布局尺寸换算鼠标坐标，瓦片位置来自带小数的渲染尺寸。
+    expect(Math.abs(Number(pickedLat) - coordinate.lat)).toBeLessThanOrEqual(
+      coordinate.latPerPixel
     )
-    expect(Number(await page.getByLabel('选中经度').textContent())).toBeCloseTo(
-      coordinate.lng,
-      4
+    expect(Math.abs(Number(pickedLng) - coordinate.lng)).toBeLessThanOrEqual(
+      coordinate.lngPerPixel
     )
     await expect(
       page.locator('.leaflet-marker-icon[title="待确认位置"]')
@@ -93,19 +102,17 @@ for (const width of [1700, 768]) {
       page.getByRole('button', { name: '确认添加', exact: true })
     ).toBeDisabled()
     await page.getByLabel('标记名称').fill('  客户拜访位置  ')
-    await page
-      .getByLabel('标记名称')
-      .dispatchEvent('keydown', {
-        key: 'Enter',
-        code: 'Enter',
-        isComposing: true,
-      })
+    await page.getByLabel('标记名称').dispatchEvent('keydown', {
+      key: 'Enter',
+      code: 'Enter',
+      isComposing: true,
+    })
     await expect(page.locator('.map-marker-dialog')).toBeVisible()
-      await expect(page.locator('.map-marker-dialog')).toHaveCSS('width', '420px')
+    await expect(page.locator('.map-marker-dialog')).toHaveCSS('width', '420px')
     await page.screenshot({
       path: testInfo.outputPath('placement-confirm.png'),
       fullPage: true,
-        animations: 'disabled',
+      animations: 'disabled',
     })
     await page.getByRole('button', { name: '确认添加', exact: true }).click()
     await expect(page.locator('.map-marker-dialog')).toHaveCount(0)

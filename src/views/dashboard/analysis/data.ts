@@ -9,9 +9,15 @@ import projectInfo from 'virtual:robot-admin-project-info'
 import type { EChartsCoreOption } from 'echarts/core'
 import type { ProjectMetrics } from '@/types/observability'
 import { categoryAxis, valueAxis, formatBytes } from '../shared/d_format'
-import type { StructureNode } from './components/StructureMap/types'
-
 import type { BrowserPerformance } from './browserPerformance'
+
+export interface StructureNode {
+  key: string
+  label: string
+  count: number
+  note: string
+  children: Array<{ label: string; detail: string }>
+}
 
 export { projectInfo }
 export const ecosystem = [
@@ -104,8 +110,8 @@ export const createCapabilityNodes = (
     {
       key: 'business',
       label: '业务与账户',
-      note: '组织、权限与个人工作区',
-      names: ['系统管理', '账户中心'],
+      note: '产销、组织、权限与个人工作区',
+      names: ['产销业务', '系统管理', '账户中心'],
     },
     {
       key: 'engineering',

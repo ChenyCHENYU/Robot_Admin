@@ -236,6 +236,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { useTimeoutFn } from '@vueuse/core'
   import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
   import StructureMap from './components/StructureMap/index.vue'
   const resourceColumns: TableColumn<
@@ -357,23 +358,23 @@
   const maxResourceDuration = computed(() =>
     Math.max(1, ...browser.value.resources.map(item => item.duration))
   )
+  const sampleBrowser = () => {
+    browser.value = readBrowserPerformance()
+  }
+  const { start: sampleAfterMount, stop: cancelSample } = useTimeoutFn(
+    sampleBrowser,
+    800,
+    { immediate: false }
+  )
+
   /** 显式更新本次文档性能与报告，保持原有页面状态。 */
   const refreshAll = () => {
-    browser.value = readBrowserPerformance()
+    sampleBrowser()
     void refresh()
   }
-  let sampleTimer: ReturnType<typeof setTimeout> | undefined
-  onMounted(() => {
-    sampleTimer = setTimeout(() => {
-      browser.value = readBrowserPerformance()
-    }, 800)
-  })
-  onBeforeUnmount(() => {
-    if (sampleTimer) clearTimeout(sampleTimer)
-  })
-  onActivated(() => {
-    browser.value = readBrowserPerformance()
-  })
+  onMounted(sampleAfterMount)
+  onActivated(sampleBrowser)
+  onDeactivated(cancelSample)
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

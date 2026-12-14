@@ -188,6 +188,26 @@ test('表单数据预览沿用统一表格，字段和状态仍可查看', async
   await expectCenteredTable(table)
 })
 
+test('角色详情抽屉窄屏仍使用左侧标签', async ({ page }) => {
+  await page.goto('/#/sys-manage/role-manage')
+  await page
+    .locator('.role-management tbody')
+    .getByRole('button', {
+      name: /^(查看|详情|查看详情)$/,
+    })
+    .first()
+    .click()
+  const drawer = page.getByRole('dialog').filter({ hasText: '角色详情' })
+  await expect(
+    drawer.locator('.n-descriptions--left-label-placement')
+  ).toBeVisible()
+  await page.setViewportSize({ width: 390, height: 840 })
+  await expect(drawer).toBeInViewport({ ratio: 1 })
+  await expect(
+    drawer.locator('.n-descriptions--left-label-placement')
+  ).toBeVisible()
+})
+
 test('角色用户弹窗与权限治理子页同样居中', async ({ page }) => {
   await page.goto('/#/sys-manage/role-manage')
   await page.getByRole('button', { name: '1 人', exact: true }).click()

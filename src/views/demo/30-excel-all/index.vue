@@ -97,6 +97,15 @@
             <NCheckbox v-model:checked="workflow.failOnce"
               >模拟下一次导出失败</NCheckbox
             >
+            <NButton
+              v-if="workflow.tasks.some(task => task.status === 'success')"
+              secondary
+              :disabled="!!workflow.pendingKeys.length"
+              @click="workflow.clearCompleted"
+            >
+              <template #icon><C_Icon name="mdi:delete-outline" /></template>
+              清除已完成任务
+            </NButton>
           </NSpace>
           <C_TaskPanel
             title="导出任务"
@@ -129,6 +138,7 @@
               <NUpload
                 :file-list="workbook.fileList"
                 :on-change="workbook.upload"
+                :default-upload="false"
                 :show-file-list="false"
                 accept=".xlsx,.xls"
                 :disabled="workbook.loading"
@@ -202,11 +212,14 @@
                   <NSpace>
                     <NText depth="3">总计 {{ workbook.rows.length }} 行</NText>
                     <NButton
+                      v-if="workbook.rows.length > PREVIEW_ROWS"
                       text
                       type="primary"
-                      @click="workbook.showAll = !workbook.showAll"
+                      @click="
+                        workbook.previewPage = workbook.previewPage ? null : 1
+                      "
                     >
-                      {{ workbook.showAll ? '收起' : '查看全部' }}
+                      {{ workbook.previewPage ? '收起' : '查看全部' }}
                     </NButton>
                   </NSpace>
                 </template>
@@ -217,9 +230,10 @@
                   :loading="workbook.loading"
                   class="preview-table"
                   row-key="__previewRowKey"
+                  @pagination-change="workbook.previewPage = $event"
                   :config="{
                     toolbar: { show: false },
-                    pagination: false,
+                    pagination: workbook.preview.pagination,
                     display: {
                       size: 'small',
                       striped: true,
@@ -553,6 +567,7 @@
   import { setupFileUtils } from '@/plugins/file-utils'
   import {
     EXCEL_STEPS,
+    PREVIEW_ROWS,
     historyColumns,
     type OperationHistoryItem,
     type RecordOperation,

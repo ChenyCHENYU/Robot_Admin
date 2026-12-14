@@ -449,46 +449,46 @@
         size="small"
         :bordered="false"
         class="ps-detail-modal"
-        style="--ps-detail-width: 800px"
+        style="--ps-detail-width: 920px"
         v-if="view.inspection.shipment"
         v-model:show="view.inspection.visible"
         title="发运单详情"
       >
-        <C_Descriptions
-          :data="view.inspection.details"
-          :fields="SHIPMENT_DESCRIPTIONS"
-          :columns="2"
-          density="compact"
-        />
-        <NDivider :style="{ margin: '12px 0' }">交付进程</NDivider
-        ><C_Timeline
-          :items="[
-            { id: 'created', title: '发运任务已建立', status: 'success' },
-            {
-              id: 'loading',
-              title:
-                view.inspection.shipment.status === 'waiting'
-                  ? '等待库存匹配与车辆配载'
-                  : '车辆已安排，装车单已建立',
-              status:
-                view.inspection.shipment.status === 'waiting'
-                  ? 'default'
-                  : 'success',
-            },
-            {
-              id: 'departed',
-              title:
-                view.inspection.shipment.status === 'departed'
-                  ? '车辆已确认出厂'
-                  : '等待装车及出厂校核',
-              status:
-                view.inspection.shipment.status === 'departed'
-                  ? 'success'
-                  : 'default',
-            },
-          ]"
-          size="small"
-        />
+        <div class="ps-detail-sections">
+          <section
+            class="ps-detail-section"
+            aria-labelledby="shipping-detail-info"
+          >
+            <h3 id="shipping-detail-info">发运信息</h3>
+            <C_Descriptions
+              :data="view.inspection.details"
+              :fields="SHIPMENT_DESCRIPTIONS"
+              :columns="2"
+              density="compact"
+            >
+              <template #value="{ field, record, text }">
+                <NTag
+                  v-if="field.key === 'status'"
+                  :type="SHIPMENT_STATES[record.status].type"
+                  size="small"
+                  :bordered="false"
+                  >{{ text }}</NTag
+                >
+                <span v-else>{{ text ?? '—' }}</span>
+              </template>
+            </C_Descriptions>
+          </section>
+          <section
+            class="ps-detail-section ps-detail-section--progress"
+            aria-labelledby="shipping-detail-progress"
+          >
+            <h3 id="shipping-detail-progress">交付进程</h3>
+            <C_Timeline
+              :items="shipmentTimeline(view.inspection.shipment.status)"
+              size="small"
+            />
+          </section>
+        </div>
         <template #footer>
           <C_ActionBar
             :actions="[
@@ -498,7 +498,7 @@
                 onClick: () => (view.inspection.visible = false),
               },
             ]"
-            :config="{ size: 'small' }"
+            :config="{ size: 'small', align: 'right' }"
           />
         </template>
       </NModal>
@@ -506,6 +506,7 @@
   </main>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@/assets/data/production-sales-icons'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import '@agile-team/mach-table-vue/styles.css'
@@ -513,6 +514,7 @@
   import { SHIPMENT_EDIT_FIELDS } from './operations'
   import {
     formatShippingWeight,
+    shipmentTimeline,
     SHIPMENT_DESCRIPTIONS,
     SHIPMENT_STATES,
     SHIPPING_FIELDS,

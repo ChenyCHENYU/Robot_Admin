@@ -14,6 +14,7 @@ import type {
   FormModalMode,
   FormOption,
   FormRenderer,
+  SimpleTableActions,
   TableInstance,
   TreeExpose,
 } from '@robot-admin/naive-ui-components'
@@ -35,8 +36,7 @@ import {
   deleteUserApi,
   updateUserStatusApi,
 } from '@/api/user-manage'
-import { createUserActions, createUserColumns } from './d_columns'
-import { createUserRoleOptions } from './d_roleOptions'
+import { createUserColumns } from './d_columns'
 import { useUserPasswordReset } from './useUserPasswordReset'
 import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
@@ -58,6 +58,7 @@ import {
   getUserTypeConfig,
   getUserStatusConfig,
   convertDeptListToTreeOptions,
+  createUserRoleOptions,
 } from './data'
 
 /** 创建用户管理页面的独立状态与业务行为。 */
@@ -67,7 +68,9 @@ export function useUserManagement() {
   const mockMode = isMockDataMode()
   const userStore = s_userStore()
   const contextId = () => userStore.activeContext?.id
-  const passwordReset = useUserPasswordReset(contextId, () => loadUsers())
+  const passwordReset = useUserPasswordReset(contextId, async () => {
+    await loadUsers()
+  })
   const companyOptions = getMockCompanies().map(company => ({
     label: `${company.tenantName} · ${company.companyName}`,
     value: company.id,
@@ -232,17 +235,6 @@ export function useUserManagement() {
     row.status === 0 ? 'disabled-row' : ''
   const rowKey = (row: UserData) => row.id
 
-  // ==================== 渲染函数 ====================
-  // ==================== 表格操作配置 ====================
-  const tableActions = createUserActions({
-    view: row => handleViewUser(row),
-    edit: row => handleEditUser(row),
-    delete: row => handleDeleteUser(row.id),
-    toggle: row => handleToggleUserStatus(row),
-    reset: row => passwordReset.open(row),
-  })
-
-  // ==================== 表格列配置 ====================
   // ==================== 用户详情字段配置 ====================
   const getUserDetailFields = (user: UserData) => [
     {
@@ -502,9 +494,7 @@ export function useUserManagement() {
       return
     }
     const contextId = userStore.activeContext?.id
-    const { token } = userStore
-    const isCurrent = () =>
-      userStore.activeContext?.id === contextId && userStore.token === token
+    const isCurrent = userStore.captureSession()
     const deleting = operation === 'delete'
     const config = COMPONENT_CONFIG.batchConfig[operation]
     dialog[config.type]({
@@ -590,8 +580,12 @@ export function useUserManagement() {
   }
 
   const refreshData = async () => {
-    await Promise.all([loadUsers(), loadDepts(), loadUserRoles()])
-    message.success('刷新成功')
+    const loaded = await Promise.all([
+      loadUsers(),
+      loadDepts(),
+      loadUserRoles(),
+    ])
+    if (loaded.every(Boolean)) message.success('刷新成功')
   }
 
   const handleAddUserModal = (deptId?: string) => {
@@ -661,8 +655,8 @@ export function useUserManagement() {
         user.membershipRevision,
         userStore.activeContext?.id
       )
-      await loadUsers()
       message.success(`${statusText}成功`)
+      await loadUsers()
     } catch (error) {
       message.error(
         error instanceof Error ? error.message : `${statusText}失败`
@@ -670,21 +664,41 @@ export function useUserManagement() {
     }
   }
 
-  const handleDeleteUser = async (id: string) => {
-    try {
-      const row = userList.find(user => user.id === id)
-      if (!row) throw new Error('用户快照已失效，请刷新后重试')
-      await deleteUserApi(
-        id,
-        row.membershipRevision,
-        userStore.activeContext?.id
-      )
-      message.success('删除成功')
-      await loadUsers()
-    } catch {
-      message.error('删除失败')
+  /** C_Table 在确认前保存删除动作，确认后仍须核对原公司、会话和成员版本。 */
+  const tableActions = computed<SimpleTableActions<UserData>>(() => {
+    const company = contextId()
+    const isCurrent = userStore.captureSession()
+    return {
+      detail: handleViewUser,
+      edit: handleEditUser,
+      delete: async ({ id, membershipRevision }) => {
+        const current = userList.find(user => user.id === id)
+        if (
+          !isCurrent() ||
+          !current ||
+          current.membershipRevision !== membershipRevision
+        )
+          throw new Error('用户快照已失效，请刷新后重试')
+        await deleteUserApi(id, membershipRevision, company)
+        if (isCurrent()) await loadUsers()
+      },
+      custom: [
+        {
+          key: 'toggle',
+          label: row => (row.status === 1 ? '禁用' : '启用'),
+          icon: row => (row.status === 1 ? 'mdi:pause' : 'mdi:play'),
+          onClick: handleToggleUserStatus,
+        },
+        {
+          key: 'reset',
+          label: '重置密码',
+          icon: 'mdi:key',
+          disabled: row => row.status === 0,
+          onClick: passwordReset.open,
+        },
+      ],
     }
-  }
+  })
 
   /** 弹窗关闭或换公司后，旧请求不再刷新新会话。 */
   const captureEditorSession = () => {
@@ -735,12 +749,14 @@ export function useUserManagement() {
       const response = await runLatestUserRequest(signal =>
         getUserListApi(params, signal)
       )
-      if (!response) return
+      if (!response) return false
       userList.length = 0
       userList.push(...response.data.list)
       pagination.total = response.data.total
+      return true
     } catch {
       message.error('加载用户列表失败')
+      return false
     }
   }
 
@@ -749,8 +765,10 @@ export function useUserManagement() {
       const response = await getDeptListApi()
       deptList.length = 0
       deptList.push(...response.data)
+      return true
     } catch {
       message.error('加载部门列表失败')
+      return false
     }
   }
 
@@ -758,8 +776,10 @@ export function useUserManagement() {
     try {
       const response = await getUserRolesApi()
       userRoles.value = response.data
+      return true
     } catch {
       message.error('加载角色列表失败')
+      return false
     }
   }
 

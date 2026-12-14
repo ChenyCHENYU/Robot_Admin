@@ -9,10 +9,12 @@ import { handleError, createErrorContext, stopCleanupTimer } from './handler'
 // 资源标签列表
 const RESOURCE_TAGS = ['img', 'script', 'link', 'video', 'audio'] as const
 
-/**
- * 检查是否为已处理的错误
- */
+// 已在局部展示的异常按实例去重，保留原始错误对象与第三方 handled 标记。
+const handledErrors = new WeakSet<Error>()
+export const markErrorHandled = (error: Error) => handledErrors.add(error)
+
 const isHandledError = (error: unknown): boolean =>
+  (error instanceof Error && handledErrors.has(error)) ||
   Boolean(
     error && typeof error === 'object' && 'handled' in error && error.handled
   )

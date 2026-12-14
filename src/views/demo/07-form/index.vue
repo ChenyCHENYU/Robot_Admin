@@ -179,10 +179,13 @@
               <div class="modal-actions">
                 <button
                   class="modal-btn copy"
-                  @click="copyData"
-                  :disabled="copying"
+                  v-copy="{
+                    text: previewText,
+                    successMessage: '数据已复制到剪贴板',
+                    errorMessage: '复制失败，请手动选择文本复制',
+                  }"
                 >
-                  {{ copying ? '复制中...' : '📋 复制' }}
+                  📋 复制
                 </button>
                 <button
                   class="modal-btn download"
@@ -433,7 +436,6 @@
   const currentFields = shallowRef<readonly string[]>([])
   const showModal = ref(false)
   const previewMode = ref<PreviewMode>('json')
-  const copying = ref(false)
 
   // ========================================
   // 工具函数
@@ -562,27 +564,14 @@ export default formData;`
   // ========================================
   // 预览功能方法
   // ========================================
-  const copyData = async () => {
-    copying.value = true
-    try {
-      let textToCopy = jsonData.value
-
-      if (previewMode.value === 'pairs') {
-        textToCopy = Object.entries(formData.value)
-          .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
-          .join('\n')
-      } else if (previewMode.value === 'code') {
-        textToCopy = generatedCode.value
-      }
-
-      await navigator.clipboard.writeText(textToCopy)
-      message.success('数据已复制到剪贴板')
-    } catch {
-      message.error('复制失败，请手动选择文本复制')
-    } finally {
-      copying.value = false
+  const previewText = computed(() => {
+    if (previewMode.value === 'pairs') {
+      return Object.entries(formData.value)
+        .map(([key, value]) => `${key}: ${JSON.stringify(value)}`)
+        .join('\n')
     }
-  }
+    return previewMode.value === 'code' ? generatedCode.value : jsonData.value
+  })
 
   const downloadData = () => {
     const fileName = `form-data-${currentLayout.value}-${new Date().toISOString().slice(0, 10)}.json`

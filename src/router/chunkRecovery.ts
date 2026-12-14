@@ -9,7 +9,6 @@
 interface RecoveryStorage {
   getItem(key: string): string | null
   setItem(key: string, value: string): void
-  removeItem(key: string): void
 }
 
 const RECOVERY_KEY = 'robot-admin:chunk-recovery'
@@ -56,11 +55,12 @@ export function claimChunkRecovery(
   }
 }
 
-/** 成功完成导航后，下次真正的版本更新可以重新自动恢复。 */
-export function clearChunkRecovery(storage: RecoveryStorage | undefined): void {
-  try {
-    storage?.removeItem(RECOVERY_KEY)
-  } catch {
-    // 浏览器禁用存储时保持页面可用。
-  }
+/** 仅识别动态模块加载失败，业务异常不得触发自动刷新。 */
+export function isChunkLoadError(error: unknown): boolean {
+  return (
+    error instanceof Error &&
+    /Failed to fetch dynamically imported module|Importing a module script failed|error loading dynamically imported module|Unable to preload CSS|Loading chunk|ChunkLoadError/i.test(
+      error.message
+    )
+  )
 }

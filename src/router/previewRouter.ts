@@ -8,14 +8,22 @@
  */
 import type { RouteRecordRaw } from 'vue-router'
 
+const PREVIEW_PATH = '/preview'
+const loadSalesOrders = () =>
+  import('_views/production-sales/sales-orders/index.vue')
+
+/** 保留预览目录下的 404 回退，其他同名前缀走正常鉴权。 */
+export const isPreviewPath = (path: string): boolean =>
+  path === PREVIEW_PATH || path.startsWith(`${PREVIEW_PATH}/`)
+
 /**
  * 组件预览路由表
- * - 白名单免登录（permission.ts 中 /preview 前缀放行）
+ * - 预览目录免登录
  * - 使用独立 PreviewLayout（无 admin 侧边栏/头部）
  * - 直接复用 views/demo 下已有的完整演示页面
  */
 export const previewRoutes: RouteRecordRaw = {
-  path: '/preview',
+  path: PREVIEW_PATH,
   name: 'preview',
   component: () => import('_views/preview/PreviewLayout.vue'),
   redirect: '/preview/icon',
@@ -24,7 +32,7 @@ export const previewRoutes: RouteRecordRaw = {
     {
       path: 'business-workbench',
       name: 'preview-business-workbench',
-      component: () => import('_views/production-sales/sales-orders/index.vue'),
+      component: loadSalesOrders,
       meta: { title: '业务工作台' },
     },
     {
@@ -44,7 +52,7 @@ export const previewRoutes: RouteRecordRaw = {
     {
       path: 'production-sales/sales-orders',
       name: 'preview-sales-orders',
-      component: () => import('_views/production-sales/sales-orders/index.vue'),
+      component: loadSalesOrders,
       meta: { title: '销售订单协同' },
     },
     {

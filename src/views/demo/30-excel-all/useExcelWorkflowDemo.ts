@@ -165,6 +165,15 @@ export function useExcelWorkflowDemo() {
   const retry = (task: TaskPanelTask) => {
     if (task.status === 'failed') runTask(String(task.key), false)
   }
+  /** 同步释放已完成任务的工作簿快照，保留进行中及可重试任务。 */
+  const clearCompleted = () => {
+    if (pendingKeys.value.length) return
+    tasks.value = tasks.value.filter(task => {
+      if (task.status !== 'success') return true
+      scheduled.delete(String(task.key))
+      return false
+    })
+  }
   const download = async (task: TaskPanelTask) => {
     const key = String(task.key)
     const rows = scheduled.get(key)
@@ -191,7 +200,10 @@ export function useExcelWorkflowDemo() {
       message.error('下载导入样本失败，请重试')
     }
   }
-  onBeforeUnmount(() => timers.forEach(clearTimeout))
+  onBeforeUnmount(() => {
+    timers.forEach(clearTimeout)
+    scheduled.clear()
+  })
   return {
     adapter,
     tasks,
@@ -199,6 +211,7 @@ export function useExcelWorkflowDemo() {
     failOnce,
     queueExport,
     retry,
+    clearCompleted,
     download,
     downloadSample,
   }

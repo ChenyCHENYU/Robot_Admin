@@ -70,6 +70,33 @@ describe('真实匿名观测', () => {
       sanitizeTelemetryEvent({ ...event('4'), type: 'purchase' })
     ).toBeNull()
   })
+  test('云端菜单前缀在本地和聚合读写中一致且不放宽通用标识', () => {
+    const route = 'robot-menu:order-contract'
+    const item = event('visit', { route })
+    expect(sanitizeTelemetryEvent(item)).toEqual(item)
+    expect(sanitizeTelemetryEvent(event('id', { session: route }))).toBeNull()
+    const summary = {
+      ...summarizeTelemetry([item], now - 1, now),
+      scope: 'site',
+    }
+    expect(validateUsageSummary(summary).pages[0].route).toBe(route)
+    for (const invalid of [
+      'robot-menu:',
+      'user:private',
+      'robot-menu:a:b',
+      route + '?name=x',
+      route + '/child',
+      'a'.repeat(101),
+    ]) {
+      expect(sanitizeTelemetryEvent({ ...item, route: invalid })).toBeNull()
+      expect(() =>
+        validateUsageSummary({
+          ...summary,
+          pages: [{ ...summary.pages[0], route: invalid }],
+        })
+      ).toThrow('标识异常')
+    }
+  })
   test('保留七天和固定容量，过期与未来记录不能改变统计', () => {
     const store = createTelemetryStore(options)
     store.record(event('old', { timestamp: now - 8 * 86_400_000 }))

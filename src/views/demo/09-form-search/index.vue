@@ -247,13 +247,11 @@
     type SearchPreviewRow,
     SELECTION_SEARCH_FIELDS,
     filterSelectionPreview,
-  } from './data'
-  import {
     ORDER_TABS,
     ORDER_COLUMNS,
     ORDER_SEARCH_FIELDS,
     ORDER_FILTER_FIELDS,
-  } from './tabbedQuery'
+  } from './data'
   import { useOrderSearchDemo } from './useOrderSearchDemo'
 
   const message = useMessage()

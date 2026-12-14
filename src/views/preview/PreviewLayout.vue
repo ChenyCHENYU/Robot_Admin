@@ -37,8 +37,7 @@
         </template>
         <template #fallback>
           <div class="preview-loading">
-            <NSpin size="large" />
-            <span>组件加载中…</span>
+            <C_Loading label="组件加载中…" />
           </div>
         </template>
       </Suspense>
@@ -48,8 +47,6 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'ComponentPreviewLayout' })
-  import { onErrorCaptured, ref } from 'vue'
-  import { useRouter } from 'vue-router'
 
   const router = useRouter()
   const error = ref<Error | null>(null)
@@ -77,14 +74,9 @@
   }
 
   .preview-loading {
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    justify-content: center;
-    gap: 16px;
+    display: grid;
+    place-items: center;
     min-height: 60vh;
-    color: var(--app-text-tertiary, #999);
-    font-size: 14px;
   }
 
   .preview-error {

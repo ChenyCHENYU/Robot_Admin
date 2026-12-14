@@ -271,6 +271,7 @@
 </template>
 <script setup lang="ts">
   import type { TableColumn } from '@robot-admin/naive-ui-components/C_Table'
+  import { useFile } from '@robot-admin/file-utils/file'
   import { darkTheme } from 'naive-ui'
   const ledgerColumns: TableColumn<FactoryData>[] = [
     {
@@ -344,6 +345,7 @@
   } from './data'
   defineOptions({ name: 'Demo34ProductionCost' })
   const router = useRouter()
+  const { downloadJSON } = useFile()
   const screen = ref<HTMLElement>()
   const selectedId = ref('all')
   const search = ref('')
@@ -403,14 +405,7 @@
       summary: summary.value,
       rows: scopeRows.value,
     }
-    const url = URL.createObjectURL(
-      new Blob([JSON.stringify(data, null, 2)], { type: 'application/json' })
-    )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `cost-demo-${selectedId.value}.json`
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadJSON(data, `cost-demo-${selectedId.value}.json`)
   }
   /** 全屏由浏览器显式点击触发，不影响其他页面布局。 */
   const toggleFullscreen = async () => {

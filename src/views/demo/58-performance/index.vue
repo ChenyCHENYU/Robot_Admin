@@ -154,6 +154,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { useCSV } from '@robot-admin/file-utils/csv'
   import {
     PERFORMANCE_TEAMS,
     PERFORMANCE_WEEKS,
@@ -162,6 +163,7 @@
   } from './data'
   defineOptions({ name: 'Demo58Performance' })
   const router = useRouter()
+  const { download } = useCSV()
   const week = ref(5)
   const selectedTeam = ref('all')
   const scope = computed(() =>
@@ -189,43 +191,19 @@
   const maxPlan = computed(() =>
     Math.max(...trend.value.map(point => point.planned), 1)
   )
-  const exportCsv = () => {
-    const rows = [
-      [
-        '团队',
-        '周次',
-        '计划任务',
-        '完成任务',
-        '验收任务',
-        '通过任务',
-        '累计耗时（天）',
-      ],
-      ...currentTeams.value.map(team => [
-        team.name,
-        week.value + 1,
-        team.planned,
-        team.delivered,
-        team.checked,
-        team.accepted,
-        team.cycleDays,
-      ]),
-    ]
-    const text =
-      '\ufeff' +
-      rows
-        .map(row =>
-          row.map(value => `"${String(value).replace(/"/g, '""')}"`).join(',')
-        )
-        .join('\r\n')
-    const url = URL.createObjectURL(
-      new Blob([text], { type: 'text/csv;charset=utf-8' })
+  const exportCsv = () =>
+    download(
+      currentTeams.value.map(team => ({
+        团队: team.name,
+        周次: week.value + 1,
+        计划任务: team.planned,
+        完成任务: team.delivered,
+        验收任务: team.checked,
+        通过任务: team.accepted,
+        '累计耗时（天）': team.cycleDays,
+      })),
+      `team-performance-week-${week.value + 1}.csv`
     )
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `team-performance-week-${week.value + 1}.csv`
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

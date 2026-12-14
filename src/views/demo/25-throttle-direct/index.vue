@@ -37,32 +37,32 @@
                 <NButton
                   v-throttle="DEMO_CONFIG.DEFAULT_DELAY"
                   type="primary"
-                  @click="demo.basic.custom++"
+                  @click="basic.custom++"
                 >
                   节流按钮 (300ms)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.custom }}</NText>
+                <NText depth="3">点击计数: {{ basic.custom }}</NText>
               </div>
 
               <div class="demo-row">
                 <NButton
                   v-throttle
                   type="default"
-                  @click="demo.basic.default++"
+                  @click="basic.default++"
                 >
                   默认节流按钮 (300ms)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.default }}</NText>
+                <NText depth="3">点击计数: {{ basic.default }}</NText>
               </div>
 
               <div class="demo-row">
                 <NButton
                   type="warning"
-                  @click="demo.basic.normal++"
+                  @click="basic.normal++"
                 >
                   普通按钮 (无节流)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.normal }}</NText>
+                <NText depth="3">点击计数: {{ basic.normal }}</NText>
               </div>
             </div>
             <NDivider />
@@ -81,16 +81,16 @@
                 <NButton
                   v-throttle="{
                     delay: DEMO_CONFIG.SLOW_DELAY,
-                    handler: () => demo.config.executed++,
-                    onThrottle: () => demo.config.throttled++,
+                    handler: () => config.executed++,
+                    onThrottle: () => config.throttled++,
                   }"
                   type="info"
                 >
                   慢速节流 (1000ms)
                 </NButton>
                 <NSpace>
-                  <NText depth="3">执行: {{ demo.config.executed }}</NText>
-                  <NText depth="3">节流: {{ demo.config.throttled }}</NText>
+                  <NText depth="3">执行: {{ config.executed }}</NText>
+                  <NText depth="3">节流: {{ config.throttled }}</NText>
                 </NSpace>
               </div>
 
@@ -100,13 +100,13 @@
                     delay: DEMO_CONFIG.LEADING_DELAY,
                     leading: true,
                     trailing: false,
-                    handler: () => demo.config.leading++,
+                    handler: () => config.leading++,
                   }"
                   type="success"
                 >
                   仅前缘执行 (500ms)
                 </NButton>
-                <NText depth="3">执行计数: {{ demo.config.leading }}</NText>
+                <NText depth="3">执行计数: {{ config.leading }}</NText>
               </div>
 
               <div class="demo-row">
@@ -115,13 +115,13 @@
                     delay: DEMO_CONFIG.TRAILING_DELAY,
                     leading: false,
                     trailing: true,
-                    handler: () => demo.config.trailing++,
+                    handler: () => config.trailing++,
                   }"
                   type="error"
                 >
                   仅后缘执行 (600ms)
                 </NButton>
-                <NText depth="3">执行计数: {{ demo.config.trailing }}</NText>
+                <NText depth="3">执行计数: {{ config.trailing }}</NText>
               </div>
             </div>
             <NDivider />
@@ -137,11 +137,11 @@
           >
             <NSpace vertical>
               <NSpace>
-                <NSwitch v-model:value="demo.dynamic.enabled" />
+                <NSwitch v-model:value="dynamic.enabled" />
                 <NText>启用节流</NText>
 
                 <NInputNumber
-                  v-model:value="demo.dynamic.delay"
+                  v-model:value="dynamic.delay"
                   :min="DEMO_CONFIG.DELAY_MIN"
                   :max="DEMO_CONFIG.DELAY_MAX"
                   :step="DEMO_CONFIG.DELAY_STEP"
@@ -153,10 +153,10 @@
               </NSpace>
 
               <NSpace>
-                <NSwitch v-model:value="demo.dynamic.leading" />
+                <NSwitch v-model:value="dynamic.leading" />
                 <NText>前缘执行</NText>
 
-                <NSwitch v-model:value="demo.dynamic.trailing" />
+                <NSwitch v-model:value="dynamic.trailing" />
                 <NText>后缘执行</NText>
               </NSpace>
 
@@ -164,34 +164,32 @@
                 <div class="demo-row">
                   <NButton
                     v-throttle="{
-                      disabled: !demo.dynamic.enabled,
-                      delay: demo.dynamic.delay,
-                      leading: demo.dynamic.leading,
-                      trailing: demo.dynamic.trailing,
-                      handler: () => demo.dynamic.executed++,
-                      onThrottle: () => demo.dynamic.throttled++,
+                      disabled: !dynamic.enabled,
+                      delay: dynamic.delay,
+                      leading: dynamic.leading,
+                      trailing: dynamic.trailing,
+                      handler: () => dynamic.executed++,
+                      onThrottle: () => dynamic.throttled++,
                     }"
                     type="primary"
                   >
                     动态配置按钮
                   </NButton>
                   <NSpace>
-                    <NText depth="3">执行: {{ demo.dynamic.executed }}</NText>
-                    <NText depth="3">节流: {{ demo.dynamic.throttled }}</NText>
+                    <NText depth="3">执行: {{ dynamic.executed }}</NText>
+                    <NText depth="3">节流: {{ dynamic.throttled }}</NText>
                   </NSpace>
                 </div>
               </div>
 
               <NSpace>
-                <NTag
-                  >节流状态: {{ demo.dynamic.enabled ? '启用' : '禁用' }}</NTag
-                >
-                <NTag type="info">延迟: {{ demo.dynamic.delay }}ms</NTag>
+                <NTag>节流状态: {{ dynamic.enabled ? '启用' : '禁用' }}</NTag>
+                <NTag type="info">延迟: {{ dynamic.delay }}ms</NTag>
                 <NTag type="success">
-                  前缘: {{ demo.dynamic.leading ? '开启' : '关闭' }}
+                  前缘: {{ dynamic.leading ? '开启' : '关闭' }}
                 </NTag>
                 <NTag type="warning">
-                  后缘: {{ demo.dynamic.trailing ? '开启' : '关闭' }}
+                  后缘: {{ dynamic.trailing ? '开启' : '关闭' }}
                 </NTag>
               </NSpace>
             </NSpace>
@@ -205,7 +203,7 @@
             size="small"
           >
             <NTabs
-              v-model:value="demo.tabs.scenario"
+              v-model:value="tabs.scenario"
               type="line"
               size="small"
             >
@@ -218,18 +216,18 @@
                   <NSpace vertical>
                     <NSpace>
                       <NInput
-                        v-model:value="demo.search.keyword"
+                        v-model:value="search.keyword"
                         placeholder="输入搜索关键词"
                         style="width: 300px"
                       />
                       <NButton
-                        :key="demo.tabs.buttonKey"
+                        :key="tabs.buttonKey"
                         v-throttle="{
                           delay: DEMO_CONFIG.SEARCH_DELAY,
-                          handler: demo.search.execute,
+                          handler: searchExamples,
                         }"
                         type="primary"
-                        :loading="demo.search.loading"
+                        :loading="searchLoading"
                       >
                         搜索 (节流 500ms)
                       </NButton>
@@ -237,21 +235,20 @@
 
                     <div class="search-stats">
                       <NSpace>
-                        <NTag>搜索次数: {{ demo.search.count }}</NTag>
+                        <NTag>搜索次数: {{ search.count }}</NTag>
                         <NTag type="info"
-                          >关键词:
-                          {{ demo.search.appliedKeyword || '暂无' }}</NTag
+                          >关键词: {{ search.appliedKeyword || '暂无' }}</NTag
                         >
                       </NSpace>
                     </div>
 
                     <div
                       class="search-results"
-                      v-if="demo.search.results.length > 0"
+                      v-if="search.results.length > 0"
                     >
                       <NList>
                         <NListItem
-                          v-for="result in demo.search.results"
+                          v-for="result in search.results"
                           :key="result.id"
                         >
                           <NThing
@@ -262,7 +259,7 @@
                       </NList>
                     </div>
                     <NEmpty
-                      v-else-if="!demo.search.loading"
+                      v-else-if="!searchLoading"
                       description="没有符合关键词的条目"
                     />
                   </NSpace>
@@ -277,7 +274,7 @@
                 <div class="demo-container">
                   <div class="scroll-container">
                     <div
-                      v-for="item in demo.list.items"
+                      v-for="item in list.items"
                       :key="item.id"
                       class="scroll-item"
                     >
@@ -291,13 +288,13 @@
 
                     <div class="load-more-container">
                       <NButton
-                        :key="demo.tabs.buttonKey"
+                        :key="tabs.buttonKey"
                         v-throttle="{
                           delay: DEMO_CONFIG.LOAD_DELAY,
-                          handler: demo.list.loadMore,
+                          handler: loadMore,
                         }"
                         type="default"
-                        :loading="demo.list.loading"
+                        :loading="listLoading"
                         block
                       >
                         加载更多 (节流 800ms)
@@ -307,9 +304,9 @@
 
                   <div class="load-stats">
                     <NSpace>
-                      <NTag>加载次数: {{ demo.list.count }}</NTag>
+                      <NTag>加载次数: {{ list.count }}</NTag>
                       <NTag type="success"
-                        >总数据: {{ demo.list.items.length }}</NTag
+                        >总数据: {{ list.items.length }}</NTag
                       >
                     </NSpace>
                   </div>
@@ -327,11 +324,11 @@
                       <NButton
                         v-throttle="400"
                         type="primary"
-                        @click="demo.actions.liked++"
+                        @click="actions.liked++"
                       >
                         点赞 ❤️ (节流 400ms)
                       </NButton>
-                      <NText depth="3">点赞数: {{ demo.actions.liked }}</NText>
+                      <NText depth="3">点赞数: {{ actions.liked }}</NText>
                     </div>
 
                     <div class="demo-row">
@@ -342,13 +339,11 @@
                           trailing: false,
                         }"
                         type="info"
-                        @click="demo.actions.shared++"
+                        @click="actions.shared++"
                       >
                         分享 📤 (前缘节流 600ms)
                       </NButton>
-                      <NText depth="3"
-                        >分享次数: {{ demo.actions.shared }}</NText
-                      >
+                      <NText depth="3">分享次数: {{ actions.shared }}</NText>
                     </div>
 
                     <div class="demo-row">
@@ -359,12 +354,12 @@
                           trailing: true,
                         }"
                         type="warning"
-                        @click="demo.actions.downloaded++"
+                        @click="actions.downloaded++"
                       >
                         下载 📥 (后缘节流 1000ms)
                       </NButton>
                       <NText depth="3"
-                        >下载次数: {{ demo.actions.downloaded }}</NText
+                        >下载次数: {{ actions.downloaded }}</NText
                       >
                     </div>
                   </NSpace>
@@ -384,7 +379,7 @@
           size="small"
         >
           <NTabs
-            v-model:value="demo.tabs.code"
+            v-model:value="tabs.code"
             type="line"
             size="small"
           >
@@ -407,12 +402,88 @@
 </template>
 
 <script setup lang="ts">
-  defineOptions({ name: 'Demo25ThrottleDirect' })
-  import { CODE_EXAMPLES } from './codeExamples'
-  import { DEMO_CONFIG, TAB_TITLES } from './data'
-  import { useThrottleDemo } from './useThrottleDemo'
+  import { useTimeoutFn } from '@vueuse/core'
+  import {
+    CODE_EXAMPLES,
+    DEMO_CONFIG,
+    makeScrollItems,
+    SEARCH_EXAMPLES,
+    TAB_TITLES,
+  } from './data'
 
-  const demo = useThrottleDemo()
+  defineOptions({ name: 'Demo25ThrottleDirect' })
+  const tabs = reactive({ code: 'basic', scenario: 'search', buttonKey: 0 })
+  const basic = reactive({ custom: 0, default: 0, normal: 0 })
+  const config = reactive({
+    executed: 0,
+    throttled: 0,
+    leading: 0,
+    trailing: 0,
+  })
+  const dynamic = reactive({
+    enabled: true,
+    delay: 500,
+    leading: true,
+    trailing: true,
+    executed: 0,
+    throttled: 0,
+  })
+  const actions = reactive({ liked: 0, shared: 0, downloaded: 0 })
+  const search = reactive({
+    keyword: '',
+    appliedKeyword: '',
+    results: SEARCH_EXAMPLES.slice(0, 3),
+    count: 0,
+  })
+  const list = reactive({ items: makeScrollItems(1, 6), count: 0 })
+
+  // 指令负责限频。这里的延迟只模拟提交关键词快照和列表结果回传。
+  const {
+    isPending: searchLoading,
+    start: requestSearch,
+    stop: stopSearch,
+  } = useTimeoutFn(
+    (keyword: string) => {
+      const query = keyword.toLowerCase()
+      search.results = SEARCH_EXAMPLES.filter(item =>
+        (item.title + item.description).toLowerCase().includes(query)
+      )
+    },
+    DEMO_CONFIG.SEARCH_RESPONSE_DELAY,
+    { immediate: false }
+  )
+  const {
+    isPending: listLoading,
+    start: requestMore,
+    stop: stopLoading,
+  } = useTimeoutFn(
+    () => {
+      list.items.push(...makeScrollItems(list.items.length + 1, 3))
+    },
+    DEMO_CONFIG.LOAD_RESPONSE_DELAY,
+    { immediate: false }
+  )
+
+  const searchExamples = () => {
+    const keyword = search.keyword.trim()
+    if (!keyword) return
+    search.count++
+    search.appliedKeyword = keyword
+    requestSearch(keyword)
+  }
+  const loadMore = () => {
+    if (listLoading.value) return
+    list.count++
+    requestMore()
+  }
+  const cancelPending = () => {
+    stopSearch()
+    stopLoading()
+    tabs.buttonKey++
+  }
+
+  watch(() => tabs.scenario, cancelPending)
+  onDeactivated(cancelPending)
 </script>
 
 <style lang="scss" scoped>

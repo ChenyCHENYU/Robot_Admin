@@ -243,7 +243,7 @@
       >
       <NDescriptions
         v-else
-        label-placement="top"
+        label-placement="left"
         :column="1"
         bordered
         ><NDescriptionsItem label="标题">{{

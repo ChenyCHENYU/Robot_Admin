@@ -58,6 +58,36 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1720, height: 1100 })
 })
 
+test('远程销售订单详情在桌面和手机上都横排标签和值', async ({ page }, info) => {
+  await open(page)
+  await page
+    .getByRole('button', { name: 'SO-20261112-004', exact: true })
+    .click()
+  const detail = page.getByRole('dialog').filter({ hasText: '销售订单详情' })
+  await expect(detail).toContainText('SO-20261112-004')
+  const summary = detail.locator('.ps-detail-summary')
+  const checkPairs = () =>
+    summary.locator('.c-descriptions__field').evaluateAll(fields =>
+      fields.every(field => {
+        const label = field.querySelector('dt')!.getBoundingClientRect()
+        const value = field.querySelector('dd')!.getBoundingClientRect()
+        return value.left > label.right && Math.abs(value.top - label.top) < 8
+      })
+    )
+  await expect(summary.locator('dt')).toHaveCount(8)
+  await expect.poll(checkPairs).toBe(true)
+  await detail.screenshot({
+    path: info.outputPath('remote-sales-order-detail.png'),
+    animations: 'disabled',
+  })
+
+  await page.setViewportSize({ width: 390, height: 840 })
+  await expect.poll(checkPairs).toBe(true)
+  await expect(detail).toBeInViewport({ ratio: 1 })
+  await detail.getByRole('button', { name: '关闭详情', exact: true }).click()
+  await expect(detail).toBeHidden()
+})
+
 test('台账直接跳页，点击明细单元格保留批量勾选', async ({ page }) => {
   await open(page)
   const orders = page.locator('[aria-label="远程订单列表"]')
@@ -139,8 +169,7 @@ test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({
     name: '订单主档与商品明细分栏',
     exact: true,
   })
-  const grip = separator.locator('.split-gutter__visual')
-  await grip.click()
+  await separator.click()
   const size = async () => Number(await separator.getAttribute('aria-valuenow'))
   const start = await size()
   expect(start).toBeGreaterThan(
@@ -149,14 +178,14 @@ test('矮窗口保留右侧内分栏行程，单击手柄保持尺寸', async ({
   expect(start).toBeLessThan(
     Number(await separator.getAttribute('aria-valuemax'))
   )
-  await grip.click()
+  await separator.click()
   expect(await size()).toBe(start)
 
   const verifyDrag = async (delta: number) => {
     // 矮窗口滚动和上一次拖动都可能改变手柄位置，重新对齐鼠标再按下。
-    await grip.hover()
+    await separator.hover()
     const before = await size()
-    const box = (await grip.boundingBox())!
+    const box = (await separator.boundingBox())!
     const x = box.x + box.width / 2
     const y = box.y + box.height / 2
     await page.mouse.move(x, y)
@@ -207,7 +236,7 @@ test('左右工作区等高，右侧上下可拖动；调整尺寸保留搜索�
   await outer.focus()
   await outer.press('ArrowRight')
   const valueBefore = await inner.getAttribute('aria-valuenow')
-  const handle = await inner.locator('.split-gutter__visual').boundingBox()
+  const handle = await inner.boundingBox()
   await page.mouse.move(
     handle!.x + handle!.width / 2,
     handle!.y + handle!.height / 2

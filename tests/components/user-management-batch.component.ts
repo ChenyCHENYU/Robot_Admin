@@ -28,7 +28,10 @@ const api = vi.hoisted(() => ({
 
 vi.mock('@/api/user-manage', () => api)
 vi.mock('@/stores/user', () => ({
-  s_userStore: () => ({ token: 'session', activeContext: { id: 'company' } }),
+  s_userStore: () => ({
+    activeContext: { id: 'company' },
+    captureSession: () => () => true,
+  }),
 }))
 
 test('一条删除冲突仍等待其他写入，最后重新读取台账', async () => {

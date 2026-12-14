@@ -105,7 +105,7 @@
         ref="loginRef"
         title="Robot Admin"
         subtitle="欢迎回来，登录后开启从容的一天"
-        :features="loginFeatures"
+        :features="LOGIN_FEATURES"
         storage-key="robot-admin-enterprise-login"
         :loading="loading"
         :submit-disabled="page.companyLoading"
@@ -219,11 +219,11 @@
 </template>
 
 <script setup lang="ts">
-  import { getAuthorizedLandingPath } from '@/router/d_routeIdentity'
+  import { getAuthorizedLandingPath } from '@/router/d_routeRecords'
   import { s_permissionStore } from '@/stores/permission'
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { initDynamicRouter } from '@/router/dynamicRouter'
-  import { preloadAuthenticatedShell } from '@/router/authenticatedShell'
+  import { preloadAuthenticatedShell } from '@/router/routePrefetch'
   import { s_userStore } from '@/stores/user/index'
   import {
     activateAuthContextApi,
@@ -236,7 +236,7 @@
   import { applyAuthSession } from '@/utils/d_authSession'
   import { notifyLoginSuccess } from '@/utils/d_authNotification'
   import { useLoginController } from '@/composables/useLoginController'
-  import { resolveLoginDefaults, resolveLoginFeatures } from './data'
+  import { LOGIN_FEATURES, resolveLoginDefaults } from './data'
   import {
     LOGIN_CAPTCHA_CHALLENGE_URL,
     LOGIN_CAPTCHA_PROVIDER,
@@ -252,7 +252,6 @@
   const userStore = s_userStore()
   const authMode = getAuthMode()
   const loginDefaults = resolveLoginDefaults(authMode)
-  const loginFeatures = resolveLoginFeatures()
 
   const controller = useLoginWorkspace()
   const page = proxyRefs(controller)
@@ -347,11 +346,12 @@
     response: LoginResponse,
     fallbackUsername = ''
   ) => {
-    const token = applyAuthSession(response, fallbackUsername)
+    applyAuthSession(response, fallbackUsername)
+    const isCurrent = userStore.captureSession()
     // 布局预热是优化，不作为认证成功的额外阻塞条件。
     void preloadAuthenticatedShell().catch(() => undefined)
     const ok = await initDynamicRouter()
-    if (userStore.token !== token) return
+    if (!isCurrent()) return
     if (!ok) {
       userStore.clearSession()
       throw new Error('动态路由初始化失败')
@@ -360,7 +360,7 @@
     await router.replace(
       getAuthorizedLandingPath(s_permissionStore().authMenuList)
     )
-    if (userStore.token === token)
+    if (isCurrent())
       notifyLoginSuccess(
         userStore.userInfo.displayName ||
           userStore.userInfo.username ||

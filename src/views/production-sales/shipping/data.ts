@@ -13,6 +13,7 @@ import type {
   ResourceScheduleRange,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
+import type { TimelineItem } from '@robot-admin/naive-ui-components/C_Timeline'
 import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
 import { createSpec, SPEC_RULES } from '@robot-admin/form-validate'
 import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
@@ -157,6 +158,26 @@ export const SHIPMENT_DESCRIPTIONS = [
   { key: 'driver', label: '驾驶员' },
   { key: 'gate', label: '装车货位' },
 ] satisfies DescriptionField<Shipment & { driver: string; gate: string }>[]
+
+/** 交付进程与详情快照使用同一个发运状态。 */
+export const shipmentTimeline = (
+  status: Shipment['status']
+): TimelineItem[] => [
+  { id: 'created', title: '发运任务已建立', status: 'success' },
+  {
+    id: 'loading',
+    title:
+      status === 'waiting'
+        ? '等待库存匹配与车辆配载'
+        : '车辆已安排，装车单已建立',
+    status: status === 'waiting' ? 'default' : 'success',
+  },
+  {
+    id: 'departed',
+    title: status === 'departed' ? '车辆已确认出厂' : '等待装车及出厂校核',
+    status: status === 'departed' ? 'success' : 'default',
+  },
+]
 
 export const SHIPPING_FIELDS: SearchFormItem<ShippingQuery>[] = [
   { prop: 'keyword', label: '发运单 / 客户', type: 'input' },

@@ -243,7 +243,6 @@
       label: '导出 Excel',
       icon: 'mdi:download',
       type: 'primary',
-      loading: () => view.report.exporting,
       onClick: view.report.exportXlsx,
     },
   ])

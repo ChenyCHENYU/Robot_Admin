@@ -318,6 +318,39 @@ test('Markdown 文档分别保留修改，实际保存、刷新恢复与导出�
   await page.reload()
   await expect(page.locator('.cm-content')).toContainText('浏览器验收')
 })
+
+test('Markdown 自动保存合并连续输入，立即切换文档也保留草稿', async ({
+  page,
+}) => {
+  await page.goto('/#/editor/markdown-editor')
+  const editor = page.locator('.cm-content[contenteditable=true]')
+  await expect(editor).toBeVisible()
+  await page.clock.install()
+  const savedDraft = () =>
+    page.evaluate(
+      () =>
+        JSON.parse(
+          localStorage.getItem('robot-admin:markdown-workspace:v1') ?? '{}'
+        ).drafts?.notes
+    )
+
+  await editor.click()
+  await editor.press('ControlOrMeta+A')
+  await page.keyboard.insertText('第一次输入')
+  await page.clock.runFor(350)
+  await page.keyboard.insertText('和连续输入')
+  await page.clock.runFor(350)
+  expect(await savedDraft()).toBeUndefined()
+  await page.clock.runFor(750)
+  expect(await savedDraft()).toBe('第一次输入和连续输入')
+
+  await page.keyboard.insertText('，切换前补充')
+  await page.getByRole('button', { name: /版本发布说明.md/ }).click()
+  expect(await savedDraft()).toBe('第一次输入和连续输入，切换前补充')
+  await page.reload()
+  await expect(page.locator('.cm-content')).toContainText('切换前补充')
+})
+
 for (const theme of ['light', 'dark'])
   for (const route of [
     '/plugins/barcode',

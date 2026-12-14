@@ -14,6 +14,7 @@ import type {
   ResetPasswordForm,
   DeptData,
   DeptTreeOption,
+  RoleData,
 } from '@/api/user-manage.contract'
 
 // ==================== UI 配置常量 ====================
@@ -187,6 +188,16 @@ export const DEFAULT_RESET_PASSWORD_FORM: ResetPasswordForm = {
   newPassword: '',
   confirmPassword: '',
 }
+
+/** 缺少类型约束时保留服务端返回的可用角色，不从角色 ID 推断权限。 */
+export const createUserRoleOptions = (roles: RoleData[], userType?: UserType) =>
+  roles
+    .filter(
+      role =>
+        role.status === 1 &&
+        (!userType || !role.userTypes || role.userTypes.includes(userType))
+    )
+    .map(role => ({ label: role.name, value: role.id }))
 
 /**
  * 根据 ID 或类型查找任意层级的部门节点

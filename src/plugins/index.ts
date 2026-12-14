@@ -10,7 +10,6 @@
 export * from './loading'
 export * from './store'
 export * from './naive-ui-plugin'
-export * from './passive-scroll'
 export * from './analytics'
 export * from './request-core' // 🆕 Request Core 插件
 export * from './layout' // 🆕 布局系统插件

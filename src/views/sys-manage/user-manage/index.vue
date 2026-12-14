@@ -140,6 +140,7 @@
               :row-class-name="view.ledger.rowClass"
               :config="{
                 actions: view.ledger.actions,
+                edit: true,
                 selection: true,
                 pagination: view.ledger.pagination,
                 display: { scrollX: 1500 },

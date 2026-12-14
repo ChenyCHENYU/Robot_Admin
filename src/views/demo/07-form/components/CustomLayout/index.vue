@@ -124,6 +124,7 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'Demo07FormCustomLayout' })
+  import { downloadBlob } from '@robot-admin/file-utils'
   import type {
     FormOption,
     FormInstance,
@@ -355,14 +356,7 @@
 
     const dataStr = JSON.stringify(exportData, null, 2)
     const blob = new Blob([dataStr], { type: 'application/json' })
-    const url = URL.createObjectURL(blob)
-    const link = document.createElement('a')
-    link.href = url
-    link.download = `employee-data-${Date.now()}.json`
-    document.body.appendChild(link)
-    link.click()
-    document.body.removeChild(link)
-    URL.revokeObjectURL(url)
+    downloadBlob(blob, `employee-data-${Date.now()}.json`)
 
     message.success(
       `已导出 ${actualFields.value.length} 个字段的数据 ${Object.keys(validFormData.value).length > 0 ? '(含数据)' : '(仅结构)'}`

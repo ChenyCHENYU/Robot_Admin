@@ -16,31 +16,6 @@ import { useMapService } from './useMapService'
 export function useMapWorkspace() {
   const message = useMessage()
   const mapRef = ref<MapExpose | null>(null)
-  const canvasRef = ref<HTMLElement | null>(null)
-  let resizeObserver: ResizeObserver | undefined
-  let resizeFrame = 0
-  /** 容器布局完成后刷新 SDK 坐标，合并侧栏动画中的连续尺寸变化。 */
-  const refreshCanvas = () => {
-    cancelAnimationFrame(resizeFrame)
-    resizeFrame = requestAnimationFrame(() => {
-      const canvas = canvasRef.value
-      if (canvas?.isConnected && canvas.clientWidth && canvas.clientHeight)
-        mapRef.value?.refresh()
-    })
-  }
-  /** 首次进入和 KeepAlive 恢复时重新观察实际画布。 */
-  const observeCanvas = () => {
-    resizeObserver?.disconnect()
-    if (!canvasRef.value) return
-    resizeObserver = new ResizeObserver(refreshCanvas)
-    resizeObserver.observe(canvasRef.value)
-    refreshCanvas()
-  }
-  /** 缓存隐藏或销毁后停止观察，避免后台刷新。 */
-  const stopObserving = () => {
-    resizeObserver?.disconnect()
-    cancelAnimationFrame(resizeFrame)
-  }
   /** 先无滚动聚焦地图，避免 Leaflet 默认聚焦使嵌套滚动区在按下与松开间跳动。 */
   const focusCanvas = (event: MouseEvent) => {
     if (event.button !== 0) return
@@ -67,10 +42,7 @@ export function useMapWorkspace() {
       : markers.value
   )
   const { status, layers, settings, showSettings } = useMapService({
-    ready: map => {
-      placement.bindMap(map)
-      refreshCanvas()
-    },
+    ready: placement.bindMap,
     reset: placement.stopPlacement,
   })
   const selected = computed(() =>
@@ -123,20 +95,16 @@ export function useMapWorkspace() {
     if (!mapRef.value?.fitToMarkers({ maxZoom: 14, padding: [40, 40] }))
       message.info('请先添加标记')
   }
-  onMounted(observeCanvas)
   watch(showSettings, show => {
     if (show) placement.cancelPlacement()
   })
+  /** 地图组件自行恢复画布，页面只恢复缓存停用时解绑的选点监听。 */
   onActivated(() => {
-    observeCanvas()
     const map = mapRef.value?.getMap()
     if (map) placement.bindMap(map)
   })
-  onDeactivated(stopObserving)
-  onBeforeUnmount(stopObserving)
   return {
     mapRef,
-    canvasRef,
     focusCanvas,
     status,
     layers,
