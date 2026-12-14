@@ -70,7 +70,8 @@ test('销售工作区按剩余空间分配，短明细释放高度，分栏和ta
     'input'
   )
   await expectFirstPagerUsable(
-    root.locator('.workbench-orders .mach-pagination')
+    root.locator('.workbench-orders .mach-pagination'),
+    'numbered'
   )
   const fullRows = await root
     .locator('.workbench-master-grid .mach-root')
@@ -174,22 +175,21 @@ test('拖动分割手柄保留页面滚动位置，标题与完整搜索区域�
         positions.push(parent.scrollTop)
       return positions
     })
-  const gutter = page.getByRole('separator', {
+  const separator = page.getByRole('separator', {
     name: '订单与单据详情',
     exact: true,
   })
-  const handle = gutter.locator('.split-gutter__visual')
   await expect(page.getByTestId('business-workbench')).not.toHaveClass(
     /-enter-|-leave-/
   )
-  await expect(handle).toBeInViewport()
+  await expect(separator).toBeInViewport()
   await expect(page.locator('.form-search-card')).toBeInViewport({ ratio: 1 })
   const before = await scrollPositions()
-  const box = (await handle.boundingBox())!
-  const originalSize = await gutter.getAttribute('aria-valuenow')
+  const box = (await separator.boundingBox())!
+  const originalSize = await separator.getAttribute('aria-valuenow')
   const canIncrease =
     Number(originalSize) <
-    Number(await gutter.getAttribute('aria-valuemax')) - 0.1
+    Number(await separator.getAttribute('aria-valuemax')) - 0.1
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await expect(page.locator('.c-split-pane')).not.toHaveClass(
@@ -206,7 +206,7 @@ test('拖动分割手柄保留页面滚动位置，标题与完整搜索区域�
     /c-split-pane--dragging/
   )
   await page.mouse.up()
-  await expect(gutter).not.toHaveAttribute('aria-valuenow', originalSize!)
+  await expect(separator).not.toHaveAttribute('aria-valuenow', originalSize!)
   await expect.poll(scrollPositions).toEqual(before)
   await expect(
     page.getByRole('heading', { name: '销售订单协同', exact: true })
@@ -225,7 +225,6 @@ test('矮屏分栏初始双向可拖，Home/End仍保留完整数据行、分页
     name: '订单与单据详情',
     exact: true,
   })
-  const handle = separator.locator('.split-gutter__visual')
   const workspace = root.locator('.workbench-layout')
   const first = root.locator('.workbench-orders')
   const min = Number(await separator.getAttribute('aria-valuemin'))
@@ -247,7 +246,7 @@ test('矮屏分栏初始双向可拖，Home/End仍保留完整数据行、分页
   const beforeScroll = await pageScroll()
   await inspect()
   const initialHeight = (await first.boundingBox())!.height
-  let box = (await handle.boundingBox())!
+  let box = (await separator.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 - 28, {
@@ -257,7 +256,7 @@ test('矮屏分栏初始双向可拖，Home/End仍保留完整数据行、分页
   await expect
     .poll(async () => (await first.boundingBox())!.height)
     .toBeLessThan(initialHeight - 25)
-  box = (await handle.boundingBox())!
+  box = (await separator.boundingBox())!
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2)
   await page.mouse.down()
   await page.mouse.move(box.x + box.width / 2, box.y + box.height / 2 + 56, {
@@ -273,7 +272,8 @@ test('矮屏分栏初始双向可拖，Home/End仍保留完整数据行、分页
     await expect(root.locator('.workbench-search')).toBeInViewport({ ratio: 1 })
     await expect(workspace).toBeInViewport({ ratio: 1 })
     await expectFirstPagerUsable(
-      root.locator('.workbench-orders .mach-pagination')
+      root.locator('.workbench-orders .mach-pagination'),
+      'numbered'
     )
     const geometry = await root.evaluate(element => {
       const measure = (selector: string) => {

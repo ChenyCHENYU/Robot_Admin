@@ -1,0 +1,82 @@
+/*
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-07 19:01:03
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-07 19:01:03
+ * @FilePath: \Robot_Admin\src\styles\detail-layout.scss
+ * @Description: 只读字段横排与详情弹窗分栏，随使用页面加载
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+// 只读详情的标签和值共用一行。字段组列数仍由组件根据可用宽度决定。
+.ps-detail-modal .c-descriptions .c-descriptions__field,
+.detail-fields .c-descriptions__field,
+dl.detail-fields > div,
+dl.detail-list {
+  display: grid;
+  grid-template-columns: min(5.5rem, 46%) minmax(0, 1fr);
+  align-items: baseline;
+  gap: 8px;
+
+  dd {
+    min-width: 0;
+    margin: 0;
+    font-variant-numeric: tabular-nums;
+    overflow-wrap: anywhere;
+  }
+}
+
+.detail-list dt {
+  color: var(--app-text-secondary);
+}
+
+.ps-detail-summary {
+  padding: 12px 14px;
+  border: 1px solid var(--app-border-default);
+  border-radius: 8px;
+  background: color-mix(in srgb, var(--app-primary) 4%, var(--app-bg-content));
+}
+
+.ps-detail-modal .c-descriptions dd {
+  font-weight: 600;
+}
+
+.ps-detail-modal .n-alert + .ps-detail-summary {
+  margin-block-start: 10px;
+}
+
+.ps-detail-sections {
+  display: grid;
+  grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr);
+  gap: 14px;
+}
+
+.ps-detail-section {
+  min-width: 0;
+  padding: 14px 16px;
+  border: 1px solid var(--app-border-default);
+  border-radius: 8px;
+  background: var(--app-bg-content);
+
+  h3 {
+    margin: 0 0 12px;
+    padding-block-end: 8px;
+    border-block-end: 1px solid var(--app-border-default);
+    font-size: 13px;
+    font-weight: 650;
+  }
+}
+
+.ps-detail-section--progress {
+  background: color-mix(in srgb, var(--app-primary) 4%, var(--app-bg-content));
+}
+
+@media (max-width: 720px) {
+  .ps-detail-sections {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 10px;
+  }
+
+  .ps-detail-section {
+    padding: 12px;
+  }
+}

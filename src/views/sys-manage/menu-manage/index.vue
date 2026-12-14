@@ -202,7 +202,7 @@
           </div>
           <section class="detail-section">
             <h3>路由信息</h3>
-            <dl class="menu-facts">
+            <dl class="menu-facts detail-fields">
               <div
                 ><dt>路由标识</dt
                 ><dd
@@ -426,6 +426,7 @@
 </template>
 
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import { NTreeSelect } from 'naive-ui/es'
   import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
   import type {

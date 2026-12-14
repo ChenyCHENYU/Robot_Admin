@@ -65,10 +65,6 @@ export function useRemoteWorkbench() {
   const faults = reactive({ ...DEFAULT_FAULTS })
   const api = createRemoteOrderDemoApi(faults)
   const query = ref<OrderSearch>({ keyword: '', status: null, urgent: null })
-  // 兼容锁定的 0.42.15。条件由显式 reload 提交，回执只匹配该次请求的信号。
-  let submittedQuery = { ...query.value }
-  let requestedSignal: AbortSignal | undefined
-  let acceptedSignal: AbortSignal | undefined
   const removingId = ref<string | null>(null)
   const confirmation = shallowRef<AbortController | null>(null)
   const detailVisible = ref(false)
@@ -117,18 +113,17 @@ export function useRemoteWorkbench() {
   })
   const orders = useMachTableQuery({
     rowKey: 'id',
-    query: () => submittedQuery,
+    // 输入中的搜索草稿不参与翻页，只有提交后才替换查询条件。
+    query: { ...query.value },
     pageSize: 6,
     pageSizeOptions: [6, 12],
     showPageJump: true,
     keepPreviousData: true,
     request: async params => {
-      requestedSignal = params.signal
       try {
-        const result = toOrderPage(
+        return toOrderPage(
           await (remote ? getRemoteOrdersApi(params) : api.getOrdersApi(params))
         )
-        return { ...result, signal: params.signal }
       } catch (error) {
         if (!isAbortError(error)) throw error
         throw createAbortError()
@@ -136,7 +131,6 @@ export function useRemoteWorkbench() {
     },
     errorOverlay: () => '订单查询暂不可用，请点击上方“重试订单”。',
     onSuccess: result => {
-      acceptedSignal = result.signal
       if (!activeOrder.value && result.rows[0]) activateOrder(result.rows[0])
       const refreshed = result.rows.find(
         row => row.id === activeOrder.value?.id
@@ -144,10 +138,6 @@ export function useRemoteWorkbench() {
       if (refreshed) editing.refresh(refreshed)
     },
   })
-  const submitOrders =
-    'submitQuery' in orders && typeof orders.submitQuery === 'function'
-      ? orders.submitQuery
-      : undefined
   useDictionaryRefresh([statusSource, urgentSource], () => {
     masterGrid.api.value?.view.refreshCells()
     details.grid.api.value?.view.refreshCells()
@@ -211,23 +201,6 @@ export function useRemoteWorkbench() {
   function openDetail(row: RemoteOrder) {
     detailRecord.value = { ...row }
     detailVisible.value = true
-  }
-
-  /** 等待本次查询生效，同条件重提也只发送一次请求。 */
-  async function search(values: OrderSearch): Promise<boolean> {
-    if (submitOrders) return submitOrders(values)
-
-    submittedQuery = { ...values }
-    orders.clearSelection()
-    const previousSignal = requestedSignal
-    const request = orders.reload({ resetPage: true })
-    const signal = requestedSignal
-    await request
-    return (
-      signal !== previousSignal &&
-      signal === acceptedSignal &&
-      signal?.aborted === false
-    )
   }
 
   /** 删除当前单据后清空工作区，下一次有效主表响应再选中首项。 */
@@ -375,7 +348,7 @@ export function useRemoteWorkbench() {
     labelWidth: 78,
     fieldMinWidth: 240,
     searchOnReset: true,
-    onSearch: search,
+    onSearch: orders.submitQuery,
   }
   const formFields = computed<FormOption<OrderDraft>[]>(() =>
     DRAFT_FIELDS.map(field =>

@@ -25,15 +25,18 @@ import {
 import { usePermissionImport } from './usePermissionImport'
 import { toPermissionDraft } from './d_permissionImport'
 import { createGovernanceColumns } from './d_columns'
+import { downloadBlob } from '@robot-admin/file-utils'
 import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
+import {
+  useFormModalEditor,
+  type FormModalMode,
+} from '@robot-admin/naive-ui-components/C_FormModal'
 import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 import type {
   FormConfig,
-  FormInstance,
   FormOption,
   FormRenderer,
   OptionSource,
-  SubmitEventPayload,
 } from '@robot-admin/naive-ui-components'
 import type { DetailConfig } from '@/components/local/c_detail/data'
 import {
@@ -45,7 +48,8 @@ import {
   type TempAuthorization,
   type PermissionConstraint,
   type AuditLogItem,
-  PERMISSION_FORM_RULES,
+  type TemporaryGrantForm,
+  createPermissionOptions,
   DEFAULT_PERMISSION_FORM_DATA,
   UI_CONFIG,
   PERMISSION_TYPE_CONFIG,
@@ -75,6 +79,8 @@ import type { RoleData } from '@/api/role-manage.contract'
 import type { PermissionDraft } from '@/api/permission-manage.contract'
 import { NRadioGroup, NRadio, NText } from 'naive-ui/es'
 
+const TEMP_AUTH_PAGE_SIZE = 20
+
 /** 创建权限管理页面的独立状态与业务行为。 */
 export function usePermissionManagement() {
   const message = useMessage()
@@ -85,18 +91,12 @@ export function usePermissionManagement() {
   const activeTab = ref('resources')
   const loadedTabs = new Set<string>()
   const exportLoading = ref(false)
-  const showModal = ref(false)
   const showPermissionDetail = ref(false)
   const detailLoading = ref(false)
-  const modalMode = ref<'add' | 'edit'>('add')
-  const formRef = ref<FormInstance<PermissionFormData> | null>(null)
-  const tempAuthFormRef = ref<FormInstance<typeof tempAuthForm> | null>(null)
+  const { editor: permissionEditor, open: openPermission } =
+    useFormModalEditor(handleSavePermission)
   const tableRef = ref()
   const currentPermission = ref<PermissionData | null>(null)
-
-  const formData = reactive<PermissionFormData>({
-    ...DEFAULT_PERMISSION_FORM_DATA,
-  })
 
   const searchForm = reactive<SearchForm>({
     keyword: '',
@@ -142,25 +142,21 @@ export function usePermissionManagement() {
   const selectedDataPermission = ref<DataPermissionRule | null>(null)
 
   // ============ 临时授权状态 ============
-  const showTempAuthModal = ref(false)
+  const { editor: grantEditor, open: openGrant } =
+    useFormModalEditor(handleSaveTempAuth)
   const tempAuthList = ref<TempAuthorization[]>([])
   const tempAuthPage = ref(1)
   const tempAuthTotal = ref(0)
-  const tempAuthForm = reactive({
-    targetRole: null as string | null,
-    userId: null as string | null,
-    permissions: [] as string[],
-    reason: '',
-    dateRange: null as [number, number] | null,
-    remark: '',
-  })
-
   const currentGrantScopeId = () => users.activeContext?.id
   let grantContextId: string | undefined
-  watch(currentGrantScopeId, () => {
-    tempAuthForm.userId = null
-    showTempAuthModal.value = false
-  })
+  watch(
+    currentGrantScopeId,
+    () => {
+      grantEditor.close()
+      permissionEditor.close()
+    },
+    { flush: 'sync' }
+  )
   const governanceCapabilities = ref<GovernanceCapabilities>({
     dataScope: { read: false, write: false },
     fieldPermission: { read: false, write: false },
@@ -203,10 +199,6 @@ export function usePermissionManagement() {
   } | null>(null)
 
   // ============ 计算属性 ============
-  const modalTitle = computed(() =>
-    modalMode.value === 'add' ? '新增权限' : '编辑权限'
-  )
-
   const hasActiveFilters = computed(() =>
     Boolean(
       searchForm.keyword ||
@@ -519,12 +511,10 @@ export function usePermissionManagement() {
       const blob = new Blob([JSON.stringify(exportData, null, 2)], {
         type: 'application/json',
       })
-      const url = URL.createObjectURL(blob)
-      const a = document.createElement('a')
-      a.href = url
-      a.download = `permissions_${new Date().toISOString().slice(0, 10)}.json`
-      a.click()
-      URL.revokeObjectURL(url)
+      downloadBlob(
+        blob,
+        `permissions_${new Date().toISOString().slice(0, 10)}.json`
+      )
       message.success(`成功导出 ${exportData.length} 条权限数据`)
     } finally {
       exportLoading.value = false
@@ -544,7 +534,7 @@ export function usePermissionManagement() {
     const next = { ...permission }
     next.name = `${permission.name} - 副本`
     next.code = `${permission.code}_copy`
-    openPermissionModal(next, 'add')
+    openPermissionModal(next, 'create')
   }
 
   const togglePermissionStatus = async (permission: PermissionData) => {
@@ -593,56 +583,45 @@ export function usePermissionManagement() {
 
   const openPermissionModal = (
     permission?: PermissionData,
-    mode: 'add' | 'edit' = permission ? 'edit' : 'add'
+    mode: FormModalMode = permission ? 'edit' : 'create'
   ) => {
-    modalMode.value = mode
-    delete formData.id
-    if (permission) {
-      Object.assign(formData, {
-        id: mode === 'edit' ? permission.id : undefined,
-        name: permission.name,
-        code: permission.code,
-        type: permission.type,
-        module: permission.module,
-        description: permission.description || '',
-        resources: Array.isArray(permission.resources)
-          ? permission.resources.join(', ')
-          : '',
-        sort: permission.sort,
-        status: permission.status,
-        remark: permission.remark || '',
-      })
-    } else {
-      Object.assign(formData, DEFAULT_PERMISSION_FORM_DATA)
-    }
-    showModal.value = true
-  }
-
-  const closePermissionModal = () => {
-    showModal.value = false
-    delete formData.id
-    Object.assign(formData, DEFAULT_PERMISSION_FORM_DATA)
-  }
-
-  const handleTypeChange = (type: string) => {
-    if (formData.module && type) generateCode()
+    const draft = permission
+      ? {
+          ...toPermissionDraft(permission),
+          id: mode === 'edit' ? permission.id : undefined,
+          resources: permission.resources.join(', '),
+        }
+      : DEFAULT_PERMISSION_FORM_DATA
+    openPermission(draft, mode === 'edit' ? '编辑权限' : '新增权限', mode)
   }
 
   const generateCode = () => {
-    if (!formData.module || !formData.type) return
-    const codeMap: Record<string, string> = {
-      module: formData.module,
-      function: `${formData.module}:manage`,
-      button: `${formData.module}:add`,
-      api: `${formData.module}:create`,
+    const draft = permissionEditor.model.value
+    if (!draft?.module || !draft.type || permissionEditor.mode.value === 'edit')
+      return
+    const suffix = {
+      module: '',
+      function: ':manage',
+      button: ':add',
+      api: ':create',
     }
-    formData.code = codeMap[formData.type] || ''
+    permissionEditor.setModel({
+      ...draft,
+      code: draft.module + suffix[draft.type],
+    })
   }
+  watch(
+    () => permissionEditor.model.value?.type,
+    (type, previous) => {
+      if (type && previous) generateCode()
+    }
+  )
 
   /** 提交权限与资源列表，成功后刷新列表。 */
-  async function handleSavePermission({
-    model,
-  }: SubmitEventPayload<PermissionFormData>): Promise<void> {
+  async function handleSavePermission(
+    model: PermissionFormData,
+    mode: FormModalMode
+  ): Promise<void> {
     const submitData: PermissionDraft = {
       ...model,
       resources: model.resources
@@ -654,7 +633,7 @@ export function usePermissionManagement() {
     }
 
     try {
-      if (modalMode.value === 'add') {
+      if (mode === 'create') {
         await createPermissionRecord(submitData)
         message.success('权限创建成功')
       } else if (model.id != null) {
@@ -663,7 +642,7 @@ export function usePermissionManagement() {
       }
       await refresh()
     } catch {
-      throw new Error(modalMode.value === 'add' ? '创建失败' : '修改失败')
+      throw new Error(mode === 'create' ? '创建失败' : '修改失败')
     }
   }
 
@@ -763,9 +742,7 @@ export function usePermissionManagement() {
 
   // ============ 临时授权事件处理 ============
   /** 按当前公司成员授予现有角色，提交后重读服务端事实。 */
-  async function handleSaveTempAuth({
-    model,
-  }: SubmitEventPayload<typeof tempAuthForm>): Promise<void> {
+  async function handleSaveTempAuth(model: TemporaryGrantForm): Promise<void> {
     if (!governanceCapabilities.value.temporaryRoleGrant.write)
       throw new Error('当前服务不支持临时角色授予')
     if (grantContextId !== currentGrantScopeId())
@@ -773,6 +750,9 @@ export function usePermissionManagement() {
     if (!model.userId || !model.targetRole)
       throw new Error('请选择目标成员和角色')
     if (!model.dateRange) throw new Error('请选择有效期')
+    const session = grantEditor.sessionKey?.value
+    const isCurrent = () =>
+      grantEditor.visible.value && session === grantEditor.sessionKey?.value
     await createTempAuthorizationApi({
       userId: model.userId,
       roleId: model.targetRole,
@@ -780,19 +760,13 @@ export function usePermissionManagement() {
       effectTo: formatGrantDateTime(model.dateRange[1]),
       reason: model.reason,
     })
+    if (!isCurrent()) return
     tempAuthPage.value = 1
-    await refreshGrantChanges()
-    if (!mockMode) await refreshCurrentAuthorization()
-    message.success('临时角色授予已创建')
-    tempAuthForm.targetRole = null
-    tempAuthForm.userId = null
-    tempAuthForm.permissions = []
-    tempAuthForm.reason = ''
-    tempAuthForm.dateRange = null
-    tempAuthForm.remark = ''
+    await refreshGrantChanges(isCurrent, '临时角色授予已创建')
   }
 
   const handleRevokeTempAuth = (auth: TempAuthorization) => {
+    const isCurrent = users.captureSession()
     dialog.warning({
       title: '撤销临时授权',
       content: `确定撤销成员「${auth.userNickname || auth.userId}」的角色「${auth.targetRoleName}」临时授权吗？`,
@@ -800,12 +774,12 @@ export function usePermissionManagement() {
       negativeText: '取消',
       onPositiveClick: async () => {
         try {
+          if (!isCurrent()) return
           await revokeTempAuthorizationApi(auth.id, auth.revision)
-          await refreshGrantChanges()
-          if (!mockMode) await refreshCurrentAuthorization()
-          message.success('临时授权已撤销')
+          if (isCurrent())
+            await refreshGrantChanges(isCurrent, '临时授权已撤销')
         } catch {
-          message.error('临时授权撤销失败')
+          if (isCurrent()) message.error('临时授权撤销失败')
           return false
         }
       },
@@ -878,7 +852,7 @@ export function usePermissionManagement() {
     try {
       const result = await grantListRequest.run(signal =>
         getTempAuthorizationsPageApi(
-          { page: tempAuthPage.value, pageSize: 20 },
+          { page: tempAuthPage.value, pageSize: TEMP_AUTH_PAGE_SIZE },
           signal
         )
       )
@@ -889,6 +863,19 @@ export function usePermissionManagement() {
     } catch {
       message.error('临时授权加载失败，请稍后重试')
     }
+  }
+
+  const tempAuthPagination = computed(() => ({
+    page: tempAuthPage.value,
+    pageSize: TEMP_AUTH_PAGE_SIZE,
+    total: tempAuthTotal.value,
+    remote: true,
+    showSizePicker: false,
+    showQuickJumper: false,
+  }))
+  const changeTemporaryGrantPage = (page: number) => {
+    tempAuthPage.value = page
+    return loadTemporaryGrants()
   }
 
   const loadAuditLogs = async () => {
@@ -964,18 +951,33 @@ export function usePermissionManagement() {
   const openTemporaryGrant = () => {
     if (!governanceCapabilities.value.temporaryRoleGrant.write) return
     grantContextId = currentGrantScopeId()
-    showTempAuthModal.value = true
+    openGrant(
+      { targetRole: null, userId: null, reason: '', dateRange: null },
+      '新增临时授权',
+      'create'
+    )
     if (!loadedTabs.has('comparison') && !rolesRequest.loading.value)
       void loadRoles()
   }
 
-  const refreshGrantChanges = async () => {
+  /** 授权写入已经成功，刷新失败时不能引导重复提交。 */
+  const refreshGrantChanges = async (
+    isCurrent: () => boolean,
+    success: string
+  ) => {
     if (activeTab.value === 'audit-log') {
       await Promise.all([loadTemporaryGrants(), loadAuditLogs()])
     } else {
       auditRequest.cancel()
       loadedTabs.delete('audit-log')
       await loadTemporaryGrants()
+    }
+    if (!isCurrent()) return
+    try {
+      if (!mockMode) await refreshCurrentAuthorization()
+      if (isCurrent()) message.success(success)
+    } catch {
+      if (isCurrent()) message.warning('授权已提交，请刷新页面重新获取权限')
     }
   }
 
@@ -1026,96 +1028,21 @@ export function usePermissionManagement() {
     if (request && !loadedTabs.has(tab) && !request.loading.value)
       void request.load()
   })
-  const formOptions = computed<FormOption<PermissionFormData>[]>(() => {
-    const options: FormOption<PermissionFormData>[] = [
-      {
-        prop: 'name',
-        label: '权限名称',
-        type: 'input',
-        placeholder: '请输入权限名称',
-        rules: PERMISSION_FORM_RULES.name,
-      },
-      {
-        prop: 'type',
-        label: '权限类型',
-        type: 'select',
-        children: UI_CONFIG.permissionType,
-        rules: PERMISSION_FORM_RULES.type,
-      },
-      {
-        prop: 'module',
-        label: '所属模块',
-        type: 'select',
-        children: SYSTEM_MODULES,
-        rules: PERMISSION_FORM_RULES.module,
-      },
-      {
-        prop: 'sort',
-        label: '排序',
-        type: 'inputNumber',
-        attrs: { min: 0, max: 9999, style: { width: '100%' } },
-        rules: PERMISSION_FORM_RULES.sort,
-      },
-      {
-        prop: 'code',
-        label: '权限编码',
-        type: 'permissionCode',
-        placeholder: '自动生成或手动输入',
-        disabled: modalMode.value === 'edit',
-        rules: PERMISSION_FORM_RULES.code,
-        layout: { span: 2 },
-      },
-      {
-        prop: 'resources',
-        label: '关联资源',
-        type: 'textarea',
-        placeholder: '请输入关联资源，多个用逗号分隔',
-        attrs: { rows: 2 },
-        layout: { span: 2 },
-      },
-      {
-        prop: 'description',
-        label: '权限描述',
-        type: 'textarea',
-        placeholder: '请输入权限描述',
-        attrs: { rows: 3 },
-        layout: { span: 2 },
-      },
-      {
-        prop: 'status',
-        label: '权限状态',
-        type: 'permissionStatus',
-        attrs: { checkedValue: 1, uncheckedValue: 0 },
-        layout: { span: 2 },
-      },
-      {
-        prop: 'remark',
-        label: '备注',
-        type: 'textarea',
-        placeholder: '请输入备注信息',
-        attrs: { rows: 2 },
-        layout: { span: 2 },
-      },
-    ]
-    return options.map(option => ({
-      ...option,
-      disabled: !!formRef.value?.isSubmitting || option.disabled,
-    }))
-  })
-  const formConfig = computed<FormConfig<PermissionFormData>>(() => ({
+  const formOptions = computed(() =>
+    createPermissionOptions(permissionEditor.mode.value === 'edit')
+  )
+  const formConfig: FormConfig<PermissionFormData> = {
     layout: 'grid',
     grid: { cols: 2, gutter: 16 },
     labelPlacement: 'left',
     labelWidth: 100,
-    showActions: false,
     preserveRemovedFields: true,
-    onSubmit: handleSavePermission,
-  }))
+  }
   const formRenderers: Record<string, FormRenderer> = {
     permissionCode: props =>
       h(NInput, props, {
         suffix: () =>
-          modalMode.value === 'add'
+          permissionEditor.mode.value === 'create'
             ? h(
                 NButton,
                 {
@@ -1131,16 +1058,9 @@ export function usePermissionManagement() {
     permissionStatus: props =>
       h(NSwitch, props, { checked: () => '启用', unchecked: () => '禁用' }),
   }
-  /** 模型同步后再生成编码，避免联动结果被输入事件覆盖。 */
-  function updatePermissionForm(model: PermissionFormData) {
-    const typeChanged = model.type !== formData.type
-    Object.assign(formData, model)
-    if (typeChanged) handleTypeChange(model.type)
-  }
-  const tempAuthOptions = computed<FormOption<typeof tempAuthForm>[]>(() => [
+  const tempAuthOptions = computed<FormOption<TemporaryGrantForm>[]>(() => [
     {
       prop: 'targetRole',
-      disabled: () => !!tempAuthFormRef.value?.isSubmitting,
       label: '授予角色',
       type: 'select',
       children: compareRoleOptions.value,
@@ -1150,7 +1070,6 @@ export function usePermissionManagement() {
     },
     {
       prop: 'userId',
-      disabled: () => !!tempAuthFormRef.value?.isSubmitting,
       label: '目标成员',
       type: 'select',
       placeholder: '按昵称或账号搜索当前公司成员',
@@ -1162,7 +1081,6 @@ export function usePermissionManagement() {
     },
     {
       prop: 'reason',
-      disabled: () => !!tempAuthFormRef.value?.isSubmitting,
       label: '授权原因',
       type: 'textarea',
       placeholder: '请说明临时授权原因',
@@ -1171,20 +1089,12 @@ export function usePermissionManagement() {
     },
     {
       prop: 'dateRange',
-      disabled: () => !!tempAuthFormRef.value?.isSubmitting,
       label: '有效期',
       type: 'datePicker',
       attrs: { type: 'datetimerange', style: { width: '100%' } },
       rules: [PRESET_RULES.required('有效期', 'change')],
     },
   ])
-  const tempAuthConfig = computed<FormConfig<typeof tempAuthForm>>(() => ({
-    labelPlacement: 'left',
-    labelWidth: 100,
-    showActions: false,
-    onSubmit: handleSaveTempAuth,
-  }))
-
   const { dataPermissionColumns, tempAuthColumns } = createGovernanceColumns({
     handleEditDataPermission: row => handleEditDataPermission(row),
     handleEditScope: row => handleEditScope(row),
@@ -1203,8 +1113,6 @@ export function usePermissionManagement() {
     handleRefresh,
     permissionImport,
     tableRef,
-    formRef,
-    tempAuthFormRef,
     resources: proxyRefs({
       exportLoading,
       searchForm,
@@ -1225,16 +1133,11 @@ export function usePermissionManagement() {
       handleRowDelete,
     }),
     resourceEditor: proxyRefs({
-      visible: showModal,
-      mode: modalMode,
-      data: formData,
-      title: modalTitle,
+      editor: permissionEditor,
       open: openPermissionModal,
-      close: closePermissionModal,
       options: formOptions,
       config: formConfig,
       renderers: formRenderers,
-      update: updatePermissionForm,
     }),
     resourceDetail: proxyRefs({
       visible: showPermissionDetail,
@@ -1256,16 +1159,13 @@ export function usePermissionManagement() {
     }),
     temporaryGrants: proxyRefs({
       loading: grantListRequest.loading,
-      load: loadTemporaryGrants,
-      visible: showTempAuthModal,
+      editor: grantEditor,
       open: openTemporaryGrant,
       rows: tempAuthList,
-      page: tempAuthPage,
-      total: tempAuthTotal,
-      form: tempAuthForm,
+      pagination: tempAuthPagination,
+      changePage: changeTemporaryGrantPage,
       activeCount: activeTempAuthCount,
       options: tempAuthOptions,
-      config: tempAuthConfig,
       columns: tempAuthColumns,
       rowKey: getTempAuthorizationRowKey,
     }),

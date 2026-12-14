@@ -62,7 +62,6 @@ export function useProductionMatrix() {
   const canRedo = ref(false)
   const report = shallowRef<MatrixReport>([])
   const reportVisible = ref(false)
-  const exporting = ref(false)
   const slots = computed(() => allSlots.slice(0, days.value * 3))
   const columns = createMatrixColumns(allSlots, 7)
   const statistics = computed(() => {
@@ -108,9 +107,6 @@ export function useProductionMatrix() {
       return `${sampled} / ${values.length}`
     },
     defaultColDef: {
-      align: 'center',
-      headerAlign: 'center',
-      resizable: true,
       sortable: false,
       filter: false,
     },
@@ -185,13 +181,10 @@ export function useProductionMatrix() {
   }
   const exportCsv = () => downloadReportCsv(report.value)
   const exportXlsx = async () => {
-    exporting.value = true
     try {
       await downloadReportXlsx(report.value)
     } catch (error) {
       message.error(error instanceof Error ? error.message : '导出失败，请重试')
-    } finally {
-      exporting.value = false
     }
   }
   const print = () => {
@@ -230,7 +223,6 @@ export function useProductionMatrix() {
     report: proxyRefs({
       rows: report,
       visible: reportVisible,
-      exporting,
       open: openReport,
       exportCsv,
       exportXlsx,

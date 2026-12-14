@@ -120,7 +120,7 @@
           ><h2>任务详情</h2
           ><template v-if="selectedTask"
             ><h3>{{ selectedTask.title }}</h3
-            ><dl
+            ><dl class="detail-list"
               ><dt>开始</dt><dd>{{ taskDateLabel(selectedTask.start) }}</dd
               ><dt>结束</dt><dd>{{ taskDateLabel(selectedTask.end) }}</dd
               ><dt>完成进度</dt><dd>{{ selectedTask.progress ?? 0 }}%</dd
@@ -154,6 +154,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   defineOptions({ name: 'Demo33VTableGantt' })
   import { s_themeStore } from '@/stores/theme'
   import {

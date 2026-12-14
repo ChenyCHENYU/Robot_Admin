@@ -18,6 +18,7 @@ import {
   resolveConfig,
   serverConfig,
   buildConfig,
+  routeAssetsPlugin,
   createI18nPlugin,
 } from './src/config/vite/index.ts'
 import { validateViteEnv } from './src/config/vite/viteEnvConfig.ts'
@@ -104,6 +105,7 @@ export default defineConfig(
         createI18nPlugin(env),
         createBuildInfoPlugin(validatedEnv),
         createProjectInfoPlugin(),
+        routeAssetsPlugin,
         createPdfAssetsPlugin(),
         createDemoOfficePlugin(),
         createSplineRuntimePlugin(),

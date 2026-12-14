@@ -131,10 +131,6 @@
   color: var(--app-text-secondary);
   font-size: 11px;
 }
-.remote-order-modal :deep(.n-card__footer) {
-  display: flex;
-  justify-content: flex-end;
-}
 .remote-exercises {
   display: grid;
   gap: 8px;

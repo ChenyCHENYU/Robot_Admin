@@ -203,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useTimeoutFn } from '@vueuse/core'
   import { DEMO_SCENES, ANIMATION_OPTIONS } from './data'
   import LoadedContent from './components/LoadedContent/index.vue'
   import type {
@@ -219,7 +220,14 @@
   const activePreset = ref<SkeletonPreset>('table')
   const currentAnimation = ref('wave')
   const repeatCount = ref(3)
-  let loadTimer: ReturnType<typeof setTimeout> | null = null
+  const loadingDemo = useTimeoutFn(
+    () => {
+      isLoading.value = false
+      message.success('数据加载完成')
+    },
+    2000,
+    { immediate: false }
+  )
 
   const activeSceneData = computed(() =>
     DEMO_SCENES.find(s => s.key === activePreset.value)
@@ -235,25 +243,13 @@
    * * @description: 模拟 2 秒加载过程
    */
   const simulateLoading = () => {
-    if (loadTimer) clearTimeout(loadTimer)
     isLoading.value = true
     message.info('开始加载数据...')
-    loadTimer = setTimeout(() => {
-      loadTimer = null
-      isLoading.value = false
-      message.success('数据加载完成')
-    }, 2000)
+    loadingDemo.start()
   }
 
   watch(isLoading, loading => {
-    if (!loading && loadTimer) {
-      clearTimeout(loadTimer)
-      loadTimer = null
-    }
-  })
-
-  onUnmounted(() => {
-    if (loadTimer) clearTimeout(loadTimer)
+    if (!loading) loadingDemo.stop()
   })
 </script>
 

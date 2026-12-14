@@ -10,7 +10,7 @@ import { defineComponent, h, reactive } from 'vue'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import { NDialogProvider, NMessageProvider } from 'naive-ui'
 import MessagesPage from '@/views/account/messages/index.vue'
-import { parseMessageRouteQuery } from '@/views/account/messages/composables/useMessageRoute'
+import { parseMessageRouteQuery } from '@/views/account/messages/data'
 import { getMessageRowNumber } from '@/views/account/messages/composables/useMessageColumns'
 
 const state = vi.hoisted(() => ({ store: {} as Record<string, unknown> }))

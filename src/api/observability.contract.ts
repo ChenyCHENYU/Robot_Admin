@@ -10,7 +10,7 @@ import type {
   TelemetryEventType,
   TelemetryEvent,
 } from '@/types/observability'
-import { TELEMETRY_TYPES } from '@/utils/d_telemetryStore'
+import { isTelemetryRoute, TELEMETRY_TYPES } from '@/utils/d_telemetryStore'
 
 /** 非聚合对象与空响应统一拒绝。 */
 const object = (value: unknown): Record<string, unknown> => {
@@ -38,12 +38,6 @@ const count = (value: unknown): number => {
 /** 空耗时保持未知，而不是零。 */
 const timing = (value: unknown) =>
   value === null ? null : numeric(value, 600_000)
-/** 稳定路由名与设备枚举不得含查询参数和个人信息。 */
-const identifier = (value: unknown): string => {
-  if (typeof value !== 'string' || !/^[\w-]{1,100}$/.test(value))
-    throw new Error('全站统计标识异常')
-  return value
-}
 /** 所有列表有数量上限，不接收任意用户明细。 */
 const array = <T>(
   value: unknown,
@@ -90,8 +84,9 @@ export const validateUsageSummary = (value: unknown): UsageSummary => {
   const pages = unique(
     array(data.pages, 1000, item => {
       const row = object(item)
+      if (!isTelemetryRoute(row.route)) throw new Error('全站统计标识异常')
       return {
-        route: identifier(row.route),
+        route: row.route,
         views: count(row.views),
         p50Ms: timing(row.p50Ms),
         p95Ms: timing(row.p95Ms),

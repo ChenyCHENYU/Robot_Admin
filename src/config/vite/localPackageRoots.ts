@@ -17,12 +17,45 @@ const localEnv = existsSync(envFile)
   ? parseEnv(readFileSync(envFile, 'utf8'))
   : {}
 
-export const naiveUiComponentsRoot = resolve(
+export const naiveUiComponentsName = '@robot-admin/naive-ui-components'
+export const installedNaiveUiComponentsRoot = resolve(
   projectRoot,
-  process.env.NAIVE_UI_COMPONENTS_LOCAL_ROOT ||
-    localEnv.NAIVE_UI_COMPONENTS_LOCAL_ROOT ||
-    '../naive-ui-components'
+  'node_modules',
+  naiveUiComponentsName
 )
+
+/** 同一工作树可切换 UI 分支，按包身份决定是否联调该目录。 */
+function resolveNaiveUiComponentsSource(): string | undefined {
+  if (
+    process.env.USE_LOCAL_COMPONENTS !== 'true' &&
+    process.env.USE_LOCAL_PACKAGES !== 'true'
+  )
+    return
+  const root = resolve(
+    projectRoot,
+    process.env.NAIVE_UI_COMPONENTS_LOCAL_ROOT ||
+      localEnv.NAIVE_UI_COMPONENTS_LOCAL_ROOT ||
+      '../naive-ui-components'
+  )
+  try {
+    const manifest = JSON.parse(
+      readFileSync(resolve(root, 'package.json'), 'utf8')
+    )
+    if (
+      manifest.name === naiveUiComponentsName &&
+      existsSync(resolve(root, 'src/index.ts')) &&
+      existsSync(resolve(root, 'src/components'))
+    )
+      return root
+  } catch {
+    /* 缺少可读的包清单时使用项目依赖。 */
+  }
+  console.warn(
+    `本地目录 ${root} 未提供 ${naiveUiComponentsName} 源码，使用项目已安装版本。`
+  )
+}
+
+export const naiveUiComponentsRoot = resolveNaiveUiComponentsSource()
 export const machTableRoot = resolve(
   projectRoot,
   process.env.MACH_TABLE_LOCAL_ROOT ||

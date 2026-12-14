@@ -121,7 +121,6 @@
           >点击地图空白处选择位置，可拖动或缩放地图；按 Esc 取消。</div
         >
         <div
-          ref="canvasRef"
           class="map-canvas"
           :class="{ 'map-canvas--picking': placement.isPicking }"
           @mousedown.capture="focusCanvas"
@@ -281,7 +280,6 @@
   import { useMapWorkspace } from './useMapWorkspace'
   defineOptions({ name: 'Demo36Map' })
   const {
-    canvasRef,
     mapRef,
     focusCanvas,
     status,

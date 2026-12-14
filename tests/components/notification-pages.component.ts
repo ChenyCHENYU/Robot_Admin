@@ -107,6 +107,26 @@ test('先打开的慢详情不能覆盖后来打开的消息', async () => {
   expect(wrapper.text()).toBe('second')
 })
 
+test('旧消息已读写入迟到时不再读取旧详情，保留新详情请求', async () => {
+  const read = deferred<void>()
+  const second = deferred<NotificationRecord>()
+  store.mutate.mockReturnValueOnce(read.promise)
+  store.loadDetail
+    .mockResolvedValueOnce({ ...record('first'), readAt: null })
+    .mockReturnValueOnce(second.promise)
+  const { wrapper, view } = setup()
+  await flushPromises()
+  expect(store.mutate).toHaveBeenCalledWith('read', ['first'])
+  await wrapper.setProps({ id: 'second' })
+  read.resolve()
+  await flushPromises()
+  expect(store.loadDetail.mock.calls).toEqual([['first'], ['second']])
+  second.resolve(record('second'))
+  await flushPromises()
+  expect(view.detail.value?.id).toBe('second')
+  expect(view.error.value).toBe('')
+})
+
 test('详情状态命令在请求未完成时阻止二次提交', async () => {
   const pending = deferred<void>()
   store.mutate.mockImplementation(() => pending.promise)
@@ -150,6 +170,33 @@ test('接口附件忽略消息自带URL，身份切换取消下载并不触发�
   expect(createUrl).not.toHaveBeenCalled()
   expect(state.error).not.toHaveBeenCalled()
   createUrl.mockRestore()
+})
+
+test('演示附件使用凭证名，接口附件只下载认证接口返回的文件', async () => {
+  const names: string[] = []
+  vi.spyOn(HTMLAnchorElement.prototype, 'click').mockImplementation(function (
+    this: HTMLAnchorElement
+  ) {
+    names.push(this.download)
+  })
+  const createUrl = vi
+    .spyOn(URL, 'createObjectURL')
+    .mockReturnValue('blob:test')
+  const file = {
+    id: 'file-a',
+    name: '说明.txt',
+    url: 'https://invalid.example',
+  }
+  const { view } = setup()
+  await flushPromises()
+  await view.downloadAttachment(file)
+  expect(state.download).not.toHaveBeenCalled()
+  store.mode = 'remote'
+  const blob = new Blob(['附件内容'])
+  state.download.mockResolvedValue(blob)
+  await view.downloadAttachment(file)
+  expect(createUrl).toHaveBeenLastCalledWith(blob)
+  expect(names).toEqual(['说明.txt.demo.txt', '说明.txt'])
 })
 
 test('消息变成已读不自动办理待办，阅读与完成命令保持独立', async () => {

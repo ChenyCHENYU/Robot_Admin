@@ -49,6 +49,19 @@ for (const path of ['messages', 'profile', 'security', 'activity-log']) {
   })
 }
 
+test('免登录预览只覆盖预览目录，目录内保留 404 回退', async ({ page }) => {
+  await page.goto('/#/preview/progress')
+  await expect(
+    page.getByText('进度条组件场景示例', { exact: true })
+  ).toBeVisible()
+  await page.goto('/#/preview/missing-page')
+  await expect(
+    page.getByRole('heading', { name: '404', exact: true })
+  ).toBeVisible()
+  await page.goto('/#/preview-extra')
+  await expect(page).toHaveURL(/#\/login$/)
+})
+
 test('有效会话没有业务菜单仍能访问三个本人页面，业务页保持拒绝', async ({
   page,
 }) => {
@@ -127,4 +140,40 @@ test('服务器尝试用其他组件覆盖账户静态路径时登录状态失�
       Boolean(JSON.parse(localStorage.getItem('token') || 'null'))
     )
   ).toBe(false)
+})
+
+test('空闲预取跳过无权访问的重量级页面，并继续加载已授权页面', async ({
+  page,
+}) => {
+  await installSelfSession(page)
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    const data =
+      path === '/api/auth/menu-list'
+        ? [
+            {
+              path: '/plugins/calendar',
+              name: 'authorized-calendar',
+              component: '/demo/13-calendar/index',
+            },
+          ]
+        : path === '/api/auth/button-list'
+          ? {}
+          : []
+    return route.fulfill({ json: { code: 0, data } })
+  })
+
+  const requested: string[] = []
+  page.on('request', request => requested.push(new URL(request.url()).pathname))
+  await page.goto('/#/account/activity-log')
+  await expect(page.locator('.activity-log-page')).toBeVisible()
+  await expect
+    .poll(() => requested.some(path => /\/13-calendar-.*\.js$/.test(path)), {
+      timeout: 12_000,
+    })
+    .toBe(true)
+  expect(requested.some(path => /\/29-antv-x6-editor-.*\.js$/.test(path))).toBe(
+    false
+  )
+  await expect(page).toHaveURL(/#\/account\/activity-log$/)
 })

@@ -148,6 +148,51 @@ test('销售订单和明细：蓝色编号只读查看，行编辑删除无需�
   await lines.screenshot({ path: info.outputPath('sales-line-actions.png') })
 })
 
+test('发运详情宽屏左右展示，窄屏纵向排列并可关闭', async ({ page }, info) => {
+  await page.setViewportSize({ width: 1216, height: 650 })
+  await open(page, 'shipping', 'shipping-workbench')
+  await page.getByRole('button', { name: 'DN-261029-004', exact: true }).click()
+
+  const detail = page.getByRole('dialog').filter({ hasText: '发运单详情' })
+  const facts = detail.getByRole('region', { name: '发运信息' })
+  const progress = detail.getByRole('region', { name: '交付进程' })
+  await expect(facts).toContainText('DN-261029-004')
+  await expect(facts).toContainText('待配载')
+  await expect(progress).toContainText('发运任务已建立')
+
+  const panels = () =>
+    detail.locator('.ps-detail-section').evaluateAll(elements =>
+      elements.map(element => {
+        const { x, y, right, bottom } = element.getBoundingClientRect()
+        return { x, y, right, bottom }
+      })
+    )
+  await expect
+    .poll(async () => {
+      const [left, right] = await panels()
+      return right.x > left.right && Math.abs(right.y - left.y) < 1
+    })
+    .toBe(true)
+  await expect(facts.locator('.c-descriptions__field').first()).toHaveCSS(
+    'display',
+    'grid'
+  )
+  await detail.screenshot({
+    path: info.outputPath('shipping-detail-desktop.png'),
+  })
+
+  await page.setViewportSize({ width: 390, height: 844 })
+  await expect
+    .poll(async () => {
+      const [first, second] = await panels()
+      return second.y > first.bottom && Math.abs(first.x - second.x) < 1
+    })
+    .toBe(true)
+  await expect(detail).toBeInViewport({ ratio: 1 })
+  await detail.getByRole('button', { name: '关闭详情', exact: true }).click()
+  await expect(detail).toBeHidden()
+})
+
 test('发运原生表格：序号与行操作固定，详情保留车辆草稿，编辑删除绑定目标行', async ({
   page,
 }, info) => {

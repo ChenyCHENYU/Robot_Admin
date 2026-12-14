@@ -134,7 +134,7 @@
                 >
               </NSpace></header
             >
-            <dl class="workflow-info-grid">
+            <dl class="workflow-info-grid detail-fields">
               <div
                 ><dt>流程名称</dt><dd>{{ page.workflow.processName }}</dd></div
               >
@@ -438,6 +438,7 @@
 </template>
 
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import type { NotificationRecord } from '@/api/notifications.contract'
   import { useMessageDetail } from './useMessageDetail'
   import { createMessageApprovalSource } from './approvalViewerSource'

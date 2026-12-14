@@ -158,11 +158,16 @@ export function useShippingAllocation({
     editor: FormInstance<VehicleForm>,
     taskId: string
   ) => {
+    const isCurrent = () =>
+      alive && current.value?.id === taskId && form.value === editor
     try {
+      // 同一轮更新货位或车辆后，等 v-model 同步到表单再校验这份配载草稿。
+      await nextTick()
+      if (!isCurrent()) return false
       await editor.validate()
-      return alive && current.value?.id === taskId && form.value === editor
+      return isCurrent()
     } catch {
-      if (alive) notice.value = '请补齐车辆与驾驶员信息。'
+      if (isCurrent()) notice.value = '请补齐车辆与驾驶员信息。'
       return false
     }
   }

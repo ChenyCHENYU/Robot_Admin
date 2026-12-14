@@ -13,6 +13,7 @@ import {
   NMessageProvider,
   NButton,
   NInput,
+  NPagination,
   useDialogReactiveList,
 } from 'naive-ui'
 import { C_FormModal } from '@robot-admin/naive-ui-components/C_FormModal'
@@ -31,13 +32,16 @@ import { addDictApi, deleteDictApi } from '@/api/dictionary-manage'
 import { addMenuApi, deleteMenuApi, updateMenuApi } from '@/api/menu-manage'
 import {
   createRoleApi,
+  deleteRoleApi,
+  getRoleListApi,
   getRoleUsersPageApi,
   updateRoleApi,
 } from '@/api/role-manage'
-import type { RoleFormData } from '@/api/role-manage.contract'
+import type { RoleData, RoleFormData } from '@/api/role-manage.contract'
 import type { UserData } from '@/api/user-manage.contract'
 import {
   createUserApi,
+  deleteUserApi,
   getUserListApi,
   resetUserPasswordApi,
   updateUserStatusApi,
@@ -50,6 +54,11 @@ let activeCompanyId = 'company-a'
 vi.mock('@/config/dataMode', () => ({ isMockDataMode: () => true }))
 vi.mock('@/stores/user', () => ({
   s_userStore: () => ({
+    /** 使异步提交能检测测试中模拟的公司切换。 */
+    captureSession() {
+      const company = activeCompanyId
+      return () => company === activeCompanyId
+    },
     /** 保留生产 Store 的读取语义，已创建控制器能观察切公司。 */
     get activeContext() {
       return { id: activeCompanyId }
@@ -170,10 +179,68 @@ function mountController<T>(
           h(NDialogProvider, null, () => h(child))
         ),
     }),
-    { global: { plugins: [createDictionaryPlugin(dictionaryConfig)] } }
+    {
+      global: {
+        plugins: [createDictionaryPlugin(dictionaryConfig)],
+        stubs: { C_Icon: true },
+      },
+    }
   )
   return { controller, wrapper, dialogs }
 }
+
+test.each(['角色', '用户'])(
+  '%s列表的页码、每页条数和总数由同一份远程分页配置驱动',
+  async kind => {
+    const request = vi.mocked(kind === '角色' ? getRoleListApi : getUserListApi)
+    request.mockClear()
+    for (const [page, pageSize] of [
+      [1, 20],
+      [2, 20],
+      [1, 50],
+    ]) {
+      request.mockResolvedValueOnce({
+        code: 0,
+        msg: '成功',
+        data: { list: [], total: 65, page, pageSize },
+      })
+    }
+    const { wrapper } = mountController(
+      () =>
+        kind === '角色'
+          ? useRoleManagement().ledger
+          : useUserManagement().ledger,
+      ledger =>
+        h(C_Table<{ id: string }>, {
+          data: ledger.rows,
+          columns: [{ key: 'id', title: '编号' }],
+          config: { pagination: ledger.pagination, toolbar: { show: false } },
+          onPaginationChange: ledger.changePage,
+        })
+    )
+    try {
+      await flushPromises()
+      const pager = wrapper.getComponent(NPagination)
+      expect(pager.props('itemCount')).toBe(65)
+      pager.vm.$emit('update:page', 2)
+      await flushPromises()
+      expect(pager.props('page')).toBe(2)
+      pager.vm.$emit('update:pageSize', 50)
+      await flushPromises()
+      expect(pager.props('pageSize')).toBe(50)
+      expect(pager.props('page')).toBe(1)
+      expect(
+        request.mock.calls.map(([params]) => [params.page, params.pageSize])
+      ).toEqual([
+        [1, 20],
+        [2, 20],
+        [1, 50],
+      ])
+    } finally {
+      wrapper.unmount()
+    }
+  }
+)
 
 test('用户保存失败保留公司归属草稿，切换公司后拒绝继续写入', async () => {
   activeCompanyId = 'jinheng-nanjing'
@@ -354,6 +421,97 @@ test('角色内置表格保存拒绝向组件传播，失败不会被误判为�
   ).rejects.toThrow('版本已变化')
 })
 
+test('角色表格删除发生版本冲突时只报告失败，不发出删除事件', async () => {
+  const row = {
+    ...DEFAULT_ROLE_FORM_DATA,
+    id: 'role-a',
+    revision: 3,
+    createTime: '',
+  }
+  vi.mocked(getRoleListApi).mockResolvedValueOnce({
+    code: 0,
+    msg: '成功',
+    data: { list: [row], page: 1, pageSize: 20, total: 1 },
+  })
+  vi.mocked(deleteRoleApi).mockRejectedValueOnce(new Error('版本已变化'))
+  const feedback = {
+    confirm: vi.fn().mockResolvedValue(true),
+    success: vi.fn(),
+    error: vi.fn(),
+  }
+  const onRowDelete = vi.fn()
+  const { wrapper } = mountController(useRoleManagement, ({ ledger }) =>
+    h(C_Table<RoleData>, {
+      data: ledger.rows,
+      rowKey: ledger.rowKey,
+      columns: [{ key: 'name', title: '角色' }],
+      config: {
+        actions: ledger.actions,
+        feedback,
+        edit: true,
+        toolbar: { show: false },
+      },
+      onRowDelete,
+    })
+  )
+  try {
+    await flushPromises()
+    await wrapper.get('button[aria-label="删除"]').trigger('click')
+    await flushPromises()
+    expect(deleteRoleApi).toHaveBeenCalledWith('role-a', 3)
+    expect(feedback.error).toHaveBeenCalledTimes(1)
+    expect(feedback.success).not.toHaveBeenCalled()
+    expect(onRowDelete).not.toHaveBeenCalled()
+  } finally {
+    wrapper.unmount()
+  }
+})
+
+test('用户表格单行删除等待确认且防止重复点击，切公司后旧确认不能提交', async () => {
+  const row: UserData = {
+    id: 'member-a',
+    username: 'member',
+    nickname: '成员',
+    userType: 'internal',
+    status: 1,
+    membershipRevision: 4,
+    createTime: '',
+  }
+  vi.mocked(getUserListApi).mockResolvedValueOnce({
+    code: 0,
+    msg: '成功',
+    data: { list: [row], page: 1, pageSize: 20, total: 1 },
+  })
+  const confirmation = deferred<boolean>()
+  const confirm = vi.fn().mockReturnValue(confirmation.promise)
+  const { wrapper } = mountController(useUserManagement, ({ ledger }) =>
+    h(C_Table<UserData>, {
+      data: ledger.rows,
+      rowKey: ledger.rowKey,
+      columns: [{ key: 'username', title: '账号' }],
+      config: {
+        actions: ledger.actions,
+        feedback: { confirm },
+        edit: true,
+        toolbar: { show: false },
+      },
+    })
+  )
+  try {
+    await flushPromises()
+    const remove = wrapper.get('button[aria-label="删除"]')
+    await Promise.all([remove.trigger('click'), remove.trigger('click')])
+    expect(confirm).toHaveBeenCalledTimes(1)
+    expect(deleteUserApi).not.toHaveBeenCalled()
+    activeCompanyId = 'company-b'
+    confirmation.resolve(true)
+    await flushPromises()
+    expect(deleteUserApi).not.toHaveBeenCalled()
+  } finally {
+    wrapper.unmount()
+  }
+})
+
 test('角色成员弹窗换人和关闭时终止旧分页，旧结果无法覆盖新列表', async () => {
   const old = deferred<Awaited<ReturnType<typeof getRoleUsersPageApi>>>()
   const latest = deferred<Awaited<ReturnType<typeof getRoleUsersPageApi>>>()
@@ -434,10 +592,11 @@ test('权限表格编辑打开领域表单并保留记录，点击编辑不会�
   const { edit } = controller.resources.tableActions
   expect(typeof edit).toBe('function')
   if (typeof edit === 'function') await edit(permission)
-  expect(controller.resourceEditor.visible).toBe(true)
-  expect(controller.resourceEditor.mode).toBe('edit')
-  expect(controller.resourceEditor.data.id).toBe(permission.id)
-  expect(controller.resourceEditor.data.name).toBe(permission.name)
+  const { editor } = controller.resourceEditor
+  expect(editor.visible.value).toBe(true)
+  expect(editor.mode.value).toBe('edit')
+  expect(editor.model.value?.id).toBe(permission.id)
+  expect(editor.model.value?.name).toBe(permission.name)
   expect(permission).toEqual(MOCK_PERMISSION_RESOURCES[0])
 })
 

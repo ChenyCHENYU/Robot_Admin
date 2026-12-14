@@ -144,13 +144,52 @@
 </template>
 
 <script setup lang="ts">
+  import { useIntervalFn } from '@vueuse/core'
+  import { HOME_URL, LOGIN_URL } from '@/constant'
   import { errorContent, particles, type ErrorCode } from './data'
-  import { useErrorPage } from './useErrorPage'
 
   defineOptions({ name: 'ErrorPage' })
   const props = defineProps<{ code: ErrorCode }>()
   const content = computed(() => errorContent[props.code])
-  const { countdown, goHome, goBack, goLogin, refresh } = useErrorPage()
+  const router = useRouter()
+  const countdown = ref(5)
+  const {
+    isActive,
+    pause: stop,
+    resume,
+  } = useIntervalFn(
+    () => {
+      countdown.value--
+      if (countdown.value <= 0) void goHome()
+    },
+    1000,
+    { immediate: false }
+  )
+  const goHome = () => {
+    stop()
+    return router.push(HOME_URL)
+  }
+  const goLogin = () => {
+    stop()
+    return router.push(LOGIN_URL)
+  }
+  const goBack = () => {
+    stop()
+    router.back()
+  }
+  const refresh = () => {
+    stop()
+    window.location.reload()
+  }
+  const start = () => {
+    if (isActive.value) return
+    countdown.value = 5
+    resume()
+  }
+
+  onMounted(start)
+  onActivated(start)
+  onDeactivated(stop)
 </script>
 
 <style scoped lang="scss">

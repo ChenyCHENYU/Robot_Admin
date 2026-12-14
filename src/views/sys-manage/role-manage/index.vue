@@ -70,7 +70,7 @@
                 size="small"
                 style="margin-left: 8px"
               >
-                共 {{ view.ledger.pagination.itemCount }} 个
+                共 {{ view.ledger.pagination.total }} 个
               </NTag>
             </NText>
           </NSpace>
@@ -90,12 +90,7 @@
               modalWidth: 800,
               onSave: view.ledger.saveRow,
             },
-            pagination: {
-              page: view.ledger.pagination.page,
-              pageSize: view.ledger.pagination.pageSize,
-              total: view.ledger.pagination.itemCount,
-              remote: true,
-            },
+            pagination: view.ledger.pagination,
           }"
           @pagination-change="view.ledger.changePage"
         />
@@ -105,7 +100,7 @@
     <!-- 角色详情抽屉（增强版 4 标签） -->
     <NDrawer
       v-model:show="view.inspection.visible"
-      :width="720"
+      width="min(720px, 100vw)"
       placement="right"
     >
       <NDrawerContent
@@ -135,7 +130,8 @@
                   size="small"
                 >
                   <NDescriptions
-                    :column="2"
+                    label-placement="left"
+                    :column="width < 560 ? 1 : 2"
                     bordered
                   >
                     <NDescriptionsItem
@@ -688,6 +684,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useWindowSize } from '@vueuse/core'
   import { UI_CONFIG, ICONS } from './data'
   import {
     DATA_SCOPE_CONFIG,
@@ -696,6 +693,7 @@
   import { useRoleManagement } from './useRoleManagement'
 
   defineOptions({ name: 'RoleManage' })
+  const { width } = useWindowSize()
   const controller = useRoleManagement()
   const view = proxyRefs(controller)
   const { tableRef } = controller

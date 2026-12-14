@@ -586,6 +586,15 @@ test('实绩退回、复核锁定和撤回形成闭环，历史意见按文本�
   )
   await expect(page.locator('.ps-detail-modal b')).toHaveCount(0)
   await expect(page.locator('.ps-detail-modal')).toContainText('实绩退回补录')
+  const [summary, history] = await page
+    .locator('.ps-detail-section')
+    .evaluateAll(panels =>
+      panels.map(panel => {
+        const { x, right } = panel.getBoundingClientRect()
+        return { x, right }
+      })
+    )
+  expect(history.x).toBeGreaterThan(summary.right)
   await page.locator('.ps-detail-modal').screenshot({
     path: info.outputPath('actual-review-history.png'),
     animations: 'disabled',

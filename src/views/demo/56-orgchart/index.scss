@@ -115,18 +115,9 @@
   }
 }
 .org-detail {
-  dl {
+  .detail-list {
     font-size: 12px;
-    margin: 20px 0;
-  }
-  dt {
-    color: var(--app-text-tertiary);
-    font-size: 10px;
-    margin-top: 16px;
-  }
-  dd {
-    margin: 5px 0 0;
-    overflow-wrap: anywhere;
+    margin: 16px 0;
   }
 }
 .org-path {

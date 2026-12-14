@@ -40,7 +40,7 @@ const validateAuthSession = (
 export const applyAuthSession = (
   response: LoginResponse,
   fallbackUsername = ''
-): string => {
+): void => {
   const { token, refreshToken, expiresIn } = response.data
   const { user, context, contexts } = validateAuthSession(
     response,
@@ -53,5 +53,4 @@ export const applyAuthSession = (
   userStore.handleLoginSuccess(token, refreshToken, expiresIn)
   userStore.setUserInfo(user)
   if (context) userStore.setAuthContexts(contexts, context)
-  return token
 }

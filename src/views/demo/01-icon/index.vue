@@ -77,7 +77,12 @@
           <NButton
             size="tiny"
             quaternary
-            @click="copyCode"
+            :disabled="!activeDemoData?.code"
+            v-copy="{
+              text: activeDemoData?.code,
+              successMessage: '代码已复制',
+              errorMessage: '复制失败，请手动选择代码',
+            }"
           >
             <template #icon>
               <Icon icon="mdi:content-copy" />
@@ -163,17 +168,6 @@
       purple: 'info',
     }
     return typeMap[badge] || 'default'
-  }
-
-  // 复制代码
-  const copyCode = async () => {
-    if (!activeDemoData.value?.code) return
-    try {
-      await navigator.clipboard.writeText(activeDemoData.value.code)
-      message.success('代码已复制')
-    } catch {
-      message.error('复制失败，请手动选择代码')
-    }
   }
 </script>
 

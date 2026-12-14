@@ -73,6 +73,9 @@ test('结构图统计来自真实清单，节点可切换且明细不产生横�
   await expect(maps.first().locator('.structure-map__list')).toContainText(
     '系统管理'
   )
+  await expect(maps.first().locator('.structure-map__list')).toContainText(
+    '产销业务'
+  )
   expect(
     await maps.evaluateAll(items =>
       items.map(item => item.scrollWidth - item.clientWidth)

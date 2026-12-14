@@ -29,7 +29,3 @@ export const getWorkspacePages = (menus: MenuOptions[]): MenuOptions[] => {
   collectPages(menus)
   return [...pages.values()]
 }
-
-/** 可访问页面数与首页入口使用同一份授权菜单。 */
-export const countWorkspacePages = (menus: MenuOptions[]): number =>
-  getWorkspacePages(menus).length

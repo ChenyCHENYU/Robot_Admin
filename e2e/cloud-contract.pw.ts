@@ -7,8 +7,8 @@
 import { expect, test, type Page } from '@playwright/test'
 
 /** 合成当前公司会话，仅用于远端构建请求合同验证。 */
-async function installContractSession(page: Page) {
-  await page.addInitScript(() => {
+async function installContractSession(page: Page, expiring = false) {
+  await page.addInitScript(expiring => {
     const context = {
       id: 'contract-company',
       isPrimary: true,
@@ -25,12 +25,14 @@ async function installContractSession(page: Page) {
     )
     localStorage.setItem(
       'token_expires_in',
-      JSON.stringify(Date.now() + 3_600_000)
+      JSON.stringify(Date.now() + (expiring ? 60_000 : 3_600_000))
     )
+    if (expiring)
+      localStorage.setItem('refresh_token', JSON.stringify('contract-refresh'))
     localStorage.setItem('timeStamp', JSON.stringify(Date.now()))
     localStorage.setItem('activeAuthContext', JSON.stringify(context))
     localStorage.setItem('authContexts', JSON.stringify([context]))
-  })
+  }, expiring)
 }
 
 test('远端订单只读查询传递分页，切单后迟到明细不会覆盖当前订单', async ({
@@ -99,6 +101,20 @@ test('远端订单只读查询传递分页，切单后迟到明细不会覆盖�
     expect(new URL(first.url()).searchParams.get('pageSize')).toBe('6')
     const root = page.getByTestId('remote-workbench')
     await expect(root.getByText('业务查询 · 只读')).toBeVisible()
+    await expect
+      .poll(() =>
+        page.evaluate(() => {
+          const events = JSON.parse(
+            localStorage.getItem('robot-admin:observability:v1') ?? '[]'
+          )
+          return events.some(
+            (event: { type: string; route: string }) =>
+              event.type === 'page_view' &&
+              event.route === 'robot-menu:order-contract'
+          )
+        })
+      )
+      .toBe(true)
     await expect(root.getByRole('button', { name: '异常演练' })).toHaveCount(0)
     await expect(
       root.getByRole('button', { name: '保存当前订单' })
@@ -158,6 +174,65 @@ test('远端业务构建接受无首页的合法菜单并按稳定菜单身份�
     )
   ).toBe('contract-access')
   expect(errors).toEqual([])
+})
+
+test('首屏续期可进入深链接，同步导航只取一次菜单，失败保留原页面，撤权后退出', async ({
+  page,
+}) => {
+  await installContractSession(page, true)
+  const menu = {
+    path: '/sys-manage/menu-manage',
+    name: 'robot-menu:sync',
+    component: '/sys-manage/menu-manage/index',
+    meta: { title: '菜单同步' },
+  }
+  let menus = [menu]
+  let requests = 0
+  let renewals = 0
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname
+    const reply = (data: unknown) => route.fulfill({ json: { code: 0, data } })
+    if (path.endsWith('/auth/refresh-token')) {
+      renewals++
+      return reply({
+        token: 'renewed-access',
+        refreshToken: 'renewed-refresh',
+        expiresIn: 3600,
+      })
+    }
+    if (path.endsWith('/auth/menu-list')) {
+      requests++
+      return reply(menus)
+    }
+    return reply(path.endsWith('/auth/button-list') ? {} : [])
+  })
+  const address = 'http://127.0.0.1:4174/#/sys-manage/menu-manage?mode=sync'
+  await page.goto(address)
+  const search = page.getByRole('textbox', { name: '搜索菜单' })
+  const sync = page.getByRole('button', { name: '同步导航', exact: true })
+  await search.fill('保留当前输入')
+  expect(renewals).toBe(1)
+  expect(requests).toBe(1)
+
+  menus = [menu, menu]
+  await sync.click()
+  await expect(page.getByText(/菜单路由身份缺失或重复/)).toBeVisible()
+  await expect(search).toHaveValue('保留当前输入')
+  expect(requests).toBe(2)
+
+  menus = [{ ...menu, name: 'robot-menu:updated' }]
+  await sync.click()
+  await expect(page.getByText('导航与页面缓存配置已应用')).toBeVisible()
+  await expect(page).toHaveURL(address)
+  expect(requests).toBe(3)
+
+  menus = []
+  await sync.click()
+  await expect(page).toHaveURL(/#\/401$/)
+  expect(requests).toBe(4)
+  expect(await page.evaluate(() => localStorage.getItem('token'))).toBe(
+    JSON.stringify('renewed-access')
+  )
 })
 
 test('远端业务构建的空菜单进入无权限页，不清除合法会话或附送首页', async ({

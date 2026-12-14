@@ -359,6 +359,7 @@
       title="销售订单详情"
     >
       <C_Descriptions
+        class="ps-detail-summary"
         :data="view.inspection.record"
         :fields="ORDER_DESCRIPTIONS"
         :columns="2"
@@ -373,13 +374,14 @@
               onClick: () => (view.inspection.visible = false),
             },
           ]"
-          :config="{ size: 'small' }"
+          :config="{ size: 'small', align: 'right' }"
         />
       </template>
     </NModal>
   </main>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@/assets/data/production-sales-icons'
   import '@agile-team/mach-table-vue/styles.css'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'

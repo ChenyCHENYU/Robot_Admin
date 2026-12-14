@@ -21,8 +21,7 @@
   min-height: 335px;
 }
 
-.reference-picker,
-.reference-preview {
+.reference-picker {
   display: flex;
   flex-wrap: wrap;
   gap: 8px 16px;
@@ -37,13 +36,10 @@
 }
 
 .reference-preview {
+  margin-bottom: 8px;
   padding: 8px;
   border: 1px solid var(--replica-border);
   border-radius: 4px;
   background: var(--replica-bg);
-
-  b {
-    margin-left: 4px;
-    color: var(--replica-text);
-  }
+  font-size: 12px;
 }

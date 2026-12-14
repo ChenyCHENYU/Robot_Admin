@@ -26,18 +26,10 @@
             :key="item.value"
             type="button"
             class="workspace-choice"
-            :aria-pressed="page.scene === item.value"
-            :disabled="page.files.length > 0"
-            @click="page.scene = item.value"
-            ><span class="workspace-badge">{{
-              item.value === 'images'
-                ? 'IMG'
-                : item.value === 'chunked'
-                  ? '2MB'
-                  : item.value === 'directory'
-                    ? 'DIR'
-                    : 'FILE'
-            }}</span
+            :aria-pressed="scene === item.value"
+            :disabled="files.length > 0"
+            @click="scene = item.value"
+            ><span class="workspace-badge">{{ item.badge }}</span
             ><span
               ><strong>{{ item.label }}</strong
               ><small>{{ item.note }}</small></span
@@ -47,11 +39,11 @@
           ></section
         ><section class="workspace-section"
           ><h2>体验设置</h2
-          ><NCheckbox v-model:checked="page.pasteable">允许粘贴文件</NCheckbox
+          ><NCheckbox v-model:checked="pasteable">允许粘贴文件</NCheckbox
           ><label class="workspace-label"
             ><NCheckbox
-              v-model:checked="page.failFirst"
-              :disabled="page.busy"
+              v-model:checked="failFirst"
+              :disabled="busy"
               >模拟首次失败</NCheckbox
             ></label
           ><p
@@ -64,24 +56,24 @@
           ><div
             ><h2>传输队列</h2
             ><small
-              >{{ page.files.length }} 个文件 · {{ page.successful }} 已完成 ·
-              {{ page.errors }} 失败</small
+              >{{ files.length }} 个文件 · {{ successful }} 已完成 ·
+              {{ errors }} 失败</small
             ></div
           ><div class="workspace-actions"
             ><NButton
               size="tiny"
-              :disabled="!page.busy"
-              @click="page.uploadRef?.pauseAll()"
+              :disabled="!busy"
+              @click="uploadRef?.pauseAll()"
               >全部暂停</NButton
             ><NButton
               size="tiny"
-              :disabled="!page.paused"
-              @click="page.uploadRef?.resumeAll()"
+              :disabled="!paused"
+              @click="uploadRef?.resumeAll()"
               >继续传输</NButton
             ><NButton
               size="tiny"
-              :disabled="!page.errors"
-              @click="page.retryErrors"
+              :disabled="!errors"
+              @click="retryErrors"
               >重试失败项</NButton
             ></div
           ></header
@@ -90,37 +82,37 @@
           ><C_Upload
             ref="uploadRef"
             multiple
-            :directory="page.scene === 'directory'"
-            :accept="page.currentScene.accept"
-            :pasteable="page.pasteable"
-            :chunked="page.scene === 'chunked'"
+            :directory="scene === 'directory'"
+            :accept="currentScene.accept"
+            :pasteable="pasteable"
+            :chunked="scene === 'chunked'"
             :chunk-size="2 * 1024 * 1024"
             :concurrency="3"
             :max-count="MAX_QUEUE_FILES"
-            :max-size="page.currentScene.maxSize"
-            :custom-request="page.customRequest"
+            :max-size="currentScene.maxSize"
+            :custom-request="customRequest"
             :show-file-list="false"
             :show-thumbnail="false"
-            :tip="`单个文件不超过 ${fileSize(page.currentScene.maxSize)}，队列最多 ${MAX_QUEUE_FILES} 项`"
-            @change="page.updateFiles"
-            @exceed="page.onExceed"
+            :tip="`单个文件不超过 ${formatFileSize(currentScene.maxSize)}，队列最多 ${MAX_QUEUE_FILES} 项`"
+            @change="files = $event"
+            @exceed="onExceed"
         /></div>
         <div class="upload-list-heading"
           ><NSelect
-            v-model:value="page.filter"
+            v-model:value="filter"
             size="small"
             :options="FILTER_OPTIONS"
             aria-label="队列状态"
           /><div class="workspace-actions"
             ><NButton
               size="tiny"
-              :disabled="!page.successful"
-              @click="page.clearCompleted"
+              :disabled="!successful"
+              @click="clearCompleted"
               >清理已完成</NButton
             ><NButton
               size="tiny"
-              :disabled="!page.files.length"
-              @click="page.clearQueue"
+              :disabled="!files.length"
+              @click="clearQueue"
               >清空队列</NButton
             ></div
           ></div
@@ -129,7 +121,7 @@
           class="upload-queue"
           aria-live="polite"
           ><article
-            v-for="file in page.visibleFiles"
+            v-for="file in visibleFiles"
             :key="file.uid"
             class="upload-row"
             ><span class="workspace-badge">{{
@@ -139,7 +131,7 @@
               ><strong>{{ file.name }}</strong
               ><div
                 ><small
-                  >{{ fileSize(file.size) }} ·
+                  >{{ formatFileSize(file.size) }} ·
                   {{ STATUS_LABELS[file.status] }}</small
                 ><b>{{ Math.round(file.percent) }}%</b></div
               ><NProgress
@@ -154,20 +146,20 @@
               ><NButton
                 v-if="file.status === 'error'"
                 size="tiny"
-                @click="page.uploadRef?.retryFile(file.uid)"
+                @click="uploadRef?.retryFile(file.uid)"
                 >重试</NButton
               ><NButton
                 size="tiny"
                 :aria-label="`移除 ${file.name}`"
-                @click="page.uploadRef?.removeFile(file.uid)"
+                @click="uploadRef?.removeFile(file.uid)"
                 >移除</NButton
               ></div
             ></article
           ><div
-            v-if="!page.visibleFiles.length"
+            v-if="!visibleFiles.length"
             class="workspace-empty"
             >{{
-              page.files.length
+              files.length
                 ? '当前筛选下没有文件'
                 : '拖入文件，即可体验完整传输流程'
             }}</div
@@ -183,23 +175,77 @@
 </template>
 <script setup lang="ts">
   import {
+    formatFileSize,
+    type UploadExpose,
+    type UploadFileItem,
+  } from '@robot-admin/naive-ui-components/C_Upload'
+  import {
+    createDemoUploadRequest,
+    FILTER_OPTIONS,
     MAX_QUEUE_FILES,
-    UPLOAD_SCENES,
     STATUS_LABELS,
-    fileSize,
+    UPLOAD_SCENES,
   } from './data'
-  import { useUploadWorkspace } from './useUploadWorkspace'
+
   defineOptions({ name: 'Demo38Upload' })
-  const controller = useUploadWorkspace()
-  const page = proxyRefs(controller)
-  const { uploadRef } = controller
-  const FILTER_OPTIONS = [
-    { label: '全部文件', value: 'all' },
-    { label: '已完成', value: 'done' },
-    { label: '传输中', value: 'uploading' },
-    { label: '已暂停', value: 'paused' },
-    { label: '失败项', value: 'error' },
-  ]
+  const message = useMessage()
+  const dialog = useDialog()
+  const uploadRef = ref<UploadExpose | null>(null)
+  const scene = ref('files')
+  const failFirst = ref(false)
+  const pasteable = ref(false)
+  const files = shallowRef<UploadFileItem[]>([])
+  const filter = ref('all')
+  const currentScene = computed(
+    () =>
+      UPLOAD_SCENES.find(item => item.value === scene.value) ?? UPLOAD_SCENES[0]
+  )
+  const isBusy = (file: UploadFileItem) =>
+    ['pending', 'validating', 'hashing', 'uploading'].includes(file.status)
+  const isCompleted = (file: UploadFileItem) =>
+    file.status === 'success' || file.status === 'instant'
+  const busy = computed(() => files.value.some(isBusy))
+  const paused = computed(() =>
+    files.value.some(file => file.status === 'paused')
+  )
+  const successful = computed(() => files.value.filter(isCompleted).length)
+  const errors = computed(
+    () => files.value.filter(file => file.status === 'error').length
+  )
+  const visibleFiles = computed(() =>
+    files.value.filter(
+      file =>
+        filter.value === 'all' ||
+        (filter.value === 'done'
+          ? isCompleted(file)
+          : file.status === filter.value)
+    )
+  )
+  const customRequest = createDemoUploadRequest(() => failFirst.value)
+  const retryErrors = () =>
+    files.value
+      .filter(file => file.status === 'error')
+      .forEach(file => uploadRef.value?.retryFile(file.uid))
+  const clearCompleted = () =>
+    files.value
+      .filter(isCompleted)
+      .forEach(file => uploadRef.value?.removeFile(file.uid))
+  const clearQueue = () => {
+    if (!files.value.length) return
+    if (!busy.value && !paused.value) {
+      uploadRef.value?.clearAll()
+      return
+    }
+    dialog.warning({
+      title: '清空上传队列',
+      content: '进行中的演示传输将停止，文件会从队列移除。',
+      positiveText: '清空队列',
+      negativeText: '保留',
+      onPositiveClick: () => uploadRef.value?.clearAll(),
+    })
+  }
+  const onExceed = () =>
+    message.warning(`队列最多 ${MAX_QUEUE_FILES} 个文件，请先清理已完成项目`)
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

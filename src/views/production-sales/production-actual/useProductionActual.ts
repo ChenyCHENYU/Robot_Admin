@@ -13,16 +13,14 @@ import {
   createActualComparison,
   createActualRecord,
   inspectChemistry,
-  type ActualModel,
-  type ActualSectionKey,
-} from './data'
-import { HEAT_TRACE_EDGES, heatTraceNodes } from './d_heatTrace'
-import {
   comparisonOptions,
   createChemistryOptions,
   entryOptions,
   heatListOptions,
-} from './options'
+  type ActualModel,
+  type ActualSectionKey,
+} from './data'
+import { HEAT_TRACE_EDGES, heatTraceNodes } from './d_heatTrace'
 import { REVIEW_FIELDS, useActualReview } from './operations'
 
 /** 多分区表单共用业务模型，跨炉次切换保护未保存内容。 */

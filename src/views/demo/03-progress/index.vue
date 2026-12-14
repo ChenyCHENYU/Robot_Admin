@@ -21,7 +21,7 @@
       <NCard
         class="demo-card"
         :bordered="false"
-        :content-style="linearCardContentStyle"
+        content-class="progress-body progress-body--linear"
       >
         <template #header>
           <div class="card-header">
@@ -46,7 +46,7 @@
       <NCard
         class="demo-card"
         :bordered="false"
-        :content-style="cardContentStyle"
+        content-class="progress-body"
       >
         <template #header>
           <div class="card-header">
@@ -73,7 +73,7 @@
       <NCard
         class="demo-card"
         :bordered="false"
-        :content-style="cardContentStyle"
+        content-class="progress-body"
       >
         <template #header>
           <div class="card-header">
@@ -109,7 +109,7 @@
       <NCard
         class="demo-card"
         :bordered="false"
-        :content-style="cardContentStyle"
+        content-class="progress-body"
       >
         <template #header>
           <div class="card-header">
@@ -139,7 +139,7 @@
       <NCard
         class="demo-card"
         :bordered="false"
-        :content-style="cardContentStyle"
+        content-class="progress-body"
       >
         <template #header>
           <div class="card-header">
@@ -166,16 +166,31 @@
 </template>
 
 <script lang="ts" setup>
-  import { useProgressDemo } from './data'
+  import { useIntervalFn } from '@vueuse/core'
+  import { useThemeVars } from 'naive-ui'
+  import { changeColor } from 'seemly'
+  import { advanceMeters, advanceRace } from './data'
+
   defineOptions({ name: 'Demo03Progress' })
-  const {
-    themeVars,
-    circlePercentages,
-    doublePercentages,
-    cardContentStyle,
-    linearCardContentStyle,
-    changeColor,
-  } = useProgressDemo()
+  const themeVars = useThemeVars()
+  const circlePercentages = ref([0, 0, 0])
+  const doublePercentages = ref([30, 60])
+  const race = useIntervalFn(() => {
+    circlePercentages.value = advanceRace(circlePercentages.value)
+  }, 100)
+  const meters = useIntervalFn(() => {
+    doublePercentages.value = advanceMeters(doublePercentages.value)
+  }, 150)
+
+  // VueUse 负责卸载清理，缓存页离开时暂停，回来从原进度继续。
+  onDeactivated(() => {
+    race.pause()
+    meters.pause()
+  })
+  onActivated(() => {
+    race.resume()
+    meters.resume()
+  })
 </script>
 
 <style lang="scss" scoped>

@@ -5,6 +5,7 @@
  * @Description: 角色查询与变更适配，演示模式与远端模式保持同一契约
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { objectPick } from '@vueuse/core'
 import type { ApiResponse, PageResult } from './management.contract'
 import {
   toTemporaryRoleGrant,
@@ -123,10 +124,20 @@ export const getRoleListApi = async (
   signal?: AbortSignal
 ): Promise<ApiResponse<PageResult<RoleData>>> => {
   if (!isMockDataMode()) {
-    return getData<ApiResponse<PageResult<RoleData>>>('/sys/roles', {
-      params: { ...params },
-      signal,
-    })
+    const response = await getData<ApiResponse<PageResult<RoleData>>>(
+      '/sys/roles',
+      {
+        params: { ...params },
+        signal,
+      }
+    )
+    const list = response.data.list.map<RoleData>(role => ({
+      ...role,
+      type:
+        role.type ??
+        (role.code.toUpperCase() === 'SUPER_ADMIN' ? 'system' : 'custom'),
+    }))
+    return { ...response, data: { ...response.data, list } }
   }
   const filteredRoles = filterRoles(MOCK_ROLE_DATA, params).map(role => ({
     ...role,
@@ -138,6 +149,25 @@ export const getRoleListApi = async (
     params.pageSize
   )
   return createMockApi(paginatedData, 500, signal)
+}
+
+/** 远端分页仅返回角色摘要，未加载的授权清单不能解释为空授权。 */
+export async function getRoleGrantsApi(role: RoleData, signal: AbortSignal) {
+  if (Array.isArray(role.permissionIds)) return role
+  if (isMockDataMode()) throw new Error('角色授权数据缺失')
+  const { data } = await getData<ApiResponse<RoleData>>(
+    `/sys/roles/${role.id}`,
+    {
+      signal,
+    }
+  )
+  if (data.id !== role.id || !Array.isArray(data.permissionIds))
+    throw new Error('角色授权数据异常，请刷新后重试')
+  return {
+    ...role,
+    revision: requireRevision(data.revision),
+    permissionIds: data.permissionIds,
+  }
 }
 
 export const getPermissionListApi = async (): Promise<
@@ -223,16 +253,23 @@ export const getRoleTempAuthorizationsApi = async (
   }
 }
 
+/** 资料接口只接受基础字段。授权命令单独提交，空权限数组代表明确撤销。 */
+const ROLE_FIELDS = ['name', 'code', 'sort', 'status', 'remark'] as const
+
 export const createRoleApi = async (data: RoleFormData): Promise<void> => {
-  const draft = { ...data, permissionIds: [...data.permissionIds] }
+  const draft = objectPick(data, [...ROLE_FIELDS])
   if (isMockDataMode()) {
+    const { type, description } = data
     await createMockApi(undefined, 300)
     if (MOCK_ROLE_DATA.some(role => role.code === draft.code))
       throw new Error('角色编码已存在')
     MOCK_ROLE_DATA.push({
       ...draft,
+      type,
+      description,
       id: `role_${crypto.randomUUID()}`,
       revision: 0,
+      permissionIds: [],
       permissionNames: [],
       userCount: 0,
       createTime: new Date().toLocaleString(),
@@ -244,20 +281,20 @@ export const createRoleApi = async (data: RoleFormData): Promise<void> => {
 
 export const updateRoleApi = async (
   id: string,
-  data: Partial<RoleData> | RoleFormData
+  data: Partial<RoleFormData>
 ): Promise<void> => {
-  const draft = { ...data }
-  draft.revision = requireRevision(data.revision)
-  if (draft.permissionIds) draft.permissionIds = [...draft.permissionIds]
-  if ('permissionNames' in draft && draft.permissionNames)
-    draft.permissionNames = [...draft.permissionNames]
+  const draft = {
+    ...objectPick(data, [...ROLE_FIELDS], true),
+    revision: requireRevision(data.revision),
+  }
   if (isMockDataMode()) {
+    const extra = objectPick(data, ['type', 'description'], true)
     await createMockApi(undefined, 300)
     assertMockRevision(
       MOCK_ROLE_DATA.find(role => role.id === id)?.revision,
       draft.revision
     )
-    updateRoleInList(id, draft)
+    updateRoleInList(id, { ...draft, ...extra })
     return
   }
   await putData(`/sys/roles/${id}`, draft)

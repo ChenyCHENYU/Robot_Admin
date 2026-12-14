@@ -4,6 +4,7 @@
  * @Description: 本地日程工作台的筛选、持久化、编辑和日历同步
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import type {
   CalendarEvent,
   CalendarExpose,
@@ -283,12 +284,7 @@ export function useCalendarWorkspace() {
       [JSON.stringify({ schemaVersion: 1, events: events.value }, null, 2)],
       { type: 'application/json' }
     )
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `robot-calendar-${localDay(new Date())}.json`
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadBlob(blob, `robot-calendar-${localDay(new Date())}.json`)
   }
   const importBackup = async (event: Event) => {
     const input = event.target as HTMLInputElement

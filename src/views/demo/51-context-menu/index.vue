@@ -125,6 +125,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { downloadBlob } from '@robot-admin/file-utils'
   import { WORKSPACE_FILES, type WorkspaceFile } from './data'
   import type {
     C_ContextMenu,
@@ -167,16 +168,11 @@
     menu.value?.open(rect.left + 45, rect.top + 25)
   }
   /** 下载当前副本的真实内容。 */
-  const downloadFile = (file: WorkspaceFile) => {
-    const url = URL.createObjectURL(
-      new Blob([file.content], { type: 'text/plain;charset=utf-8' })
+  const downloadFile = (file: WorkspaceFile) =>
+    downloadBlob(
+      new Blob([file.content], { type: 'text/plain;charset=utf-8' }),
+      file.name
     )
-    const link = document.createElement('a')
-    link.href = url
-    link.download = file.name
-    link.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
-  }
   /** 复制资源，不触碰实际项目文件。 */
   const duplicateFile = (file: WorkspaceFile) => {
     const duplicate = {

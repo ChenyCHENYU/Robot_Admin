@@ -9,11 +9,7 @@
 import { describe, expect, test } from 'bun:test'
 import { RobotNaiveUiResolver } from '@robot-admin/naive-ui-components/resolver'
 import { iconSafelist } from '../src/utils/unocss/icon-safelist'
-import {
-  LOGIN_FEATURES,
-  resolveLoginDefaults,
-  resolveLoginFeatures,
-} from '../src/views/login/data'
+import { LOGIN_FEATURES, resolveLoginDefaults } from '../src/views/login/data'
 
 const readText = (relativePath: string): Promise<string> =>
   Bun.file(new URL(relativePath, import.meta.url)).text()
@@ -40,7 +36,7 @@ describe('UI regression contracts', () => {
       username: '',
       password: '',
     })
-    expect(resolveLoginFeatures().captchaVerify).toBe(true)
+    expect(loginSource).toContain(':features="LOGIN_FEATURES"')
     expect(loginSource).toContain(
       ':default-username="page.username || loginDefaults.username"'
     )
@@ -342,10 +338,8 @@ describe('UI regression contracts', () => {
     expect(layoutSource).toContain('@intent="prefetchRoute"')
     expect(groupedMenuSource).toContain('prefetchRoute(fullPath(menu))')
     expect(groupedMenuSource).not.toContain('router.push(path)')
-    expect(dynamicRouterSource).toContain('dynamicRouteLoaders.set(fullPath')
-    expect(dynamicRouterSource).toContain(
-      'export const prefetchDynamicRouteComponent'
-    )
+    expect(dynamicRouterSource).toContain('views.set(fullPath, view)')
+    expect(dynamicRouterSource).toContain('export const getRegisteredView')
   })
 
   test('menu navigation errors stay in the router boundary', async () => {
@@ -357,8 +351,9 @@ describe('UI regression contracts', () => {
     expect(header).not.toContain('@select="router.push"')
     expect(layout).toContain('@select="navigateTo"')
     expect(header).toContain('@select="navigateTo"')
-    expect(permission).toContain('Failed to fetch dynamically imported module')
-    expect(permission).toContain('页面模块加载失败')
+    expect(permission).toContain('isChunkLoadError(error)')
+    expect(permission).not.toContain('location.reload(')
+    expect(permission).not.toContain('vite:preloadError')
   })
 
   test('composed package styles remain self-contained', async () => {

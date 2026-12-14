@@ -37,32 +37,32 @@
                 <NButton
                   v-debounce="DEMO_CONFIG.DEFAULT_DELAY"
                   type="primary"
-                  @click="demo.basic.custom++"
+                  @click="basic.custom++"
                 >
                   防抖按钮 (300ms)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.custom }}</NText>
+                <NText depth="3">点击计数: {{ basic.custom }}</NText>
               </div>
 
               <div class="demo-row">
                 <NButton
                   v-debounce
                   type="default"
-                  @click="demo.basic.default++"
+                  @click="basic.default++"
                 >
                   默认防抖按钮 (300ms)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.default }}</NText>
+                <NText depth="3">点击计数: {{ basic.default }}</NText>
               </div>
 
               <div class="demo-row">
                 <NButton
                   type="warning"
-                  @click="demo.basic.normal++"
+                  @click="basic.normal++"
                 >
                   普通按钮 (无防抖)
                 </NButton>
-                <NText depth="3">点击计数: {{ demo.basic.normal }}</NText>
+                <NText depth="3">点击计数: {{ basic.normal }}</NText>
               </div>
             </div>
             <NDivider />
@@ -83,11 +83,11 @@
                     delay: DEMO_CONFIG.SLOW_DELAY,
                   }"
                   type="info"
-                  @click="demo.config.slow++"
+                  @click="config.slow++"
                 >
                   慢速防抖 (1000ms)
                 </NButton>
-                <NText depth="3">执行计数: {{ demo.config.slow }}</NText>
+                <NText depth="3">执行计数: {{ config.slow }}</NText>
               </div>
 
               <div class="demo-row">
@@ -97,27 +97,27 @@
                     immediate: true,
                   }"
                   type="success"
-                  @click="demo.config.immediate++"
+                  @click="config.immediate++"
                 >
                   立即执行防抖 (500ms)
                 </NButton>
-                <NText depth="3">执行计数: {{ demo.config.immediate }}</NText>
+                <NText depth="3">执行计数: {{ config.immediate }}</NText>
               </div>
 
               <div class="demo-row">
                 <NButton
                   v-debounce="{
                     delay: DEMO_CONFIG.CALLBACK_DELAY,
-                    handler: () => demo.config.executed++,
-                    onCancel: () => demo.config.canceled++,
+                    handler: () => config.executed++,
+                    onCancel: () => config.canceled++,
                   }"
                   type="error"
                 >
                   回调演示 (800ms)
                 </NButton>
                 <NSpace>
-                  <NText depth="3">执行: {{ demo.config.executed }}</NText>
-                  <NText depth="3">取消: {{ demo.config.canceled }}</NText>
+                  <NText depth="3">执行: {{ config.executed }}</NText>
+                  <NText depth="3">取消: {{ config.canceled }}</NText>
                 </NSpace>
               </div>
             </div>
@@ -134,11 +134,11 @@
           >
             <NSpace vertical>
               <NSpace>
-                <NSwitch v-model:value="demo.dynamic.enabled" />
+                <NSwitch v-model:value="dynamic.enabled" />
                 <NText>启用防抖</NText>
 
                 <NInputNumber
-                  v-model:value="demo.dynamic.delay"
+                  v-model:value="dynamic.delay"
                   :min="DEMO_CONFIG.DELAY_MIN"
                   :max="DEMO_CONFIG.DELAY_MAX"
                   :step="DEMO_CONFIG.DELAY_STEP"
@@ -148,7 +148,7 @@
                 />
                 <NText>ms</NText>
 
-                <NSwitch v-model:value="demo.dynamic.immediate" />
+                <NSwitch v-model:value="dynamic.immediate" />
                 <NText>立即执行</NText>
               </NSpace>
 
@@ -156,31 +156,29 @@
                 <div class="demo-row">
                   <NButton
                     v-debounce="{
-                      disabled: !demo.dynamic.enabled,
-                      delay: demo.dynamic.delay,
-                      immediate: demo.dynamic.immediate,
-                      handler: () => demo.dynamic.executed++,
-                      onCancel: () => demo.dynamic.canceled++,
+                      disabled: !dynamic.enabled,
+                      delay: dynamic.delay,
+                      immediate: dynamic.immediate,
+                      handler: () => dynamic.executed++,
+                      onCancel: () => dynamic.canceled++,
                     }"
                     type="primary"
                   >
                     动态配置按钮
                   </NButton>
                   <NSpace>
-                    <NText depth="3">执行: {{ demo.dynamic.executed }}</NText>
-                    <NText depth="3">取消: {{ demo.dynamic.canceled }}</NText>
+                    <NText depth="3">执行: {{ dynamic.executed }}</NText>
+                    <NText depth="3">取消: {{ dynamic.canceled }}</NText>
                   </NSpace>
                 </div>
               </div>
 
               <NSpace>
-                <NTag
-                  >防抖状态: {{ demo.dynamic.enabled ? '启用' : '禁用' }}</NTag
-                >
-                <NTag type="info">延迟: {{ demo.dynamic.delay }}ms</NTag>
+                <NTag>防抖状态: {{ dynamic.enabled ? '启用' : '禁用' }}</NTag>
+                <NTag type="info">延迟: {{ dynamic.delay }}ms</NTag>
                 <NTag type="success">
                   模式:
-                  {{ demo.dynamic.immediate ? '立即执行' : '延迟执行' }}
+                  {{ dynamic.immediate ? '立即执行' : '延迟执行' }}
                 </NTag>
               </NSpace>
             </NSpace>
@@ -194,7 +192,7 @@
             size="small"
           >
             <NTabs
-              v-model:value="demo.tabs.scenario"
+              v-model:value="tabs.scenario"
               type="line"
               size="small"
             >
@@ -205,29 +203,27 @@
               >
                 <div class="demo-container">
                   <C_Form
-                    v-model="demo.form.model"
-                    :options="formOptions"
-                    :config="{
-                      labelPlacement: 'left',
-                      labelWidth: 80,
-                    }"
+                    :key="formKey"
+                    v-model="model"
+                    :options="FORM_OPTIONS"
+                    :config="formConfig"
+                    @submit="showSubmitSuccess()"
                   >
-                    <template #action>
+                    <template #action="{ submit, submitting }">
                       <NSpace>
                         <NButton
-                          :key="demo.form.buttonKey"
                           v-debounce="{
                             delay: DEMO_CONFIG.SUBMIT_DELAY,
-                            handler: demo.form.submit,
+                            handler: submit,
                           }"
                           type="primary"
-                          :loading="demo.form.loading"
+                          :loading="submitting"
                         >
                           提交表单 (防重复点击)
                         </NButton>
                         <NButton
                           type="default"
-                          @click="demo.form.reset"
+                          @click="resetForm"
                         >
                           重置
                         </NButton>
@@ -237,10 +233,10 @@
 
                   <div class="form-status">
                     <NSpace>
-                      <NTag>提交次数: {{ demo.form.count }}</NTag>
+                      <NTag>提交次数: {{ submissionCount }}</NTag>
                       <NTag
                         type="success"
-                        v-if="demo.form.success"
+                        v-if="submitSucceeded"
                       >
                         模拟提交完成
                       </NTag>
@@ -260,13 +256,11 @@
                       <NButton
                         v-debounce="500"
                         type="error"
-                        @click="demo.actions.deleted++"
+                        @click="actions.deleted++"
                       >
                         删除操作 (防误删)
                       </NButton>
-                      <NText depth="3"
-                        >删除次数: {{ demo.actions.deleted }}</NText
-                      >
+                      <NText depth="3">删除次数: {{ actions.deleted }}</NText>
                     </div>
 
                     <div class="demo-row">
@@ -276,26 +270,22 @@
                           immediate: false,
                         }"
                         type="warning"
-                        @click="demo.actions.saved++"
+                        @click="actions.saved++"
                       >
                         保存数据 (防抖保存)
                       </NButton>
-                      <NText depth="3"
-                        >保存次数: {{ demo.actions.saved }}</NText
-                      >
+                      <NText depth="3">保存次数: {{ actions.saved }}</NText>
                     </div>
 
                     <div class="demo-row">
                       <NButton
                         v-debounce="800"
                         type="info"
-                        @click="demo.actions.refreshed++"
+                        @click="actions.refreshed++"
                       >
                         刷新数据 (防抖刷新)
                       </NButton>
-                      <NText depth="3"
-                        >刷新次数: {{ demo.actions.refreshed }}</NText
-                      >
+                      <NText depth="3">刷新次数: {{ actions.refreshed }}</NText>
                     </div>
                   </NSpace>
                 </div>
@@ -314,7 +304,7 @@
           size="small"
         >
           <NTabs
-            v-model:value="demo.tabs.code"
+            v-model:value="tabs.code"
             type="line"
             size="small"
           >
@@ -337,21 +327,58 @@
 </template>
 
 <script setup lang="ts">
-  import type { FormOption } from '@robot-admin/naive-ui-components/C_Form'
+  import { useTimeoutFn } from '@vueuse/core'
+  import { defineFormConfig } from '@robot-admin/naive-ui-components/C_Form'
+  import { delayWithSignal } from '@/utils/abort'
+  import { CODE_EXAMPLES, DEMO_CONFIG, FORM_OPTIONS, TAB_TITLES } from './data'
+
   defineOptions({ name: 'Demo24DebounceDirect' })
-  import { CODE_EXAMPLES } from './codeExamples'
-  import { DEMO_CONFIG, TAB_TITLES } from './data'
-  import { useDebounceDemo } from './useDebounceDemo'
-  const formOptions: FormOption[] = [
-    {
-      prop: 'username',
-      label: '用户名',
-      type: 'input',
-      placeholder: '请输入用户名',
+  const tabs = reactive({ code: 'basic', scenario: 'submit' })
+  const basic = reactive({ custom: 0, default: 0, normal: 0 })
+  const config = reactive({ slow: 0, immediate: 0, executed: 0, canceled: 0 })
+  const dynamic = reactive({
+    enabled: true,
+    delay: 500,
+    immediate: false,
+    executed: 0,
+    canceled: 0,
+  })
+  const actions = reactive({ deleted: 0, saved: 0, refreshed: 0 })
+  const model = ref({ username: '', email: '' })
+  const submissionCount = ref(0)
+  const formKey = ref(0)
+  const feedback = useTimeoutFn(
+    () => undefined,
+    DEMO_CONFIG.SUCCESS_DISPLAY_DURATION,
+    { immediate: false }
+  )
+  const { isPending: submitSucceeded, start: showSubmitSuccess } = feedback
+
+  const formConfig = defineFormConfig<typeof model.value>({
+    labelPlacement: 'left',
+    labelWidth: 80,
+    submitSuccessText: '',
+    /** 延迟只模拟提交接口，组件负责提交互斥和取消。 */
+    async onSubmit(_payload, context) {
+      submissionCount.value++
+      feedback.stop()
+      await delayWithSignal(DEMO_CONFIG.SUBMIT_RESPONSE_DELAY, context?.signal)
     },
-    { prop: 'email', label: '邮箱', type: 'input', placeholder: '请输入邮箱' },
-  ]
-  const demo = useDebounceDemo()
+  })
+
+  /** 重建表单时由组件取消提交，指令同时取消尚未触发的点击。 */
+  const cancelSubmission = () => {
+    feedback.stop()
+    formKey.value++
+  }
+
+  const resetForm = () => {
+    model.value = { username: '', email: '' }
+    cancelSubmission()
+  }
+
+  watch(() => tabs.scenario, cancelSubmission)
+  onDeactivated(cancelSubmission)
 </script>
 
 <style lang="scss" scoped>

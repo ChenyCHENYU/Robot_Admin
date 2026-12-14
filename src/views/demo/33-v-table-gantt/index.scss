@@ -32,16 +32,8 @@
   font-size: 14px;
   font-weight: 500;
 }
-.gantt-inspector dl {
+.gantt-inspector .detail-list {
   font-size: 12px;
-  dt {
-    color: var(--app-text-tertiary);
-    font-size: 10px;
-    margin-top: 18px;
-  }
-  dd {
-    margin: 5px 0 0;
-  }
 }
 @container (max-width:1100px) {
   .gantt-layout {

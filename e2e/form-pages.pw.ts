@@ -114,6 +114,32 @@ test('角色表单校验、重复编码保护和编辑回填正常', async ({ pa
   await expect(modal).toBeVisible()
 })
 
+test('编辑角色备注后列表与权限抽屉保留同一份授权', async ({ page }) => {
+  await page.goto('/#/sys-manage/role-manage')
+  const row = page
+    .locator('.role-management tbody tr')
+    .filter({ hasText: '内容编辑员' })
+  const checkGrants = async () => {
+    await expect(row).toContainText('+3')
+    await row.getByRole('button', { name: '更多操作' }).hover()
+    await page
+      .locator('.n-dropdown-option:visible')
+      .filter({ hasText: '权限' })
+      .click()
+    const drawer = page.locator('.n-drawer')
+    await expect(drawer.locator('.permission-stats .highlight')).toHaveText('4')
+    await drawer.getByRole('button', { name: '取消' }).click()
+    await expect(drawer).not.toBeVisible()
+  }
+  await checkGrants()
+  await row.getByRole('button', { name: '编辑' }).click()
+  const modal = page.locator('.c-form-modal')
+  await modal.getByPlaceholder('请输入备注信息').fill('保留已分配权限')
+  await modal.getByRole('button', { name: '确认修改' }).click()
+  await expect(modal).not.toBeVisible()
+  await checkGrants()
+})
+
 test('用户创建保留公司归属，表格详情编辑和重置密码按钮正常', async ({
   page,
 }) => {
@@ -175,6 +201,18 @@ test('用户创建保留公司归属，表格详情编辑和重置密码按钮�
   await expect(
     password.getByText('两次密码输入不一致', { exact: true })
   ).toBeVisible()
+  await password.getByRole('button', { name: '取消', exact: true }).click()
+  const remove = row.getByRole('button', { name: '删除', exact: true })
+  const confirm = page
+    .locator('.n-dialog')
+    .filter({ hasText: '确定要删除这条记录吗' })
+  await remove.click()
+  await confirm.getByRole('button', { name: '取消', exact: true }).click()
+  await expect(confirm).not.toBeVisible()
+  await expect(row).toBeVisible()
+  await remove.click()
+  await confirm.getByRole('button', { name: '确定', exact: true }).click()
+  await expect(row).toHaveCount(0)
   expect(errors).toEqual([])
 })
 
@@ -248,9 +286,7 @@ test('公司目录缺失时状态操作显示修复提示，保留原行状态',
 test('权限编码生成、校验、增删改和刷新沿用业务流程', async ({ page }) => {
   await page.goto('/#/sys-manage/permission-manage')
   await page.getByRole('button', { name: /新增权限/ }).click()
-  const modal = page
-    .locator('.n-dialog')
-    .filter({ has: page.locator('.n-form') })
+  const modal = page.locator('.c-form-modal')
   await modal.getByRole('button', { name: '确认添加', exact: true }).click()
   await expect(
     modal.locator('.n-form-item-feedback--error').first()
@@ -305,7 +341,8 @@ test('临时角色授予的成员、角色、原因和有效期缺失时逐字�
   await page.goto('/#/sys-manage/permission-manage')
   await page.locator('.n-tabs-tab').filter({ hasText: '临时授权' }).click()
   await page.getByRole('button', { name: /新增临时授权/ }).click()
-  const modal = page.locator('.n-dialog').filter({ hasText: '确认授权' })
+  const modal = page.locator('.c-form-modal').filter({ hasText: '确认授权' })
+  await expect(modal).toContainText('有效期按您当前浏览器的时区选择和显示')
   await modal.getByRole('button', { name: '确认授权', exact: true }).click()
   await expect(field(modal, '授予角色')).toContainText('授予角色不能为空')
   await expect(field(modal, '目标成员')).toContainText('目标成员不能为空')
@@ -388,7 +425,9 @@ test('批量下载如实记录单项失败并完成其余文件', async ({ page 
     .check()
 
   const download = page.waitForEvent('download')
-  await page.getByRole('button', { name: '批量下载 (2)', exact: true }).click()
+  await page
+    .getByRole('button', { name: '批量下载 (2)', exact: true })
+    .click({ clickCount: 2 })
   expect((await download).suggestedFilename()).toBe('订单统计.csv')
   const history = page.locator('.file-history tbody')
   await expect(
@@ -397,6 +436,7 @@ test('批量下载如实记录单项失败并完成其余文件', async ({ page 
   await expect(
     history.getByRole('row', { name: /订单统计\.csv/ })
   ).toContainText('成功')
+  await expect(history.locator('tr')).toHaveCount(2)
 })
 
 test('操作栏演示复用提交锁，可选邮箱留空并在结束后重置', async ({ page }) => {

@@ -66,7 +66,6 @@ export function useActionTableDemo() {
     },
     {
       key: 'refresh',
-      loading,
       onClick: async () => {
         loading.value = true
         try {
@@ -161,7 +160,6 @@ export function useActionFormDemo() {
       label: '提交',
       icon: 'mdi:check',
       type: 'primary',
-      loading: submitting,
       onClick: () => formRef.value?.submit(),
     },
   ])

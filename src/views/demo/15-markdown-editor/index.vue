@@ -79,9 +79,11 @@
             editor-id="robot-document-workspace"
             :mode="view.mode"
             height="640px"
-            :auto-save="false"
+            :auto-save="view.autoSave"
+            :auto-save-interval="700"
             :max-length="100000"
             :show-word-count="true"
+            @auto-save="view.saveAutomatically"
             @save="() => view.save(true)" /></div
         ><footer class="workspace-footer"
           ><span>{{ view.dirty ? '有尚未保存的修改' : view.savedState }}</span

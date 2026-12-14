@@ -59,6 +59,7 @@
 
 - 普通开发、构建和类型检查使用已安装的发布包。仅联调本地 MachTable 时，使用 `USE_LOCAL_MACH_TABLE=true bun run dev`，其余依赖仍使用发布包。
 - 本地组件库与 MachTable 默认位于同级目录。用根目录 `.env.local` 中的 `NAIVE_UI_COMPONENTS_LOCAL_ROOT`、`MACH_TABLE_LOCAL_ROOT` 指向其他工作树。Vite 与本地类型检查共用目录配置；公开 API 变更后，在对应仓库重新构建声明。 [本地解析配置](../src/config/vite/localPackagesAlias.ts)
+- 组件联调会核对本地包名称。同级目录切到 Element Plus 分支时，运行时、组件自动导入和本地类型检查均回到项目安装的 Naive UI 组件包。
 - `bun run dev --host --port 1988` 可开放本机网卡访问。通过本机 IP 和 localhost 打开时，浏览器会分别保存会话和偏好。端口占用时先确认服务的工作目录。`VITE_DEVTOOLS=true bun run dev` 启用 DevTools，`VITE_CONSOLE_BANNER=false bun run dev` 关闭启动横幅。
 - 首次执行浏览器回归可用 `bunx playwright install chromium` 安装对应浏览器。联调组件源码时使用 `bunx --no-install playwright test --config e2e/config/playwright.local-components.config.ts`。
 

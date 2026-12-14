@@ -8,21 +8,25 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import router from '@/router'
-import { getAuthorizedLandingPath } from './d_routeIdentity'
+import {
+  getAuthorizedLandingPath,
+  hasRouteMatchChanged,
+} from './d_routeRecords'
 import { s_userStore } from '@/stores/user'
 import {
   clearExistingRoutes,
   initDynamicRouter,
   isDynamicRouterReady,
 } from '@/router/dynamicRouter'
-import { hasRouteMatchChanged } from './d_routeMatch'
 import { s_permissionStore } from '@/stores/permission'
 import { getAuthMode } from '@/api/auth'
 import { getMockAuthContexts } from '@/api/auth.mock-directory'
-import { preloadAuthenticatedShell } from '@/router/authenticatedShell'
+import { preloadAuthenticatedShell } from './routePrefetch'
 import { message } from '@/plugins/discrete'
-import { claimChunkRecovery, clearChunkRecovery } from './chunkRecovery'
+import { markErrorHandled } from '@/utils/errorHandler'
+import { isChunkLoadError } from './chunkRecovery'
 import { installPageLoading } from './pageLoading'
+import { isPreviewPath } from './previewRouter'
 import type {
   NavigationGuardReturn,
   RouteLocationNormalized,
@@ -30,37 +34,9 @@ import type {
 } from 'vue-router'
 const disposePageLoading = installPageLoading(router)
 if (import.meta.hot) import.meta.hot.dispose(disposePageLoading)
-const WHITE_LIST = ['/login', '/404', '/401']
 const LOGIN_PATH = '/login'
+const PUBLIC_ERROR_PATHS = new Set(['/401', '/404'])
 const DEFAULT_TITLE = 'Robot Admin'
-const ROUTE_MODULE_LOAD_ERROR_RE =
-  /Failed to fetch dynamically imported module|Importing a module script failed|Loading chunk|ChunkLoadError/i
-
-const getRecoveryStorage = (): Storage | undefined => {
-  try {
-    return window.sessionStorage
-  } catch {
-    return undefined
-  }
-}
-
-let chunkRecoveryStarted = false
-
-const handleChunkLoadFailure = (): void => {
-  if (chunkRecoveryStarted) return
-
-  if (
-    import.meta.env.PROD &&
-    navigator.onLine !== false &&
-    claimChunkRecovery(getRecoveryStorage(), window.location.href)
-  ) {
-    chunkRecoveryStarted = true
-    window.location.reload()
-    return
-  }
-
-  message.error('页面模块加载失败，请检查网络后手动刷新重试')
-}
 
 /**
  * * @description: 统一错误处理
@@ -76,13 +52,12 @@ const handleRouteError = (error: unknown, customMsg?: string): string => {
 /**
  * * @description: 设置页面标题
  */
-const setPageTitle = (title?: string): void => {
-  document.title = title ? `${title} | ${DEFAULT_TITLE}` : DEFAULT_TITLE
+const setPageTitle = ({ title }: RouteMeta): void => {
+  document.title =
+    typeof title === 'string' && title
+      ? `${title} | ${DEFAULT_TITLE}`
+      : DEFAULT_TITLE
 }
-
-/** 从开放的 RouteMeta 中安全读取标题 */
-const getMetaTitle = (meta: RouteMeta): string | undefined =>
-  typeof meta.title === 'string' ? meta.title : undefined
 
 /**
  * * @description: 初始化动态路由
@@ -90,14 +65,12 @@ const getMetaTitle = (meta: RouteMeta): string | undefined =>
 const handleDynamicRouterInit = async (
   fullPath: string
 ): Promise<string | false> => {
-  const tokenAtStart = s_userStore().token
+  const isCurrent = s_userStore().captureSession()
   try {
-    const [success] = await Promise.all([
-      initDynamicRouter(),
-      preloadAuthenticatedShell(),
-    ])
-
-    if (tokenAtStart !== s_userStore().token) return false
+    // 布局与首页只预热，实际访问的模块由当前导航加载和恢复。
+    void preloadAuthenticatedShell().catch(() => undefined)
+    const success = await initDynamicRouter()
+    if (!isCurrent()) return false
 
     if (!success) {
       throw new Error('动态路由初始化失败')
@@ -108,23 +81,10 @@ const handleDynamicRouterInit = async (
     }
     return fullPath
   } catch (error) {
-    if (tokenAtStart !== s_userStore().token) return false
+    if (!isCurrent()) return false
+    if (isChunkLoadError(error)) throw error
     return handleRouteError(error, '动态路由加载失败')
   }
-}
-
-/**
- * * @description: 处理未登录场景
- */
-const handleUnauthenticated = (
-  to: RouteLocationNormalized,
-  meta: RouteMeta
-): string | boolean => {
-  if (WHITE_LIST.includes(to.path) || to.path.startsWith('/preview')) {
-    setPageTitle(getMetaTitle(meta))
-    return true
-  }
-  return LOGIN_PATH
 }
 
 /**
@@ -159,32 +119,17 @@ const handleMissingMockContext = (
   return to.path === LOGIN_PATH ? true : LOGIN_PATH
 }
 
-/**
- * * @description: 校验路由访问权限
- * ? @param {RouteLocationNormalized} to 目标路由
- * ! @return {boolean} 是否允许访问
- */
-const checkRoutePermission = (to: RouteLocationNormalized): boolean => {
-  // 白名单和预览路由不校验
-  if (WHITE_LIST.includes(to.path) || to.path.startsWith('/preview')) {
-    return true
-  }
-  // 首页/错误页始终放行
-  if (['/404', '/401'].includes(to.path)) {
-    return true
-  }
-  const permissionStore = s_permissionStore()
-  return permissionStore.hasRoutePermission(to.path)
-}
-
 /** 路由就绪后校验权限；匹配记录被替换时保留地址参数并重新解析一次。 */
 const handleAuthorizedRoute = (
   to: RouteLocationNormalized
 ): NavigationGuardReturn => {
-  if (to.path === '/home' && !s_permissionStore().hasRoutePermission(to.path)) {
-    return getAuthorizedLandingPath(s_permissionStore().authMenuList)
-  }
-  if (!checkRoutePermission(to)) {
+  const permissions = s_permissionStore()
+  if (
+    !PUBLIC_ERROR_PATHS.has(to.path) &&
+    !permissions.hasRoutePermission(to.path)
+  ) {
+    if (to.path === '/home')
+      return getAuthorizedLandingPath(permissions.authMenuList)
     message.error('您无权访问该页面')
     return '/401'
   }
@@ -192,7 +137,7 @@ const handleAuthorizedRoute = (
   if (hasRouteMatchChanged(to, router.resolve(to.fullPath))) {
     return { path: to.path, query: to.query, hash: to.hash, replace: true }
   }
-  setPageTitle(getMetaTitle(to.meta))
+  setPageTitle(to.meta)
   return true
 }
 
@@ -202,74 +147,51 @@ router.beforeEach(
     try {
       const userStore = s_userStore()
       const { token } = userStore
-      const { meta } = to
-
-      // 0. 预览路由直接放行
-      if (to.path.startsWith('/preview')) {
-        setPageTitle(getMetaTitle(meta))
+      if (isPreviewPath(to.path)) {
+        setPageTitle(to.meta)
         return true
       }
 
-      // 1. 未登录处理
       if (!token) {
-        return handleUnauthenticated(to, meta)
+        if (to.path !== LOGIN_PATH && !PUBLIC_ERROR_PATHS.has(to.path))
+          return LOGIN_PATH
+        setPageTitle(to.meta)
+        return true
       }
 
       // 演示多租户必须先激活公司；历史无上下文会话不可继承管理员菜单。
       const missingMockContext = handleMissingMockContext(to)
       if (missingMockContext !== undefined) return missingMockContext
 
-      // 2. 已登录但访问登录页
       if (to.path === LOGIN_PATH) {
         return handleLoginPageRedirect()
       }
 
-      // 3. 动态路由初始化
       if (!isDynamicRouterReady()) {
-        const result = await handleDynamicRouterInit(to.fullPath)
-
-        if (result === false) return false
-
-        if (result !== to.fullPath) {
-          return result
-        }
-
-        return to.fullPath
+        return handleDynamicRouterInit(to.fullPath)
       }
 
-      // 4. 权限校验和匹配快照检查使用已完成注册的当前会话路由。
       return handleAuthorizedRoute(to)
     } catch (error) {
+      if (isChunkLoadError(error)) throw error
       return handleRouteError(error)
     }
   }
 )
 
-// 简化的错误处理
-router.onError((error: Error) => {
-  if (import.meta.env.DEV) {
-    console.error('🔥 路由错误:', error)
-  }
-
-  if (ROUTE_MODULE_LOAD_ERROR_RE.test(error.message)) {
-    handleChunkLoadFailure()
-    return
-  }
-
-  message.error('页面加载失败，请刷新重试')
+// 首次导航失败由启动页处理。页面已经挂载时保留当前输入，后台预取失败由预取方处理。
+router.onError((error, _to, from) => {
+  if (error instanceof Error && isChunkLoadError(error)) markErrorHandled(error)
+  if (!from.matched.length) return
+  if (import.meta.env.DEV) console.error('路由加载失败', error)
+  message.error(
+    isChunkLoadError(error)
+      ? '页面资源加载失败，请保存当前内容后刷新重试'
+      : '页面加载失败，请重试'
+  )
 })
 
-window.addEventListener('vite:preloadError', event => {
-  event.preventDefault()
-  handleChunkLoadFailure()
-})
-
-// 后置钩子
 router.afterEach((_to, _from, failure) => {
-  if (!failure && !chunkRecoveryStarted) {
-    clearChunkRecovery(getRecoveryStorage())
-  }
-
   const expectedNavigationInterruption =
     failure &&
     /Avoided redundant navigation|Navigation cancelled/i.test(failure.message)
