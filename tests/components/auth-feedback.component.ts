@@ -24,6 +24,34 @@ vi.mock('@/plugins/discrete', () => ({
 beforeEach(() => {
   setActivePinia(createPinia())
 })
+test('同一会话允许令牌轮换，切换公司或同账号重登作废旧操作', () => {
+  const store = s_userStore()
+  store.setUserInfo({ username: 'admin' })
+  store.handleLoginSuccess('access', 'refresh')
+  const company = {
+    id: 'A',
+    tenantId: 'tenant',
+    tenantName: '租户',
+    companyId: 'A',
+    companyName: '公司 A',
+    isPrimary: true,
+    roles: [],
+  }
+  store.setAuthContexts([company], company)
+  const beforeRenewal = store.captureSession()
+  store.handleLoginSuccess('new-access', 'new-refresh')
+  expect(beforeRenewal()).toBe(true)
+  const target = { ...company, id: 'B', companyId: 'B', companyName: '公司 B' }
+  store.setAuthContexts([target], target)
+  expect(beforeRenewal()).toBe(false)
+  const beforeLogout = store.captureSession()
+  store.clearSession()
+  store.setUserInfo({ username: 'admin' })
+  store.setAuthContexts([target], target)
+  store.handleLoginSuccess('new-access', 'new-refresh')
+  expect(beforeLogout()).toBe(false)
+})
+
 test('退出先清理认证，等登录页就绪后再显示保留用户名的告别', async () => {
   const route = deferred<void>()
   vi.mocked(router.replace).mockReturnValueOnce(route.promise)

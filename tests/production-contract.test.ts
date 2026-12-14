@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from 'bun:test'
 import { createHash } from 'node:crypto'
+import { createRequire } from 'node:module'
 
 const readJson = async <T>(relativePath: string): Promise<T> =>
   Bun.file(new URL(relativePath, import.meta.url)).json()
@@ -147,9 +148,21 @@ describe('production contracts', () => {
     const packageJson = await readJson<{
       dependencies: Record<string, string>
     }>('../package.json')
-    const installedPackage = await readJson<{ version: string }>(
-      '../node_modules/@robot-admin/naive-ui-components/package.json'
+    const installedPackage = await readJson<{
+      version: string
+      dependencies: Record<string, string>
+    }>('../node_modules/@robot-admin/naive-ui-components/package.json')
+    expect(installedPackage.dependencies['@robot-admin/form-validate']).toBe(
+      packageJson.dependencies['@robot-admin/form-validate']
     )
+    const appRequire = createRequire(import.meta.url)
+    const formRequire = createRequire(
+      appRequire.resolve('@robot-admin/naive-ui-components/C_Form')
+    )
+    expect(formRequire.resolve('@robot-admin/form-validate')).toBe(
+      appRequire.resolve('@robot-admin/form-validate')
+    )
+
     const declaration =
       packageJson.dependencies['@robot-admin/naive-ui-components']
     const artifactMatch =

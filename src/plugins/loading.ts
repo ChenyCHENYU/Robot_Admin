@@ -33,3 +33,19 @@ export function removeLoading(): void {
   })
   void fade.finished.then(cleanUp, cleanUp)
 }
+
+/** 启动失败时 Vue 尚未挂载，使用首屏容器直接提供重试入口。 */
+export function showStartupError(): void {
+  const status = document.querySelector('.app-loading__status')
+  if (!status) return
+  const title = document.createElement('p')
+  title.textContent = '页面加载失败，请检查网络后重试'
+  const retry = document.createElement('button')
+  retry.type = 'button'
+  retry.textContent = '重新加载'
+  retry.onclick = () => location.reload()
+  status.removeAttribute('aria-label')
+  status.setAttribute('role', 'alert')
+  status.replaceChildren(title, retry)
+  retry.focus()
+}

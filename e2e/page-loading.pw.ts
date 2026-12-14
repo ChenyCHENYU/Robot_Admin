@@ -283,23 +283,93 @@ test('减少动态效果时保留清晰状态提示，轨道与波形停止动�
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
 })
 
-test('模块失败后走既有恢复流程，页面恢复时没有遗留遮罩', async ({ page }) => {
-  await openWorkspace(page)
-  let failed = false
-  await page.route(stepsModule, async route => {
-    if (!failed) {
-      failed = true
-      await route.abort('failed')
-      return
+test('首屏模块短暂失效自动恢复一次，持续失败可手动重试', async ({ page }) => {
+  let failures = 0
+  await page.route(/\/js\/401-[^/]+\.js$/, route => {
+    if (failures < 2) {
+      failures++
+      return route.abort('failed')
     }
-    await route.continue()
+    return route.continue()
   })
+  await page.goto('/#/401', { waitUntil: 'commit' })
+  const retry = page.getByRole('button', { name: '重新加载' })
+  await expect(retry).toBeVisible()
+  expect(failures).toBe(2)
+  await retry.click()
+  await expect(page.locator('#app[data-v-app]')).toBeVisible()
+  await expect(page.locator('.app-loading')).toHaveCount(0)
+})
+
+test('已打开工作区的目标模块失败不刷新原页面，路由遮罩结束', async ({
+  page,
+}) => {
+  await openWorkspace(page)
+  await page.route(stepsModule, route => route.abort('failed'))
   await navigate(page, '/demo/steps')
-  await expect.poll(() => failed).toBe(true)
-  // 正式产物仅自动刷新恢复一次；模块重新获取成功后应用正常挂载。
-  await expect(
-    page.getByText('进度步骤条组件场景示例', { exact: true })
-  ).toBeVisible({ timeout: 15000 })
+  await expect(page.getByText(/页面资源加载失败/)).toBeVisible()
+  await expect(page.getByText('操作失败，请稍后重试')).toHaveCount(0)
+  await expect(page.locator('.role-management tbody')).toContainText(
+    '超级管理员'
+  )
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
-  await expect(page.locator('.app-loading')).toBeHidden()
+})
+
+test('图编辑器预取失败保留当前新增计划草稿和滚轮取消行为', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '4g' },
+    })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+  })
+  let release!: () => void
+  const waitForDraft = new Promise<void>(resolve => {
+    release = resolve
+  })
+  const editor = /\/js\/29-antv-x6-editor-[^/]+\.js$/
+  await page.route(editor, async route => {
+    await waitForDraft
+    await route.abort('failed')
+  })
+  const failed = page.waitForEvent('requestfailed', request =>
+    editor.test(request.url())
+  )
+  await page.goto('/#/production-sales/production-plan', {
+    waitUntil: 'domcontentloaded',
+  })
+  await page.getByRole('button', { name: '新增计划', exact: true }).click()
+  const customer = page
+    .locator('.c-form-modal .n-form-item')
+    .filter({ hasText: '客户' })
+    .locator('input')
+    .first()
+  await customer.fill('华东新材')
+  const nextPrefetch = page.waitForRequest(/\/js\/13-calendar-[^/]+\.js$/)
+  release()
+  await failed
+  await nextPrefetch
+  await expect(customer).toHaveValue('华东新材')
+  await expect(customer).toBeFocused()
+  expect(
+    await page.evaluate(() => {
+      const element = document.createElement('div')
+      element.addEventListener('wheel', e => e.preventDefault())
+      const event = new WheelEvent('wheel', { cancelable: true })
+      element.dispatchEvent(event)
+      return event.defaultPrevented
+    })
+  ).toBe(true)
+  await page.unroute(editor)
+  await page
+    .locator('.c-form-modal')
+    .getByRole('button', { name: '取消', exact: true })
+    .click()
+  await navigate(page, '/editor/antv-x6-editor')
+  await expect(page.locator('.x6-node')).toHaveCount(6)
+  expect(
+    await page.evaluate(
+      () => performance.getEntriesByType('navigation')[0].toJSON().type
+    )
+  ).toBe('navigate')
 })

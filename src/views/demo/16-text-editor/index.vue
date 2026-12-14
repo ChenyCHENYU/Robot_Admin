@@ -30,8 +30,8 @@
             <div class="button-group">
               <NButton
                 type="primary"
-                @click="editor.handleSetContent"
-                :disabled="!editor.isEditorReady"
+                @click="handleSetContent"
+                :disabled="!isEditorReady"
               >
                 <template #icon>
                   <i class="i-mdi-document"></i>
@@ -41,8 +41,8 @@
 
               <NButton
                 type="info"
-                @click="editor.handleGetContent"
-                :disabled="!editor.isEditorReady"
+                @click="handleGetContent"
+                :disabled="!isEditorReady"
               >
                 <template #icon>
                   <i class="i-mdi-view-arrow-right-outline"></i>
@@ -52,8 +52,8 @@
 
               <NButton
                 type="warning"
-                @click="editor.handleClearContent"
-                :disabled="!editor.isEditorReady"
+                @click="handleClearContent"
+                :disabled="!isEditorReady"
               >
                 <template #icon>
                   <i class="i-mdi-vacuum-cleaner-outline"></i>
@@ -71,16 +71,16 @@
             <div class="switch-group">
               <div class="switch-item">
                 <NSwitch
-                  v-model:value="editor.editorConfig.disabled"
-                  :disabled="!editor.isEditorReady"
+                  v-model:value="editorConfig.disabled"
+                  :disabled="!isEditorReady"
                 />
                 <span class="switch-label">禁用编辑器</span>
               </div>
 
               <div class="switch-item">
                 <NSwitch
-                  v-model:value="editor.editorConfig.readonly"
-                  :disabled="!editor.isEditorReady"
+                  v-model:value="editorConfig.readonly"
+                  :disabled="!isEditorReady"
                 />
                 <span class="switch-label">只读模式</span>
               </div>
@@ -98,29 +98,29 @@
 
           <div class="status-item">
             <span class="status-label">初始化状态:</span>
-            <NTag :type="editor.isEditorReady ? 'success' : 'warning'">
+            <NTag :type="isEditorReady ? 'success' : 'warning'">
               <template #icon>
                 <i
                   :class="
-                    editor.isEditorReady
+                    isEditorReady
                       ? 'mdi:check'
                       : 'i-mdi-clock-time-four-outline'
                   "
                 ></i>
               </template>
-              {{ editor.isEditorReady ? '已就绪' : '初始化中' }}
+              {{ isEditorReady ? '已就绪' : '初始化中' }}
             </NTag>
           </div>
 
           <div class="status-item">
             <span class="status-label">内容长度:</span>
-            <NTag type="info"> {{ editor.contentLength }} 字符 </NTag>
+            <NTag type="info"> {{ contentLength }} 字符 </NTag>
           </div>
 
           <div class="status-item">
             <span class="status-label">编辑器ID:</span>
             <NTag type="default">
-              {{ editor.editorId }}
+              {{ editorId }}
             </NTag>
           </div>
         </NCard>
@@ -137,14 +137,14 @@
 
           <C_Editor
             ref="editorRef"
-            :editor-id="editor.editorId"
-            v-model="editor.editorContent"
-            v-bind="editor.editorConfig"
-            @editor-mounted="editor.handleEditorMounted"
+            :editor-id="editorId"
+            v-model="editorContent"
+            v-bind="editorConfig"
+            @editor-mounted="handleEditorMounted"
             class="demo-editor"
             :class="{
-              'demo-editor--disabled': editor.editorConfig.disabled,
-              'demo-editor--readonly': editor.editorConfig.readonly,
+              'demo-editor--disabled': editorConfig.disabled,
+              'demo-editor--readonly': editorConfig.readonly,
             }"
           />
         </NCard>
@@ -154,11 +154,68 @@
 </template>
 
 <script setup lang="ts">
-  import { useTextEditorDemo } from './data'
+  import type {
+    C_Editor,
+    EditorProps,
+  } from '@robot-admin/naive-ui-components/C_Editor'
+  import { INITIAL_CONTENT, createSampleContent } from './data'
+
   defineOptions({ name: 'Demo16TextEditor' })
-  const controller = useTextEditorDemo()
-  const editor = proxyRefs(controller)
-  const { editorRef } = controller
+  const message = useMessage()
+  const dialog = useDialog()
+  const editorRef = ref<InstanceType<typeof C_Editor>>()
+  const editorId = 'demo-editor-' + Date.now()
+  const editorContent = ref(INITIAL_CONTENT)
+  const isEditorReady = ref(false)
+  const editorConfig = reactive<EditorProps>({
+    height: 554,
+    placeholder: '请输入内容...',
+    disabled: false,
+    readonly: false,
+  })
+
+  const contentLength = computed(() => {
+    if (!editorContent.value) return 0
+    return editorContent.value.replace(/<[^>]*>/g, '').length
+  })
+
+  const handleEditorMounted = () => {
+    isEditorReady.value = true
+    message.success('富文本编辑器已成功初始化！')
+  }
+
+  const handleSetContent = () => {
+    if (editorRef.value) {
+      editorRef.value.setContent(createSampleContent())
+      message.success('内容设置成功！')
+    }
+  }
+
+  const handleGetContent = () => {
+    if (editorRef.value) {
+      const content = editorRef.value.getContent()
+      dialog.info({
+        title: '编辑器内容',
+        content: `HTML 长度：${content.length} 字符\n\n${content}`,
+        positiveText: '确定',
+      })
+    }
+  }
+
+  const handleClearContent = () => {
+    dialog.warning({
+      title: '确认清空',
+      content: '确定要清空编辑器中的所有内容吗？此操作不可撤销。',
+      positiveText: '确认清空',
+      negativeText: '取消',
+      onPositiveClick: () => {
+        if (editorRef.value) {
+          editorRef.value.setContent('')
+          message.success('内容已清空！')
+        }
+      },
+    })
+  }
 </script>
 
 <style lang="scss" scoped>

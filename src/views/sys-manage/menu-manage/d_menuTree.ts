@@ -8,7 +8,7 @@
 import type { MenuFormData, MenuData } from '@/api/menu-manage.contract'
 import { flattenMenus, findMenu } from '@/api/d_menu'
 import type { TreeSelectOption } from 'naive-ui/es'
-import { joinRoutePath } from '@/router/routePath'
+import { joinRoutePath } from '@/router/d_routeRecords'
 
 /** 父节点命中时保留整棵子树；子节点命中时保留祖先上下文。 */
 export const filterMenus = (

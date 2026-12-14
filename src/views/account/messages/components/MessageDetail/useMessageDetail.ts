@@ -4,7 +4,9 @@
  * @Description: 消息中心 useMessageDetail 交互控制器
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import { s_notificationStore } from '@/stores/notification'
+import { isAbortError } from '@/utils/abort'
 import type {
   NotificationAttachment,
   NotificationRecord,
@@ -107,6 +109,8 @@ export function useMessageDetail(props: Readonly<{ id: string | null }>) {
     readError.value = ''
     try {
       await store.mutate('read', [id])
+      // 详情请求共用代次，迟到的已读结果不能发起请求打断新详情。
+      if (!isCurrent(version, scope)) return
       const updated = await store.loadDetail(id)
       if (isCurrent(version, scope)) detail.value = updated
     } catch (cause) {
@@ -144,10 +148,6 @@ export function useMessageDetail(props: Readonly<{ id: string | null }>) {
           attachmentController.signal
         )
 
-  /** 用户关闭详情或切换身份引起的取消无需错误提示。 */
-  const isCancelled = (cause: unknown): boolean =>
-    cause instanceof Error && cause.name === 'AbortError'
-
   /** 附件下载只使用认证接口或本地凭证，不信任消息元数据中的 URL。 */
   const downloadAttachment = async (
     attachment: NotificationAttachment
@@ -159,15 +159,12 @@ export function useMessageDetail(props: Readonly<{ id: string | null }>) {
     try {
       const blob = await getAttachmentBlob(detail.value, attachment)
       if (!isCurrent(version, scope)) return
-      const url = URL.createObjectURL(blob)
-      const anchor = document.createElement('a')
-      anchor.href = url
-      anchor.download =
+      downloadBlob(
+        blob,
         store.mode === 'demo' ? `${attachment.name}.demo.txt` : attachment.name
-      anchor.click()
-      URL.revokeObjectURL(url)
+      )
     } catch (cause) {
-      if (isCurrent(version, scope) && !isCancelled(cause))
+      if (isCurrent(version, scope) && !isAbortError(cause))
         message.error(
           cause instanceof Error ? cause.message : '附件下载失败，请重试'
         )

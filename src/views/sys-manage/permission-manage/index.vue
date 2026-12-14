@@ -475,20 +475,15 @@
             :row-key="view.temporaryGrants.rowKey"
             :config="{
               toolbar: { show: false },
-              pagination: false,
+              pagination: view.temporaryGrants.pagination,
               display: { size: 'small', striped: true },
             }"
+            @pagination-change="view.temporaryGrants.changePage"
           >
             <template #loading>
               <C_Loading label="正在加载临时授权" />
             </template>
           </C_Table>
-          <NPagination
-            v-model:page="view.temporaryGrants.page"
-            :item-count="view.temporaryGrants.total"
-            :page-size="20"
-            @update:page="view.temporaryGrants.load"
-          />
         </NCard>
       </NTabPane>
 
@@ -918,62 +913,27 @@
       @close="view.resourceDetail.close"
     />
 
-    <!-- ==================== 新增/编辑权限模态框 ==================== -->
-    <NModal
-      v-model:show="view.resourceEditor.visible"
-      preset="dialog"
-      :title="view.resourceEditor.title"
-      :positive-text="
-        view.resourceEditor.mode === 'add' ? '确认添加' : '确认修改'
-      "
-      negative-text="取消"
-      @positive-click="() => view.formRef?.submit() ?? false"
-      :closable="!view.formRef?.isSubmitting"
-      :mask-closable="!view.formRef?.isSubmitting"
-      :close-on-esc="!view.formRef?.isSubmitting"
-      :negative-button-props="{ disabled: !!view.formRef?.isSubmitting }"
-      @negative-click="view.resourceEditor.close"
-      style="width: 700px"
-    >
-      <C_Form
-        v-if="view.resourceEditor.visible"
-        ref="formRef"
-        :model-value="view.resourceEditor.data"
-        @update:model-value="view.resourceEditor.update"
-        :options="view.resourceEditor.options"
-        :config="view.resourceEditor.config"
-        :renderers="view.resourceEditor.renderers"
-        @submit="view.resourceEditor.visible = false"
-      />
-    </NModal>
+    <C_FormModal
+      :editor="view.resourceEditor.editor"
+      :options="view.resourceEditor.options"
+      :config="view.resourceEditor.config"
+      :renderers="view.resourceEditor.renderers"
+      width="min(700px, calc(100vw - 32px))"
+      create-text="确认添加"
+      save-text="确认修改"
+    />
 
-    <!-- ==================== 临时授权模态框 ==================== -->
-    <NModal
-      v-model:show="view.temporaryGrants.visible"
-      preset="dialog"
-      title="新增临时授权"
-      positive-text="确认授权"
-      negative-text="取消"
-      @positive-click="() => view.tempAuthFormRef?.submit() ?? false"
-      :closable="!view.tempAuthFormRef?.isSubmitting"
-      :mask-closable="!view.tempAuthFormRef?.isSubmitting"
-      :close-on-esc="!view.tempAuthFormRef?.isSubmitting"
-      :negative-button-props="{
-        disabled: !!view.tempAuthFormRef?.isSubmitting,
-      }"
-      style="width: 650px"
+    <C_FormModal
+      :editor="view.temporaryGrants.editor"
+      :options="view.temporaryGrants.options"
+      :config="{ labelPlacement: 'left', labelWidth: 100 }"
+      width="min(650px, calc(100vw - 32px))"
+      create-text="确认授权"
     >
-      <p>有效期按您当前浏览器的时区选择和显示。</p>
-      <C_Form
-        v-if="view.temporaryGrants.visible"
-        ref="tempAuthFormRef"
-        :model-value="view.temporaryGrants.form"
-        @update:model-value="Object.assign(view.temporaryGrants.form, $event)"
-        :options="view.temporaryGrants.options"
-        :config="view.temporaryGrants.config"
-        @submit="view.temporaryGrants.visible = false"
-      />
-    </NModal>
+      <template #after-form>
+        <NText depth="3">有效期按您当前浏览器的时区选择和显示。</NText>
+      </template>
+    </C_FormModal>
   </div>
 </template>
 
@@ -989,7 +949,7 @@
   defineOptions({ name: 'PermissionManage' })
   const controller = usePermissionManagement()
   const view = proxyRefs(controller)
-  const { permissionImport, tableRef, formRef, tempAuthFormRef } = controller
+  const { permissionImport, tableRef } = controller
   const { inputRef: importInputRef } = permissionImport
 </script>
 

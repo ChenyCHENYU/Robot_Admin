@@ -4,6 +4,7 @@
  * @Description: 文档选择、批量加载与本地文件生命周期
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import { resolveExternalLink } from '@/utils/d_externalLink'
 import {
   SAMPLE_DOCUMENTS,
@@ -106,15 +107,17 @@ export function useDocumentWorkspace() {
   const downloadFile = (
     item: Pick<PreviewDocument, 'name' | 'url' | 'file'>
   ) => {
-    const url = item.file ? URL.createObjectURL(item.file) : item.url
-    if (!url) return
+    if (item.file) {
+      downloadBlob(item.file, item.name)
+      return
+    }
+    if (!item.url) return
     const anchor = document.createElement('a')
-    anchor.href = url
+    anchor.href = item.url
     anchor.download = item.name
     anchor.rel = 'noopener'
     anchor.target = '_blank'
     anchor.click()
-    if (item.file) setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const download = () => {
     if (selected.value) downloadFile(selected.value)

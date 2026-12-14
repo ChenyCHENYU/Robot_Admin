@@ -171,7 +171,7 @@
               ><h3>{{ chart.selected.node.label }}</h3
               ><p>{{ chart.selected.node.subtitle }}</p></div
             ></div
-          ><dl
+          ><dl class="detail-list"
             ><dt>所属部门</dt><dd>{{ chart.selected.department }}</dd
             ><dt>汇报对象</dt
             ><dd>{{ chart.selected.path.at(-2)?.label ?? '组织负责人' }}</dd
@@ -205,6 +205,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import { DIRECTION_OPTIONS } from './data'
   import { useOrgWorkspace } from './useOrgWorkspace'
   defineOptions({ name: 'Demo56OrgChart' })

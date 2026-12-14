@@ -7,7 +7,7 @@
  */
 import { expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
-import { hasRouteMatchChanged } from '../src/router/d_routeMatch'
+import { hasRouteMatchChanged } from '../src/router/d_routeRecords'
 
 /** 使用实际 catch-all 记录复现导航解析先于 addRoute 的窗口。 */
 const createTestRouter = () =>

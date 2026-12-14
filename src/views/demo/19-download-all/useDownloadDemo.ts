@@ -93,7 +93,6 @@ export function useDownloadDemo() {
     paramsJson: '',
   })
   const pending = reactive(new Set<DemoFileType>())
-  const batchBusy = ref(false)
   const selected = ref<DemoFileType[]>([])
   const history = ref<HistoryItem[]>([])
   let nextId = 0
@@ -136,30 +135,23 @@ export function useDownloadDemo() {
     }
   }
   const downloadBatch = async () => {
-    if (batchBusy.value || !selected.value.length) return
-    batchBusy.value = true
+    if (!selected.value.length) return
     const types = [...selected.value]
-    try {
-      const results = await Promise.allSettled(
-        types.map(fileType =>
-          execute({
-            fileType,
-            fileName: DOWNLOAD_FORMATS[fileType].name,
-            showNotification: false,
-          })
-        )
+    const results = await Promise.allSettled(
+      types.map(fileType =>
+        execute({
+          fileType,
+          fileName: DOWNLOAD_FORMATS[fileType].name,
+          showNotification: false,
+        })
       )
-      const failed = results.filter(
-        result => result.status === 'rejected'
-      ).length
-      if (failed)
-        message.warning(
-          `已下载 ${types.length - failed} 个文件，失败 ${failed} 个`
-        )
-      else message.success(`批量下载完成，共 ${types.length} 个文件`)
-    } finally {
-      batchBusy.value = false
-    }
+    )
+    const failed = results.filter(result => result.status === 'rejected').length
+    if (failed)
+      message.warning(
+        `已下载 ${types.length - failed} 个文件，失败 ${failed} 个`
+      )
+    else message.success(`批量下载完成，共 ${types.length} 个文件`)
   }
   const formConfig = defineFormConfig<DownloadForm>({
     labelPlacement: 'top',
@@ -183,7 +175,6 @@ export function useDownloadDemo() {
         type: 'primary',
         icon: 'mdi:download-multiple-outline',
         disabled: () => !selected.value.length,
-        loading: batchBusy,
         onClick: downloadBatch,
       },
       {

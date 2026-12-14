@@ -35,6 +35,12 @@ interface StoreOptions {
 /** 仅保留稳定的技术标识，不能传入 URL 或任意文本。 */
 const identifier = (value: unknown, max: number): value is string =>
   typeof value === 'string' && value.length <= max && /^[\w-]+$/.test(value)
+/** 云端菜单有固定前缀，其余标识仍禁止冒号、URL 和查询参数。 */
+export const isTelemetryRoute = (value: unknown): value is string =>
+  typeof value === 'string' &&
+  value.length <= 100 &&
+  /^(?:robot-menu:)?[\w-]+$/.test(value)
+
 /** 耗时不允许异常、负数或超过十分钟的不可比较样本。 */
 const validDuration = (value: unknown): value is number =>
   typeof value === 'number' &&
@@ -53,7 +59,7 @@ export const sanitizeTelemetryEvent = (
     typeof event.timestamp === 'number' && Number.isFinite(event.timestamp),
     identifier(event.id, 80),
     identifier(event.session, 80),
-    identifier(event.route, 100),
+    isTelemetryRoute(event.route),
     ['mock', 'remote'].includes(String(event.mode)),
     ['desktop', 'tablet', 'mobile'].includes(String(event.device)),
   ]

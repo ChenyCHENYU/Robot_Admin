@@ -474,7 +474,10 @@
     if (String(response.code) !== '0') {
       throw new Error(response.msg || '公司切换失败')
     }
-    if (!response.data.activeContext || !response.data.availableContexts) {
+    if (
+      response.data.activeContext?.id !== contextId ||
+      !response.data.availableContexts
+    ) {
       throw new Error('目标公司会话不完整')
     }
     return response
@@ -485,16 +488,17 @@
     if (!contextId || switchingContextId.value) return
     if (contextId === userStore.activeContext?.id) return
 
-    const tokenAtStart = userStore.token
+    const isCurrent = userStore.captureSession()
     switchingContextId.value = contextId
     try {
       const response = await requestContextSwitchSession(contextId)
-      if (tokenAtStart !== userStore.token) return
+      if (!isCurrent()) return
       applyAuthSession(response)
       recordTelemetry('company_switch')
       window.location.replace(router.resolve('/home').href)
     } catch (error) {
-      message.error(error instanceof Error ? error.message : '公司切换失败')
+      if (isCurrent())
+        message.error(error instanceof Error ? error.message : '公司切换失败')
     } finally {
       switchingContextId.value = ''
     }

@@ -99,26 +99,28 @@ for (const scenario of scenarios) {
     const selected = detail.getByText(scenario.detailRecord, { exact: true })
     await expect(selected).toBeVisible()
     const separator = page.getByRole('separator', { name: scenario.separator })
-    const grip = separator.locator('.split-gutter__visual')
+    const controls = separator.locator('..')
     const waitForPanes = () =>
       expect
         .poll(() =>
           separator.evaluate(
             element =>
-              element.previousElementSibling?.getAnimations().length ?? 0
+              element
+                .closest('.split-gutter')!
+                .previousElementSibling!.getAnimations().length
           )
         )
         .toBe(0)
     const clickArrow = async (name: string) => {
       await waitForPanes()
-      const arrow = separator.getByRole('button', { name, exact: true })
+      const arrow = controls.getByRole('button', { name, exact: true })
       await expectArrowReachable(arrow)
       const { x, y } = (await hitPoint(arrow))!
       await page.mouse.click(x, y)
     }
 
-    await expect.poll(() => hitPoint(grip)).not.toBeNull()
-    const first = (await hitPoint(grip))!
+    await expect.poll(() => hitPoint(separator)).not.toBeNull()
+    const first = (await hitPoint(separator))!
     await page.mouse.move(first.x, first.y)
     await clickArrow('折叠首面板')
     await expect(separator).toHaveAttribute('aria-valuenow', '0')
@@ -134,17 +136,17 @@ for (const scenario of scenarios) {
       .poll(() => hitPoint(toolbar.getByRole('button').first()))
       .not.toBeNull()
     await expectArrowReachable(
-      separator.getByRole('button', { name: '折叠首面板' })
+      controls.getByRole('button', { name: '折叠首面板' })
     )
-    const restoreSecond = separator.getByRole('button', {
+    const restoreSecond = controls.getByRole('button', {
       name: '展开第二面板',
     })
     await expectArrowReachable(restoreSecond)
     if (browserName !== 'webkit') await expect(restoreSecond).toBeFocused()
 
-    await expect(grip).toBeInViewport({ ratio: 1 })
-    await expect.poll(() => hitPoint(grip)).not.toBeNull()
-    const second = (await hitPoint(grip))!
+    await expect(separator).toBeInViewport({ ratio: 1 })
+    await expect.poll(() => hitPoint(separator)).not.toBeNull()
+    const second = (await hitPoint(separator))!
     await page.mouse.move(second.x, second.y)
     await page.mouse.down()
     await page.mouse.move(second.x, first.y - 35, { steps: 8 })
@@ -170,7 +172,7 @@ for (const scenario of scenarios) {
       const separator = page.getByRole('separator', {
         name: scenario.separator,
       })
-      const grip = separator.locator('.split-gutter__visual')
+      const controls = separator.locator('..')
       const readSize = async () =>
         Number(await separator.getAttribute('aria-valuenow'))
       const workspace = page.locator('.replica-split-scroll')
@@ -181,8 +183,8 @@ for (const scenario of scenarios) {
         )
       )
 
-      await expect.poll(() => hitPoint(grip)).not.toBeNull()
-      const first = (await hitPoint(grip))!
+      await expect.poll(() => hitPoint(separator)).not.toBeNull()
+      const first = (await hitPoint(separator))!
       await page.mouse.move(first.x, first.y)
       await page.mouse.down()
       await page.mouse.move(first.x, endY, { steps: 12 })
@@ -190,12 +192,12 @@ for (const scenario of scenarios) {
 
       await expect.poll(readSize).toBe(100)
       await expectArrowReachable(
-        separator.getByRole('button', { name: '展开第二面板' })
+        controls.getByRole('button', { name: '展开第二面板' })
       )
 
-      await expect(grip).toBeInViewport({ ratio: 1 })
-      await expect.poll(() => hitPoint(grip)).not.toBeNull()
-      const second = (await hitPoint(grip))!
+      await expect(separator).toBeInViewport({ ratio: 1 })
+      await expect.poll(() => hitPoint(separator)).not.toBeNull()
+      const second = (await hitPoint(separator))!
       await page.mouse.move(second.x, second.y)
       await page.mouse.down()
       await page.mouse.move(second.x, first.y - 40, { steps: 8 })
@@ -254,14 +256,14 @@ for (const scenario of scenarios) {
     const search = page.locator('.replica-search')
     const searchTop = (await search.boundingBox())!.y
     const separator = page.getByRole('separator', { name: scenario.separator })
-    const grip = separator.locator('.split-gutter__visual')
+    const controls = separator.locator('..')
     const start = (await separator.getAttribute('aria-valuenow'))!
-    await grip.hover()
-    await separator.getByRole('button', { name: '折叠第二面板' }).click()
+    await separator.hover()
+    await controls.getByRole('button', { name: '折叠第二面板' }).click()
     await expect(separator).toHaveAttribute('aria-valuenow', '100')
     await expect(detail).toBeHidden()
 
-    const restoreSecond = separator.getByRole('button', {
+    const restoreSecond = controls.getByRole('button', {
       name: '展开第二面板',
     })
     await expectArrowReachable(restoreSecond)
@@ -269,12 +271,12 @@ for (const scenario of scenarios) {
     await expect(separator).toHaveAttribute('aria-valuenow', start)
     await expect(selected).toBeInViewport({ ratio: 1 })
 
-    await grip.hover()
-    const collapseFirst = separator.getByRole('button', { name: '折叠首面板' })
+    await separator.hover()
+    const collapseFirst = controls.getByRole('button', { name: '折叠首面板' })
     await collapseFirst.focus()
     await collapseFirst.press('Space')
     await expect(separator).toHaveAttribute('aria-valuenow', '0')
-    const restoreFirst = separator.getByRole('button', { name: '展开首面板' })
+    const restoreFirst = controls.getByRole('button', { name: '展开首面板' })
     await expectArrowReachable(restoreFirst)
     await expect(restoreFirst).toBeFocused()
     await restoreFirst.press('Enter')
@@ -301,8 +303,8 @@ for (const scenario of scenarios) {
 
     const separator = page.getByRole('separator', { name: scenario.separator })
     await expect(separator).toHaveAttribute('aria-orientation', 'horizontal')
-    const grip = separator.locator('.split-gutter__visual')
-    await grip.scrollIntoViewIfNeeded()
+    const controls = separator.locator('..')
+    await separator.scrollIntoViewIfNeeded()
     const readSize = async () =>
       Number(await separator.getAttribute('aria-valuenow'))
     await expect(separator).toHaveAttribute('aria-valuemin', '0')
@@ -310,13 +312,13 @@ for (const scenario of scenarios) {
     const start = await readSize()
     expect(start).toBeGreaterThan(0)
     expect(start).toBeLessThan(100)
-    await grip.click()
+    await separator.click()
     expect(await readSize()).toBe(start)
 
     const drag = async (delta: number) => {
-      await grip.hover()
+      await separator.hover()
       const before = await readSize()
-      const box = (await grip.boundingBox())!
+      const box = (await separator.boundingBox())!
       const x = box.x + box.width / 2
       const y = box.y + box.height / 2
       const { height } = page.viewportSize()!
@@ -338,7 +340,7 @@ for (const scenario of scenarios) {
     await separator.press('End')
     await expect.poll(readSize).toBe(100)
     await expectArrowReachable(
-      separator.getByRole('button', { name: '展开第二面板' })
+      controls.getByRole('button', { name: '展开第二面板' })
     )
     await expect(master.locator('.replica-toolbar')).toBeInViewport({
       ratio: 1,
@@ -377,7 +379,7 @@ for (const scenario of scenarios) {
     await scrollTable(detail, -1000)
     await expect(selected).toBeInViewport({ ratio: 1 })
 
-    await separator.getByRole('button', { name: '展开首面板' }).click()
+    await controls.getByRole('button', { name: '展开首面板' }).click()
     await expect(master).toBeVisible()
     await expect.poll(readSize).toBeGreaterThan(0)
     await expect.poll(readSize).toBeLessThan(100)

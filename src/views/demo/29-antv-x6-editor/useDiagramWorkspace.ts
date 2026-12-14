@@ -5,6 +5,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { Graph, Node } from '@antv/x6'
+import { downloadBlob } from '@robot-admin/file-utils'
 import type {
   DiagramData,
   DiagramExpose,
@@ -103,16 +104,12 @@ export function useDiagramWorkspace() {
   }
   const reset = () => replaceDiagram(createDiagramData(type.value))
   const exportJson = () => {
-    const url = URL.createObjectURL(
+    downloadBlob(
       new Blob([JSON.stringify(capture(), null, 2)], {
         type: 'application/json',
-      })
+      }),
+      `${type.value}-diagram.json`
     )
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${type.value}-diagram.json`
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   watch(type, (value, previous) => {
     const data = capture()

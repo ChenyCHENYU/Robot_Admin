@@ -10,7 +10,7 @@
 
 import type { DynamicRoute } from '@/router/dynamicRouter'
 import type { MenuOptions } from '@/types/modules/menu'
-import { joinRoutePath } from '@/router/routePath'
+import { joinRoutePath } from '@/router/d_routeRecords'
 
 /**
  * @description: 使用递归，过滤需要显示的菜单

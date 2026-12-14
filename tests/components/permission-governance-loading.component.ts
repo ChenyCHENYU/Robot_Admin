@@ -76,11 +76,10 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
     // eslint-disable-next-line no-await-in-loop -- 模拟用户逐个打开治理标签。
     await flushPromises()
   }
-  expect(view.temporaryGrants.total).toBe(25)
+  expect(view.temporaryGrants.pagination.total).toBe(25)
   expect(view.audit.total).toBe(31)
 
-  view.temporaryGrants.page = 2
-  const pending = view.temporaryGrants.load()
+  const pending = view.temporaryGrants.changePage(2)
   try {
     view.audit.page = 2
     await view.audit.load()
@@ -91,6 +90,10 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
     expect(view.audit.total).toBe(30)
     expect(view.temporaryGrants.loading).toBe(true)
     expect(api.getTempAuthorizationsPageApi).toHaveBeenCalledTimes(2)
+    expect(api.getTempAuthorizationsPageApi).toHaveBeenLastCalledWith(
+      { page: 2, pageSize: 20 },
+      expect.any(AbortSignal)
+    )
     expect(api.getPermissionConstraintsApi).toHaveBeenCalledTimes(1)
     expect(api.getGovernanceCapabilitiesApi).toHaveBeenCalledTimes(1)
     expect(getRoles).not.toHaveBeenCalled()
@@ -98,7 +101,7 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
     grant.resolve({ data: { list: [], total: 24 } })
     await pending
   }
-  expect(view.temporaryGrants.total).toBe(24)
+  expect(view.temporaryGrants.pagination.total).toBe(24)
   view.activeTab.value = 'comparison'
   await flushPromises()
   expect(getRoles).toHaveBeenCalledTimes(1)

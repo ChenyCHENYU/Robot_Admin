@@ -4,6 +4,7 @@
  * @Description: 审批流的场景草稿、节点检查与真实本机保存
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import type {
   WorkflowData,
   WorkflowNode,
@@ -156,12 +157,7 @@ export function useWorkflowWorkspace() {
     const blob = new Blob([JSON.stringify(data.value, null, 2)], {
       type: 'application/json',
     })
-    const url = URL.createObjectURL(blob)
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = `${currentScenario.value}-workflow.json`
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
+    downloadBlob(blob, `${currentScenario.value}-workflow.json`)
   }
   try {
     const raw = localStorage.getItem(STORAGE_KEY)

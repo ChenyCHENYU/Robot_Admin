@@ -33,7 +33,13 @@ import { DEFAULT_MENU_FORM_DATA } from '@/api/d_menu'
 import type { DictFormData } from '@/api/dictionary-manage.contract'
 import { deferred } from './d_deferred'
 import { updateUserApi } from '@/api/user-manage'
-import { getRoleUsersPageApi } from '@/api/role-manage'
+import {
+  getRoleGrantsApi,
+  getRoleListApi,
+  getRoleUsersPageApi,
+  updateRoleApi,
+  updateRolePermissionsApi,
+} from '@/api/role-manage'
 import {
   createTempAuthorizationApi,
   revokeTempAuthorizationApi,
@@ -135,6 +141,62 @@ test.each([getMenuListApi, getDictListApi])(
     expect(getData).toHaveBeenCalledTimes(1)
   }
 )
+
+test('远端角色补齐类型不改写原始响应', async () => {
+  const roles = [
+    { code: 'super_admin' },
+    { code: 'AUDITOR' },
+    { code: 'TEMP', type: 'temp' },
+  ]
+  vi.mocked(getData).mockResolvedValueOnce({
+    data: { list: roles, total: roles.length },
+  })
+  const { data } = await getRoleListApi({ page: 1, pageSize: 10 })
+  expect(data.list.map(role => role.type)).toEqual(['system', 'custom', 'temp'])
+  expect(roles[0]).not.toHaveProperty('type')
+})
+
+test('角色基本信息白名单隔离授权，授权抽屉读取明细版本后允许显式清空', async () => {
+  const profile = {
+    name: '审核员',
+    code: 'AUDITOR',
+    status: 1,
+    sort: 2,
+    remark: '调整备注',
+    revision: 4,
+  }
+  const row = {
+    ...profile,
+    id: 'role-a',
+    type: 'custom' as const,
+    createTime: '',
+  }
+  const stale = {
+    ...row,
+    permissionNames: [],
+    permissionIds: [],
+    menuIds: [],
+    buttonIds: [],
+  }
+  await updateRoleApi(row.id, stale)
+  expect(putData).toHaveBeenLastCalledWith('/sys/roles/role-a', profile)
+  const { signal } = new AbortController()
+  vi.mocked(getData).mockResolvedValueOnce({
+    data: { ...row, permissionIds: ['p1'], revision: 5 },
+  })
+  const target = await getRoleGrantsApi(row, signal)
+  expect(getData).toHaveBeenCalledWith('/sys/roles/role-a', { signal })
+  expect(target.permissionIds).toEqual(['p1'])
+  await updateRolePermissionsApi(row.id, [], target.revision)
+  expect(putData).toHaveBeenLastCalledWith('/sys/roles/role-a/permissions', {
+    permissionIds: [],
+    revision: 5,
+  })
+  vi.mocked(getData).mockResolvedValueOnce({ data: row })
+  await expect(getRoleGrantsApi(row, signal)).rejects.toThrow(
+    '角色授权数据异常'
+  )
+})
 
 test('远端菜单、按钮与字典提交保留草稿快照及原有接口路径', async () => {
   const pending = deferred<unknown>()

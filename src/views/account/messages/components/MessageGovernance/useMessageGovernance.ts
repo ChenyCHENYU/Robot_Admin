@@ -16,6 +16,7 @@ import type {
   NotificationTemplate,
 } from '@/api/notifications.contract'
 import { s_notificationStore } from '@/stores/notification'
+import { useMessageConfirmation } from '../../composables/useMessageInbox'
 import {
   AUDIT_ACTION_LABELS,
   CATEGORY_OPTIONS,
@@ -34,7 +35,7 @@ import {
 export function useMessageGovernance() {
   const store = s_notificationStore()
   const message = useMessage()
-  const dialog = useDialog()
+  const confirm = useMessageConfirmation()
   const busy = ref(false)
   const auditLoading = ref(false)
   const showEditor = ref(false)
@@ -189,11 +190,10 @@ export function useMessageGovernance() {
   const confirmSend = (item: NotificationDispatch): void => {
     const scope =
       store.mode === 'demo' ? '仅本演示账户模拟接收' : '按所选受众发送'
-    dialog.warning({
+    confirm({
       title: item.scheduledAt ? '确认定时发送' : '确认发送消息',
       content: `“${item.title}”将${item.scheduledAt ? `于 ${formatMessageTime(item.scheduledAt)}` : '立即'}发送，${scope}。`,
       positiveText: '确认发送',
-      negativeText: '取消',
       onPositiveClick: () =>
         run(
           () => store.sendDispatch(item.id, item.revision),
@@ -208,11 +208,10 @@ export function useMessageGovernance() {
 
   /** 撤回会取消未来计划并更新已投递消息状态，审计记录保留。 */
   const confirmWithdraw = (item: NotificationDispatch): void => {
-    dialog.warning({
+    confirm({
       title: '撤回消息',
       content: '确认撤回此消息？已撤回记录仍会保留在投递和审计记录中。',
       positiveText: '确认撤回',
-      negativeText: '取消',
       onPositiveClick: () =>
         run(() => store.withdrawDispatch(item.id, item.revision), '消息已撤回'),
     })
@@ -220,11 +219,10 @@ export function useMessageGovernance() {
 
   /** 删除模板须确认，不影响已经生成的发送记录。 */
   const confirmDelete = (item: NotificationTemplate): void => {
-    dialog.warning({
+    confirm({
       title: '删除模板',
       content: `确认删除模板“${item.name}”？已发送消息保持不变。`,
       positiveText: '删除模板',
-      negativeText: '取消',
       onPositiveClick: () =>
         run(() => store.deleteTemplate(item.id, item.revision), '模板已删除'),
     })

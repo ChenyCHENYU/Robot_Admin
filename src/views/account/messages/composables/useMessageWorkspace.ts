@@ -15,7 +15,7 @@ import {
   parseMessageRouteQuery,
   matchesMessageRouteQuery,
   toMessageRouteQuery,
-} from './useMessageRoute'
+} from '../data'
 import { getNotificationTopicLabel } from '@/utils/d_notificationPresentation'
 import { s_permissionStore } from '@/stores/permission'
 import { resolveNotificationTarget } from '@/utils/d_notificationTarget'
@@ -34,7 +34,6 @@ export function useMessageWorkspace() {
   const router = useRouter()
   const route = useRoute()
   const message = useMessage()
-  const dialog = useDialog()
   const permission = s_permissionStore()
   const section = ref<'inbox' | 'sending' | 'templates' | 'preferences'>(
     'inbox'
@@ -226,12 +225,11 @@ export function useMessageWorkspace() {
   }
   /** 重置只针对当前身份作用域，其他用户和公司保持隔离。 */
   const confirmReset = (): void => {
-    dialog.warning({
+    inbox.confirm({
       title: '重置当前消息演示',
       content:
         '将删除本账户、本公司在当前浏览器中的消息、草稿、模板修改、偏好与审计，并重新生成演示数据。确认继续？',
       positiveText: '重置演示',
-      negativeText: '取消',
       onPositiveClick: () =>
         demoOperation(() => store.resetDemo(), '当前作用域演示数据已重置'),
     })

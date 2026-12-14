@@ -19,7 +19,7 @@ import {
   type LayoutContext,
 } from '@robot-admin/layout/naive'
 import { useMediaQuery } from '@vueuse/core'
-import { getAuthorizedLandingPath } from '@/router/d_routeIdentity'
+import { getAuthorizedLandingPath } from '@/router/d_routeRecords'
 import { s_permissionStore } from '@/stores/permission'
 import { s_themeStore } from '@/stores/theme'
 import { s_settingsStore } from '@/stores/settings'

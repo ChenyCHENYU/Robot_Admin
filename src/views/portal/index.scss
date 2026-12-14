@@ -125,12 +125,7 @@
         inset 0 -2px 4px rgba(0, 0, 0, 0.05);
       border: 1px solid rgba(255, 255, 255, 0.2);
 
-      :deep(.iconify),
-      :deep(svg),
-      :deep(i) {
-        width: 18px !important;
-        height: 18px !important;
-        font-size: 18px !important;
+      :deep(svg) {
         filter: drop-shadow(0 2px 4px rgba(0, 0, 0, 0.1));
       }
     }
@@ -710,12 +705,6 @@
         border: 1px solid var(--app-border-light);
         background: var(--app-bg-surface);
         transition: all 0.3s;
-
-        svg {
-          width: 16px !important;
-          height: 16px !important;
-          color: var(--app-primary);
-        }
       }
     }
 

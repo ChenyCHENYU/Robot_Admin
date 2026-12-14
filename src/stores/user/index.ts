@@ -133,6 +133,8 @@ export const s_userStore = defineStore('user', {
       ) ?? null
 
     return {
+      /** 只在会话作废时递增，正常续期不改变当前身份。 */
+      sessionGeneration: 0,
       token: readAuthStorage<string>(TOKEN, ''),
       refreshToken: readAuthStorage<string>(REFRESH_TOKEN, ''),
       tokenExpiresAt: readAuthStorage<number>(TOKEN_EXPIRES_IN, 0),
@@ -147,6 +149,18 @@ export const s_userStore = defineStore('user', {
   },
 
   actions: {
+    /** 导航等延迟操作按登录会话、账号和公司判定归属，允许同一会话轮换凭据。 */
+    captureSession() {
+      const { sessionGeneration, userInfo, activeContext } = this
+      const account = userInfo.id ?? userInfo.username
+      const contextId = activeContext?.id
+      return () =>
+        !!this.token &&
+        sessionGeneration === this.sessionGeneration &&
+        account === (this.userInfo.id ?? this.userInfo.username) &&
+        contextId === this.activeContext?.id
+    },
+
     setToken(token: string) {
       this.token = token
       writeAuthStorage(TOKEN, token)
@@ -187,6 +201,7 @@ export const s_userStore = defineStore('user', {
 
     /** 同步清除内存、会话存储和历史本地存储中的认证数据 */
     clearSession() {
+      this.sessionGeneration++
       this.token = ''
       this.refreshToken = ''
       this.tokenExpiresAt = 0

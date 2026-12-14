@@ -9,6 +9,7 @@
  */
 import type {
   ActionItem,
+  DescriptionField,
   FormOption,
   SearchFormItem,
 } from '@robot-admin/naive-ui-components'
@@ -143,18 +144,9 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
         }))
       : []
   })
-  const pickerFields = definition.fields.filter(field =>
-    definition.picker?.preview.includes(field.key)
-  )
-  const preview = computed(() => {
-    const row = current.value
-    if (!row) return []
-    return pickerFields.map(({ key, label }) => ({
-      key,
-      label,
-      value: row[key] === '' ? '—' : (row[key] ?? '—'),
-    }))
-  })
+  const pickerFields: DescriptionField<ReferenceRow>[] = definition.fields
+    .filter(field => definition.picker?.preview.includes(field.key))
+    .map(({ key, label }) => ({ key, label }))
   const { ref: tableRef, api } = useMachTable<ReferenceRow>()
   const selected = () => api.value?.selection.getRows() ?? []
 
@@ -278,7 +270,13 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
     click: ({ rowNode }: RowClickEvent<ReferenceRow>) => {
       currentId.value = rowNode.data?.id ?? null
     },
-    picker: { current: currentId, options: pickerOptions, pick, preview },
+    picker: {
+      id: currentId,
+      current,
+      fields: pickerFields,
+      options: pickerOptions,
+      pick,
+    },
   })
   return { view, tableRef, initialQuery, editor, editorFields }
 }

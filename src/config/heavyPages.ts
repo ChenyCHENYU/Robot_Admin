@@ -56,7 +56,20 @@ export const HEAVY_PAGES = [
   },
 ] as const
 
-export const HEAVY_PAGE_ROUTES = HEAVY_PAGES.map(page => page.routePath)
+export interface NetworkInformationLike {
+  effectiveType?: string
+  saveData?: boolean
+}
+
+/** 省流量、慢速网络或低内存下暂停重量级页面预取。 */
+export const shouldPrefetchHeavyRoutes = (
+  connection?: NetworkInformationLike,
+  deviceMemory?: number
+): boolean => {
+  if (connection?.saveData) return false
+  if (deviceMemory !== undefined && deviceMemory < 4) return false
+  return !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
+}
 
 /** 开发服务器只预热最高优先级页面，避免用启动速度换取低频页面的偶发收益。 */
 export const DEV_WARMUP_FILES = HEAVY_PAGES.filter(

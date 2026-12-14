@@ -7,32 +7,40 @@
 import { expect, test } from 'bun:test'
 import { createMemoryHistory, createRouter } from 'vue-router'
 import {
-  authenticatedRoutes,
   collectStaticRouteIdentities,
-  isAuthenticatedAccountPath,
-  withoutLegacyAccountMenus,
-} from '../src/router/authenticatedRoutes'
-import {
   getAuthorizedLandingPath,
   validateDynamicRouteIdentities,
-} from '../src/router/d_routeIdentity'
-import { publicRoutes } from '../src/router/publicRouter'
+} from '../src/router/d_routeRecords'
+import {
+  isAuthenticatedAccountPath,
+  publicRoutes,
+  staticRoutes,
+  withoutLegacyAccountMenus,
+} from '../src/router/staticRoutes'
 
 test('静态自助页真实匹配嵌套Layout，保留Navbar名称且不加入公共免登集合', () => {
   const router = createRouter({
     history: createMemoryHistory(),
-    routes: [...publicRoutes, ...authenticatedRoutes],
+    routes: staticRoutes,
   })
-  for (const [path, name] of [
-    ['/account/messages', 'account-messages'],
-    ['/account/profile', 'account-profile'],
-    ['/account/security', 'account-security'],
-    ['/account/activity-log', 'account-activity-log'],
+  for (const [path, name, title] of [
+    ['/account/messages', 'account-messages', '消息中心'],
+    ['/account/profile', 'account-profile', '个人中心'],
+    ['/account/security', 'account-security', '安全设置'],
+    ['/account/activity-log', 'account-activity-log', '操作日志'],
   ]) {
     const route = router.resolve(path)
     expect(route.name).toBe(name)
+    expect(router.resolve({ name }).path).toBe(path)
     expect(route.matched).toHaveLength(2)
-    expect(route.meta.keepAlive).toBe(false)
+    expect(route.meta).toEqual({
+      title,
+      hidden: true,
+      keepAlive: false,
+      isLayout: false,
+    })
+    expect(typeof route.matched[1].components?.default).toBe('function')
+    expect(isAuthenticatedAccountPath(path)).toBe(true)
     expect(
       publicRoutes.some(record => record.name === name || record.path === path)
     ).toBe(false)
@@ -52,6 +60,11 @@ test('只适配完全匹配的旧自助页，输入快照不修改且错误组�
       component: 'layout',
       children: [
         {
+          path: '/Account/Messages',
+          name: 'account-messages',
+          component: '/account/messages/index',
+        },
+        {
           path: 'profile',
           name: 'account-profile',
           component: '/account/profile/index',
@@ -70,7 +83,7 @@ test('只适配完全匹配的旧自助页，输入快照不修改且错误组�
     },
   ]
   expect(withoutLegacyAccountMenus(legacy)).toEqual([])
-  expect(legacy[0].children).toHaveLength(3)
+  expect(legacy[0].children).toHaveLength(4)
   expect(() =>
     withoutLegacyAccountMenus([
       {
@@ -91,9 +104,11 @@ test('只适配完全匹配的旧自助页，输入快照不修改且错误组�
   ).toThrow('身份')
 })
 test('静态父子身份均保留，动态移除不会删除自助页或授予业务权限', () => {
-  const routes = [...publicRoutes, ...authenticatedRoutes]
-  const reserved = collectStaticRouteIdentities(routes)
-  const router = createRouter({ history: createMemoryHistory(), routes })
+  const reserved = collectStaticRouteIdentities(staticRoutes)
+  const router = createRouter({
+    history: createMemoryHistory(),
+    routes: staticRoutes,
+  })
   const remove = router.addRoute({
     path: '/business',
     name: 'robot-menu:business',

@@ -1,4 +1,39 @@
-import type { BuildOptions } from 'vite'
+import type { BuildOptions, Plugin } from 'vite'
+import { HEAVY_PAGES } from '../heavyPages.ts'
+
+/** 预取只下载构建产物。入口随 HTML 同步更新，浏览器不提前执行页面模块或注入样式。 */
+export const routeAssetsPlugin: Plugin = {
+  name: 'robot-admin-route-assets',
+  apply: 'build',
+  /** 仅记录页面入口和重页面尚未随首屏加载的直接依赖。 */
+  transformIndexHtml(html, { bundle }) {
+    if (!bundle) return
+    const assets: Record<string, string[]> = {}
+    const heavy = new Set(
+      HEAVY_PAGES.map(page => `/src/views${page.viewPath}/index.vue`)
+    )
+    for (const chunk of Object.values(bundle)) {
+      if (chunk.type !== 'chunk' || !chunk.isDynamicEntry) continue
+      const path = chunk.facadeModuleId?.match(
+        /\/src\/(?:views\/.+|components\/global\/C_Layout\/index)\.vue$/
+      )?.[0]
+      if (!path) continue
+      const dependencies = heavy.has(path)
+        ? chunk.imports.filter(
+            file => file.endsWith('.js') && !html.includes(file)
+          )
+        : []
+      assets[path] = [chunk.fileName, ...dependencies]
+    }
+    return [
+      {
+        tag: 'script',
+        attrs: { type: 'application/json', id: 'route-assets' },
+        children: JSON.stringify(assets).replaceAll('<', '\\u003c'),
+      },
+    ]
+  },
+}
 
 const buildConfig: BuildOptions = {
   chunkSizeWarningLimit: 800,
@@ -20,6 +55,9 @@ const buildConfig: BuildOptions = {
             name: 'shared-helpers',
             test: id =>
               id.endsWith('plugin-vue:export-helper') ||
+              /[\\/]naive-ui[\\/]es[\\/]_utils[\\/]vue[\\/](?:omit|keep|keysOf|merge-handlers|get-slot)\.mjs$/.test(
+                id
+              ) ||
               /[\\/]src[\\/]utils[\\/]d_tablePreferences\.ts$/.test(id) ||
               /[\\/]src[\\/]config[\\/]table-pagination\.ts$/.test(id) ||
               /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:export-helper|theme)\.js$/.test(

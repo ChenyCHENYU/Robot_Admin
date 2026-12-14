@@ -52,7 +52,20 @@
       color: var(--app-text-secondary);
       line-height: 1.5;
     }
+  }
 
+  :deep(.progress-body) {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    min-height: 260px;
+    padding: 32px 24px;
+  }
+
+  :deep(.progress-body--linear) {
+    flex-direction: column;
+    align-items: stretch;
+    min-height: 120px;
   }
 
   // 圈圈赛跑指示器

@@ -7,7 +7,7 @@
 
 import { h } from 'vue'
 import { NTag, type FormItemRule } from 'naive-ui/es'
-import type { TableColumn } from '@robot-admin/naive-ui-components'
+import type { FormOption, TableColumn } from '@robot-admin/naive-ui-components'
 import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 
 export type {
@@ -29,7 +29,7 @@ export type {
 } from '@/api/permission-manage.contract'
 
 export interface PermissionFormData {
-  id?: number
+  id?: PermissionData['id']
   name: string
   code: string
   type: PermissionType
@@ -248,15 +248,14 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
 ]
 
 // ==================== 表单校验规则 ====================
-export const PERMISSION_FORM_RULES: Record<string, FormItemRule[]> = {
+const PERMISSION_FORM_RULES: Record<string, FormItemRule[]> = {
   name: [
     {
       ...PRESET_RULES.required('权限名称', ['input', 'blur']),
       message: '请输入权限名称',
     },
     {
-      min: 2,
-      max: 50,
+      ...PRESET_RULES.length('权限名称', 2, 50),
       message: '权限名称长度在 2 到 50 个字符',
       trigger: ['input', 'blur'],
     },
@@ -302,6 +301,89 @@ export const PERMISSION_FORM_RULES: Record<string, FormItemRule[]> = {
       trigger: ['input', 'blur'],
     },
   ],
+}
+
+/** 编辑时保留原权限标识，创建时允许按类型生成编码。 */
+export function createPermissionOptions(
+  editing: boolean
+): FormOption<PermissionFormData>[] {
+  return [
+    {
+      prop: 'name',
+      label: '权限名称',
+      type: 'input',
+      placeholder: '请输入权限名称',
+      rules: PERMISSION_FORM_RULES.name,
+    },
+    {
+      prop: 'type',
+      label: '权限类型',
+      type: 'select',
+      children: UI_CONFIG.permissionType,
+      rules: PERMISSION_FORM_RULES.type,
+    },
+    {
+      prop: 'module',
+      label: '所属模块',
+      type: 'select',
+      children: SYSTEM_MODULES,
+      rules: PERMISSION_FORM_RULES.module,
+    },
+    {
+      prop: 'sort',
+      label: '排序',
+      type: 'inputNumber',
+      attrs: { min: 0, max: 9999, style: { width: '100%' } },
+      rules: PERMISSION_FORM_RULES.sort,
+    },
+    {
+      prop: 'code',
+      label: '权限编码',
+      type: 'permissionCode',
+      placeholder: '自动生成或手动输入',
+      disabled: editing,
+      rules: PERMISSION_FORM_RULES.code,
+      layout: { span: 2 },
+    },
+    {
+      prop: 'resources',
+      label: '关联资源',
+      type: 'textarea',
+      placeholder: '请输入关联资源，多个用逗号分隔',
+      attrs: { rows: 2 },
+      layout: { span: 2 },
+    },
+    {
+      prop: 'description',
+      label: '权限描述',
+      type: 'textarea',
+      placeholder: '请输入权限描述',
+      attrs: { rows: 3 },
+      layout: { span: 2 },
+    },
+    {
+      prop: 'status',
+      label: '权限状态',
+      type: 'permissionStatus',
+      attrs: { checkedValue: 1, uncheckedValue: 0 },
+      layout: { span: 2 },
+    },
+    {
+      prop: 'remark',
+      label: '备注',
+      type: 'textarea',
+      placeholder: '请输入备注信息',
+      attrs: { rows: 2 },
+      layout: { span: 2 },
+    },
+  ]
+}
+
+export interface TemporaryGrantForm {
+  targetRole: string | null
+  userId: string | null
+  reason: string
+  dateRange: [number, number] | null
 }
 
 // ==================== 默认表单数据 ====================

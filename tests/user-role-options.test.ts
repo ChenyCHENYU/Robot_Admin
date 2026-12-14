@@ -6,10 +6,10 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { expect, test } from 'bun:test'
-import { createUserRoleOptions } from '../src/views/sys-manage/user-manage/d_roleOptions'
 import { MOCK_ROLE_DATA } from '../src/api/user-manage.mock'
 import type { RoleData, DeptData } from '../src/api/user-manage.contract'
 import {
+  createUserRoleOptions,
   findDeptById,
   findDeptByType,
 } from '../src/views/sys-manage/user-manage/data'

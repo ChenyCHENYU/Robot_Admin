@@ -41,7 +41,7 @@
       >
         <label :id="id + '-picker'">{{ definition.picker.label }}</label>
         <NSelect
-          :value="view.picker.current"
+          :value="view.picker.id"
           :options="view.picker.options"
           :aria-labelledby="id + '-picker'"
           placeholder="请选择或搜索物料"
@@ -51,16 +51,14 @@
           @update:value="view.picker.pick"
         />
       </div>
-      <div
-        v-if="view.picker.preview.length"
+      <C_Descriptions
+        v-if="view.picker.current && view.picker.fields.length"
         class="reference-preview"
-      >
-        <span
-          v-for="field in view.picker.preview"
-          :key="field.key"
-          >{{ field.label }} <b>{{ field.value }}</b></span
-        >
-      </div>
+        :data="view.picker.current"
+        :fields="view.picker.fields"
+        :columns="view.picker.fields.length"
+        density="compact"
+      />
       <div class="replica-grid">
         <MachTable
           ref="tableRef"

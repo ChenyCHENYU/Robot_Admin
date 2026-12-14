@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'bun:test'
 import type { DynamicRoute } from '../src/router/dynamicRouter'
-import { collectRoutePaths } from '../src/router/routePath'
+import { collectRoutePaths } from '../src/router/d_routeRecords'
 
 interface RouteWithRedirect extends DynamicRoute {
   redirect?: string

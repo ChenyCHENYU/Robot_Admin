@@ -423,7 +423,7 @@
         title="生产计划详情"
       >
         <C_Descriptions
-          class="plan-detail-summary"
+          class="plan-detail-summary ps-detail-summary"
           :data="detailPlan"
           :fields="PLAN_DESCRIPTIONS"
           density="compact"
@@ -438,11 +438,7 @@
             >
               {{ text }}
             </NTag>
-            <span
-              v-else
-              class="plan-detail-value"
-              >{{ text ?? '—' }}</span
-            >
+            <span v-else>{{ text ?? '—' }}</span>
           </template>
         </C_Descriptions>
         <section class="plan-detail-heats">
@@ -472,6 +468,7 @@
   </main>
 </template>
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@/assets/data/production-sales-icons'
   import '@agile-team/mach-table-vue/styles.css'
   import '@robot-admin/naive-ui-components/C_DataPicker/style.css'

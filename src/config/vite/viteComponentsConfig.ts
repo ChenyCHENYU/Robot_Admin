@@ -9,30 +9,28 @@
  */
 
 import { resolve } from 'node:path'
-import { existsSync, readFileSync, readdirSync } from 'node:fs'
+import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
-import { naiveUiComponentsRoot } from './localPackageRoots.ts'
-const PKG = '@robot-admin/naive-ui-components'
+import {
+  installedNaiveUiComponentsRoot,
+  naiveUiComponentsName as PKG,
+  naiveUiComponentsRoot,
+} from './localPackageRoots.ts'
 
 // native 配置重载不会清理 Node 的 ESM 缓存；按真实安装版本加载 resolver。
 // 继续使用包提供的解析规则，避免项目复制一份组件清单或样式规则。
-const installedPackageRoot = resolve(process.cwd(), 'node_modules', PKG)
 const installedVersion = JSON.parse(
-  readFileSync(resolve(installedPackageRoot, 'package.json'), 'utf8')
+  readFileSync(resolve(installedNaiveUiComponentsRoot, 'package.json'), 'utf8')
 ).version as string
 const resolverUrl = pathToFileURL(
-  resolve(installedPackageRoot, 'dist/resolver.js')
+  resolve(installedNaiveUiComponentsRoot, 'dist/resolver.js')
 )
 resolverUrl.searchParams.set('version', installedVersion)
 const { componentNames, RobotNaiveUiResolver } = (await import(
   resolverUrl.href
 )) as typeof import('@robot-admin/naive-ui-components/resolver')
-
-const isLocalMode =
-  process.env.USE_LOCAL_COMPONENTS === 'true' ||
-  process.env.USE_LOCAL_PACKAGES === 'true'
 
 /**
  * 优先扫描本地组件目录（源码最新，npm 版本可能滞后于本地构建）。
@@ -40,8 +38,8 @@ const isLocalMode =
  * 无论哪种模式均保持 libraryComponents 与实际组件集同步。
  */
 const libraryComponentNames: readonly string[] = (() => {
-  const dir = resolve(naiveUiComponentsRoot, 'src/components')
-  if (isLocalMode && existsSync(dir)) {
+  if (naiveUiComponentsRoot) {
+    const dir = resolve(naiveUiComponentsRoot, 'src/components')
     return readdirSync(dir).filter(
       n => n.startsWith('C_') && !n.startsWith('_')
     )
@@ -74,7 +72,7 @@ export const createComponentsConfig = (
       NaiveUiResolver(),
       // 源码联调使用本地目录扫描的组件名，支持尚未发布的组件。
       // 正式模式: 使用已发布的 RobotNaiveUiResolver
-      isLocalMode
+      naiveUiComponentsRoot
         ? (name: string) =>
             libraryComponents.has(name)
               ? {

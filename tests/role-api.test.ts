@@ -27,7 +27,6 @@ test('演示角色 CRUD 独立于页面，草稿与列表不得提前改写共�
       type: 'custom',
       status: 1,
       description: '',
-      permissionIds: [],
       sort: 0,
       remark: '',
     })
@@ -53,7 +52,25 @@ test('演示角色 CRUD 独立于页面，草稿与列表不得提前改写共�
     expect(updated.status).toBe(0)
     expect(updated.permissionIds).toEqual(['perm_3_1'])
     expect(updated.permissionNames?.length).toBe(1)
-    await deleteRoleApi(first.id, updated.revision)
+    const edit = {
+      ...updated,
+      remark: '只改备注',
+      permissionIds: [],
+      permissionNames: [],
+    }
+    await updateRoleApi(first.id, edit)
+    const saved = (await getRoleListApi(query)).data.list[0]!
+    expect(saved.remark).toBe('只改备注')
+    expect(saved.permissionIds).toEqual(updated.permissionIds)
+    expect(saved.permissionNames).toEqual(updated.permissionNames)
+    await expect(updateRoleApi(first.id, edit)).rejects.toThrow(
+      '数据已被其他操作修改'
+    )
+    await updateRolePermissionsApi(first.id, [], saved.revision)
+    const revoked = (await getRoleListApi(query)).data.list[0]!
+    expect(revoked.permissionIds).toEqual([])
+    expect(revoked.permissionNames).toEqual([])
+    await deleteRoleApi(first.id, revoked.revision)
     expect((await getRoleListApi(query)).data.total).toBe(0)
   } finally {
     MOCK_ROLE_DATA.splice(0, MOCK_ROLE_DATA.length, ...original)

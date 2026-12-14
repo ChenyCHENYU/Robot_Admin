@@ -18,7 +18,7 @@ import {
   requestDemoOrders,
   type OrderSearch,
   type OrderQuery,
-} from './tabbedQuery'
+} from './data'
 
 /** 限于本演示的数字和单选条件，保留可独立编辑的组合条件树。 */
 const snapshotFilter = (group: OrderQuery['filter']): OrderQuery['filter'] => ({

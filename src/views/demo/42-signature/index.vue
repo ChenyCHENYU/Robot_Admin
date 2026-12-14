@@ -23,44 +23,42 @@
           ><label class="workspace-label"
             ><span>画笔颜色</span
             ><NColorPicker
-              v-model:value="page.penColor"
+              v-model:value="penColor"
               :show-alpha="false"
-              :disabled="page.readonly"
+              :disabled="readOnly"
               size="small" /></label
           ><label class="workspace-label"
-            ><span>笔画粗细 · {{ page.penWidth }} px</span
+            ><span>笔画粗细 · {{ penWidth }} px</span
             ><NSlider
-              v-model:value="page.penWidth"
+              v-model:value="penWidth"
               :min="1"
               :max="8"
               :step="1"
-              :disabled="page.readonly" /></label
+              :disabled="readOnly" /></label
           ><label class="workspace-label"
-            ><span>橡皮尺寸 · {{ page.eraserSize }} px</span
+            ><span>橡皮尺寸 · {{ eraserSize }} px</span
             ><NSlider
-              v-model:value="page.eraserSize"
+              v-model:value="eraserSize"
               :min="10"
               :max="80"
               :step="5"
-              :disabled="page.readonly || page.exporting"
+              :disabled="readOnly || exporting"
               aria-label="橡皮尺寸" /></label
           ><p class="workspace-hint"
             >选择工具栏中的橡皮擦使用；调整尺寸不会改变已经擦除的笔迹。</p
           ><label class="workspace-label"
-            ><NCheckbox v-model:checked="page.watermark"
+            ><NCheckbox v-model:checked="watermark"
               >添加演示水印</NCheckbox
             ></label
           ><label class="workspace-label"
-            ><NCheckbox v-model:checked="page.readonly"
-              >只读预览</NCheckbox
-            ></label
+            ><NCheckbox v-model:checked="readOnly">只读预览</NCheckbox></label
           ><p class="workspace-hint"
             >只读模式可查看和导出，不能改动笔迹。</p
           ></section
         ><section class="workspace-section"
           ><h2>输出格式</h2
           ><NSelect
-            v-model:value="page.format"
+            v-model:value="format"
             :options="SIGNATURE_FORMATS"
             size="small"
           /><p
@@ -74,24 +72,24 @@
           ><div
             ><h2>签名画布</h2
             ><small
-              >{{ page.strokes.length }} 笔 ·
-              {{ page.readonly ? '只读模式' : '可编辑' }}</small
+              >{{ strokeCount }} 笔 ·
+              {{ readOnly ? '只读模式' : '可编辑' }}</small
             ></div
           ><div class="workspace-actions"
             ><NButton
               size="tiny"
-              :disabled="!page.strokes.length"
-              @click="page.save"
+              :disabled="!strokeCount"
+              @click="save"
               >保存笔迹快照</NButton
             ><NButton
               size="tiny"
-              :disabled="!page.saved || page.readonly"
-              @click="page.restore"
+              :disabled="!saved || readOnly"
+              @click="restore"
               >恢复快照</NButton
             ><NButton
               size="tiny"
-              :disabled="!page.strokes.length || page.readonly"
-              @click="page.clear"
+              :disabled="!strokeCount || readOnly"
+              @click="clear"
               >清空画布</NButton
             ></div
           ></header
@@ -100,25 +98,25 @@
             ref="signatureRef"
             width="100%"
             :height="330"
-            :readonly="page.readonly"
-            :disabled="page.exporting"
-            :pen-config="{ color: page.penColor, width: page.penWidth }"
-            :eraser-config="{ size: page.eraserSize }"
+            :readonly="readOnly"
+            :disabled="exporting"
+            :pen-config="{ color: penColor, width: penWidth }"
+            :eraser-config="{ size: eraserSize }"
             :watermark="{
-              show: page.watermark,
+              show: watermark,
               text: 'Robot Admin · 演示签名',
             }"
             background-color="#ffffff"
-            @change="page.changed"
+            @change="changed"
         /></div>
         <footer class="workspace-footer"
           ><span>鼠标、触控笔与触摸均可书写 · 工具栏支持撤销、恢复和橡皮擦</span
           ><NButton
             size="small"
             type="primary"
-            :loading="page.exporting"
-            :disabled="!page.strokes.length"
-            @click="page.generate"
+            :loading="exporting"
+            :disabled="!strokeCount"
+            @click="generate"
             >生成签名图片</NButton
           ></footer
         >
@@ -128,22 +126,16 @@
             ><NTag
               size="small"
               :bordered="false"
-              :type="
-                page.stale ? 'warning' : page.result ? 'success' : 'default'
-              "
+              :type="stale ? 'warning' : result ? 'success' : 'default'"
               >{{
-                page.stale
-                  ? '需要重新生成'
-                  : page.result
-                    ? '已生成'
-                    : '尚未生成'
+                stale ? '需要重新生成' : result ? '已生成' : '尚未生成'
               }}</NTag
             ></header
           ><div
-            v-if="page.result"
+            v-if="result"
             class="signature-result"
             ><img
-              :src="page.result"
+              :src="result"
               alt="生成的签名图片" /></div
           ><div
             v-else
@@ -152,8 +144,8 @@
           ><div class="workspace-actions"
             ><NButton
               size="small"
-              :disabled="!page.result || page.stale"
-              @click="page.download"
+              :disabled="!result || stale"
+              @click="download"
               >下载签名图片</NButton
             ><span class="workspace-hint"
               >修改笔迹、水印或格式后需重新生成。</span
@@ -165,12 +157,77 @@
   </div>
 </template>
 <script setup lang="ts">
+  import type {
+    SignatureExpose,
+    SignatureStroke,
+  } from '@robot-admin/naive-ui-components/C_Signature'
   import { SIGNATURE_FORMATS } from './data'
-  import { useSignatureWorkspace } from './useSignatureWorkspace'
+
   defineOptions({ name: 'Demo42Signature' })
-  const controller = useSignatureWorkspace()
-  const page = proxyRefs(controller)
-  const { signatureRef } = controller
+  const message = useMessage()
+  const dialog = useDialog()
+  const signatureRef = ref<SignatureExpose | null>(null)
+  const penColor = ref('#25364f')
+  const penWidth = ref(3)
+  const eraserSize = ref(20)
+  const watermark = ref(false)
+  const readOnly = ref(false)
+  const format = ref<'png' | 'jpeg' | 'svg'>('png')
+  const strokeCount = ref(0)
+  const saved = shallowRef<SignatureStroke[] | null>(null)
+  const result = ref('')
+  const stale = ref(false)
+  const exporting = ref(false)
+  const changed = (value: SignatureStroke[]) => {
+    strokeCount.value = value.length
+    if (result.value) stale.value = true
+  }
+  const save = () => {
+    // 组件返回独立快照，恢复时也会隔离输入，无需再次序列化笔迹。
+    saved.value = signatureRef.value?.getSignatureData() ?? []
+    message.success('笔迹快照已保留在当前页面')
+  }
+  const restore = () => {
+    if (saved.value) signatureRef.value?.loadSignatureData(saved.value)
+  }
+  const clear = () =>
+    dialog.warning({
+      title: '清空当前笔迹',
+      content: '当前画布将清空，已保存的笔迹快照仍可恢复。',
+      positiveText: '清空画布',
+      negativeText: '保留',
+      onPositiveClick: () => signatureRef.value?.clear(),
+    })
+  const generate = async () => {
+    if (!signatureRef.value || signatureRef.value.isEmpty() || exporting.value)
+      return
+    exporting.value = true
+    try {
+      const value = await signatureRef.value.export({
+        format: format.value,
+        includeBackground: true,
+        backgroundColor: '#ffffff',
+        includeWatermark: watermark.value,
+      })
+      if (typeof value !== 'string') throw new Error('未能生成图片')
+      result.value = value
+      stale.value = false
+    } catch (error) {
+      message.error(error instanceof Error ? error.message : '导出失败，请重试')
+    } finally {
+      exporting.value = false
+    }
+  }
+  const download = () => {
+    if (!result.value || stale.value) return
+    const anchor = document.createElement('a')
+    anchor.href = result.value
+    anchor.download = `signature.${format.value === 'jpeg' ? 'jpg' : format.value}`
+    anchor.click()
+  }
+  watch([format, watermark], () => {
+    if (result.value) stale.value = true
+  })
 </script>
 <style lang="scss" scoped>
   @use './index.scss';

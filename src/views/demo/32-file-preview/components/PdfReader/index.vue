@@ -85,8 +85,7 @@
   </section>
 </template>
 <script setup lang="ts">
-  import type { PdfReaderProps } from './types'
-  import { usePdfReader } from './usePdfReader'
+  import { usePdfReader, type PdfReaderProps } from './usePdfReader'
   defineOptions({ name: 'PdfReader' })
   const props = defineProps<PdfReaderProps>()
   const { canvas, viewport, loading, error, page, total, zoom, load } =

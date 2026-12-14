@@ -44,9 +44,7 @@
             class="preference-row"
             ><span>{{ option.label }}</span
             ><NSwitch
-              v-model:value="
-                draft.categories[option.value as NotificationCategory]
-              "
+              v-model:value="draft.categories[option.value]"
               :disabled="saving || loading"
               :aria-label="option.label" /></div
         ></section>
@@ -58,9 +56,7 @@
             class="preference-row"
             ><span>{{ option.label }}</span
             ><NSwitch
-              v-model:value="
-                draft.channels[option.value as NotificationChannel]
-              "
+              v-model:value="draft.channels[option.value]"
               :disabled="saving || loading"
               :aria-label="option.label" /></div
         ></section>
@@ -111,26 +107,63 @@
 </template>
 
 <script setup lang="ts">
-  import type {
-    NotificationCategory,
-    NotificationChannel,
-  } from '@/api/notifications.contract'
-  import { useNotificationPreferences } from './useNotificationPreferences'
+  import type { NotificationPreferences } from '@/api/notifications.contract'
+  import { useLatestRequest } from '@/composables/useLatestRequest'
+  import { s_notificationStore } from '@/stores/notification'
+  import { CATEGORY_OPTIONS, CHANNEL_OPTIONS } from '../../data'
 
   defineOptions({ name: 'NotificationPreferences' })
 
-  const {
-    store,
-    draft,
-    loading,
-    saving,
-    error,
-    restore,
-    load,
-    save,
-    CATEGORY_OPTIONS,
-    CHANNEL_OPTIONS,
-  } = useNotificationPreferences()
+  const store = s_notificationStore()
+  const message = useMessage()
+  const { loading, run, cancel } = useLatestRequest()
+  const draft = ref<NotificationPreferences>(
+    structuredClone(toRaw(store.preferences))
+  )
+  const saving = ref(false)
+  const error = ref('')
+
+  const restore = () => {
+    draft.value = structuredClone(toRaw(store.preferences))
+  }
+
+  /** 只接收当前加载结果，服务端请求本身由消息 Store 管理。 */
+  const load = async () => {
+    if (!store.scopeKey || !store.capabilities.preferences) {
+      cancel()
+      return
+    }
+    error.value = ''
+    try {
+      if (await run(store.getPreferences)) restore()
+    } catch (cause) {
+      error.value = cause instanceof Error ? cause.message : '偏好加载失败'
+    }
+  }
+
+  /** 保存快照并回填服务端确认的偏好。 */
+  const save = async () => {
+    if (saving.value || loading.value) return
+    const { quietHours } = draft.value
+    if (quietHours.enabled && quietHours.start === quietHours.end) {
+      message.warning('免打扰开始与结束时间不能相同')
+      return
+    }
+    saving.value = true
+    try {
+      await store.savePreferences(draft.value)
+      restore()
+      message.success('通知偏好已保存')
+    } catch (cause) {
+      message.error(cause instanceof Error ? cause.message : '保存失败，请重试')
+    } finally {
+      saving.value = false
+    }
+  }
+
+  watch([() => store.scopeKey, () => store.capabilities.preferences], load, {
+    immediate: true,
+  })
 </script>
 
 <style lang="scss" scoped>

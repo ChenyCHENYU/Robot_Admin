@@ -24,7 +24,6 @@ import { createDirectives } from '@robot-admin/directives'
 import { setupStore } from '@/plugins/store'
 import { setupNaiveUI } from '@/plugins/naive-ui-plugin'
 import { message } from '@/plugins/discrete'
-import { PassiveScrollPlugin } from '@/plugins/passive-scroll'
 import { setupAnalytics } from '@/plugins/analytics'
 import { setupObservability } from '@/plugins/observability'
 import { setupRequestCore } from '@/plugins/request-core'
@@ -32,7 +31,8 @@ import { setupDictionaries } from '@/plugins/dictionary'
 import { setupMachTable } from '@/plugins/mach-table'
 import { setupLayoutSystem } from '@/plugins/layout'
 import { setupThemeSystem } from '@/plugins/theme'
-import { removeLoading } from '@/plugins/loading'
+import { removeLoading, showStartupError } from '@/plugins/loading'
+import { claimChunkRecovery, isChunkLoadError } from '@/router/chunkRecovery'
 import { setupRoutePrefetch } from '@/router/routePrefetch'
 import { setupHighlight } from '@/plugins/highlight'
 // ✅ 移除 app.use(NaiveUIComponents)，由 RobotNaiveUiResolver 按需解析
@@ -50,9 +50,6 @@ async function bootstrap() {
 
   // 关键：全局错误处理必须最先设置，确保捕获所有错误
   setupGlobalErrorHandler(app)
-
-  // 使用去除滚动警告的插件
-  app.use(PassiveScrollPlugin)
 
   // ✅ C_ 组件由 RobotNaiveUiResolver 按需自动解析，无需全局注册
 
@@ -88,4 +85,19 @@ async function bootstrap() {
 }
 
 // 启动应用
-bootstrap().catch(error => console.error('应用启动失败:', error))
+bootstrap().catch(error => {
+  console.error('应用启动失败', error)
+  // 只有尚未挂载的首屏允许自动恢复，后续导航和空闲预取均不能刷新工作区。
+  if (import.meta.env.PROD && navigator.onLine && isChunkLoadError(error)) {
+    try {
+      const path = location.pathname + location.hash.split('?')[0]
+      if (claimChunkRecovery(window.sessionStorage, path)) {
+        location.reload()
+        return
+      }
+    } catch {
+      // 浏览器禁用存储时只能手动重试。
+    }
+  }
+  showStartupError()
+})

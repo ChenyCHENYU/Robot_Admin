@@ -9,6 +9,7 @@ import type {
   ActionItem,
   TableInstance,
 } from '@robot-admin/naive-ui-components'
+import type { DialogOptions, DialogReactive } from 'naive-ui'
 import type {
   NotificationMutation,
   NotificationQuery,
@@ -26,11 +27,41 @@ import { useMessageColumns } from './useMessageColumns'
 import { getNotificationTopicLabel } from '@/utils/d_notificationPresentation'
 import { isAbortError } from '@/utils/abort'
 
+/** 消息确认只属于打开它的公司和页面，离开时立即使回调失效。 */
+export function useMessageConfirmation() {
+  const store = s_notificationStore()
+  const dialog = useDialog()
+  let active: DialogReactive | undefined
+  const dismiss = () => {
+    // 同一轮打开并切换公司时，等 Provider 挂载完再关闭该实例。
+    if (active) void nextTick(active.destroy)
+    active = undefined
+  }
+  watch(() => store.scopeKey, dismiss, { flush: 'sync' })
+  onDeactivated(dismiss)
+  onScopeDispose(dismiss)
+  return (options: DialogOptions) => {
+    if (!store.scopeKey) return
+    dismiss()
+    const current = dialog.create({
+      type: 'warning',
+      negativeText: '取消',
+      ...options,
+      onPositiveClick: event =>
+        active === current && options.onPositiveClick?.(event),
+      onAfterLeave: () => {
+        if (active === current) active = undefined
+      },
+    })
+    active = current
+  }
+}
+
 /** 消息列表仅消费领域 Store，查询表单和当前页选择保留在视图。 */
 export function useMessageInbox(open: (id: string) => void) {
   const store = s_notificationStore()
   const message = useMessage()
-  const dialog = useDialog()
+  const confirm = useMessageConfirmation()
   const tableRef = ref<TableInstance<NotificationRecord> | null>(null)
   const selectedIds = ref<string[]>([])
   const filters = ref(createInboxSearchFilters())
@@ -176,11 +207,10 @@ export function useMessageInbox(open: (id: string) => void) {
   const confirmDelete = (): void => {
     if (!selectedIds.value.length) return
     const ids = [...selectedIds.value]
-    dialog.warning({
+    confirm({
       title: '删除消息',
       content: `确认删除选中的 ${ids.length} 条消息？删除后无法恢复。`,
       positiveText: '确认删除',
-      negativeText: '取消',
       onPositiveClick: () => mutate('delete', ids),
     })
   }
@@ -188,14 +218,15 @@ export function useMessageInbox(open: (id: string) => void) {
   /** 全部已读明确按当前分类及调用时的收件边界执行。 */
   const markAllRead = (): void => {
     const { category, topic } = store.query
-    dialog.info({
+    const throughRevision = store.revision
+    confirm({
+      type: 'info',
       title: '全部标为已读',
       content: `将${topic ? getNotificationTopicLabel(topic) : '全部消息'}${category ? `中的${getOptionLabel(CATEGORY_OPTIONS, category)}` : ''}当前已收到的消息标为已读。办理与审批状态保持独立，之后收到的新消息仍保持未读。`,
       positiveText: '标为已读',
-      negativeText: '取消',
       onPositiveClick: () =>
         run(
-          () => store.markAllRead(category, store.revision, topic),
+          () => store.markAllRead(category, throughRevision, topic),
           '已标记为已读'
         ),
     })
@@ -259,6 +290,7 @@ export function useMessageInbox(open: (id: string) => void) {
     store,
     tableRef,
     run,
+    confirm,
     changeView,
     changeStatus,
     invalidateQuery,

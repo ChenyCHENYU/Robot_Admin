@@ -200,7 +200,7 @@
 </template>
 
 <script setup lang="ts">
-  defineOptions({ name: 'Demo31Steps' })
+  import { useTimeoutFn } from '@vueuse/core'
   import type { ActionItem } from '@robot-admin/naive-ui-components'
   import {
     basicSteps,
@@ -212,6 +212,7 @@
     registerSteps,
   } from './data'
 
+  defineOptions({ name: 'Demo31Steps' })
   const message = useMessage()
 
   // 基础步骤演示
@@ -219,12 +220,17 @@
 
   // 注册流程演示
   const demo2 = reactive({ current: 0 })
-  const loading = ref(false)
-  let pendingStep: ReturnType<typeof setTimeout> | undefined
-
-  onUnmounted(() => {
-    if (pendingStep) clearTimeout(pendingStep)
-  })
+  const { isPending: loading, start: advanceRegistration } = useTimeoutFn(
+    (step: number) => {
+      if (demo2.current !== step) return
+      demo2.current++
+      if (demo2.current === registerSteps.length - 1) {
+        message.info('注册步骤演示完成，未提交注册信息')
+      }
+    },
+    1000,
+    { immediate: false }
+  )
 
   // 基础步骤操作按钮
   const basicStepActions = computed((): ActionItem[] => [
@@ -259,31 +265,13 @@
       type: 'primary',
       disabled: demo2.current === registerSteps.length - 1,
       loading: loading.value,
-      onClick: handleNext,
+      onClick: () => advanceRegistration(demo2.current),
     },
   ])
 
   // 审批流程步骤点击
   const handleChange = (n: number) => {
     message.info(`切换到第 ${n + 1} 步`)
-  }
-
-  // 处理下一步
-  const handleNext = () => {
-    if (loading.value || demo2.current >= registerSteps.length - 1) return
-
-    const currentStep = demo2.current
-    loading.value = true
-    pendingStep = setTimeout(() => {
-      pendingStep = undefined
-      loading.value = false
-      if (demo2.current !== currentStep) return
-      demo2.current = currentStep + 1
-
-      if (demo2.current === registerSteps.length - 1) {
-        message.info('注册步骤演示完成，未提交注册信息')
-      }
-    }, 1000)
   }
 </script>
 

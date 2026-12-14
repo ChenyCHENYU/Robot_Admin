@@ -23,8 +23,7 @@ const getStorage = (
     return undefined
   }
 }
-const storage = getStorage('localStorage')
-const sessionStorage = getStorage('sessionStorage')
+const storage = config.enabled ? getStorage('localStorage') : undefined
 let idSequence = 0
 /** HTTP 内网或旧浏览器缺少 randomUUID 时仍能生成非认证用途的匿名标识。 */
 const createAnonymousId = (): string => {
@@ -36,15 +35,22 @@ const createAnonymousId = (): string => {
   }
   return `anon-${Date.now().toString(36)}-${idSequence++}-${Math.random().toString(36).slice(2)}`
 }
-let session = 'anonymous'
-try {
-  session =
-    sessionStorage?.getItem(`${config.storageKey}:session`) ||
-    createAnonymousId()
-  sessionStorage?.setItem(`${config.storageKey}:session`, session)
-} catch {
-  session = createAnonymousId()
+/** 停用观测时不读写会话标识或历史缓存。 */
+const getSession = () => {
+  if (!config.enabled) return 'anonymous'
+  const sessionStorage = getStorage('sessionStorage')
+  const key = `${config.storageKey}:session`
+  try {
+    const saved = sessionStorage?.getItem(key)
+    if (saved) return saved
+    const id = createAnonymousId()
+    sessionStorage?.setItem(key, id)
+    return id
+  } catch {
+    return createAnonymousId()
+  }
 }
+const session = getSession()
 
 export const telemetry = createTelemetryStore({ ...config, storage })
 type EventSink = (event: TelemetryEvent) => void

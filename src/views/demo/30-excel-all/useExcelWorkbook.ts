@@ -22,8 +22,8 @@ const columnsFor = (rows: ExcelRow[]): TableColumn[] =>
     .map(key => ({ title: key, key, width: 120, ellipsis: true }))
 
 /** 行键仅属于 C_Table 展示副本，原始和处理后的数据都可以直接导出。 */
-const withPreviewKeys = (rows: ExcelRow[]) =>
-  rows.map((row, index) => ({ ...row, __previewRowKey: index }))
+const withPreviewKeys = (rows: ExcelRow[], start = 0) =>
+  rows.map((row, index) => ({ ...row, __previewRowKey: start + index }))
 
 /** 常规导入与内置样本共用一个工作簿，处理结果跟随当前工作表失效。 */
 export function useExcelWorkbook(
@@ -35,7 +35,8 @@ export function useExcelWorkbook(
   const loading = computed(() => reading.value || excel.loading.value)
   const fileList = ref<UploadFileInfo[]>([])
   const selectedSheet = ref('')
-  const showAll = ref(false)
+  // 收起时只看前十行，展开后从第一页开始。
+  const previewPage = ref<number | null>(null)
   const rows = computed(() => excel.data.value[selectedSheet.value] ?? [])
   const sheetOptions = computed(() =>
     excel.sheets.value.map(sheet => ({ label: sheet, value: sheet }))
@@ -43,21 +44,30 @@ export function useExcelWorkbook(
   const processed = ref<ExcelRow[]>([])
   const summary = ref<DataSummary | null>(null)
   const columns = computed(() => columnsFor(rows.value))
-  const preview = computed(() => ({
-    columns: columns.value,
-    rows: withPreviewKeys(
-      showAll.value ? rows.value : rows.value.slice(0, PREVIEW_ROWS)
-    ),
-  }))
+  // 展开后使用 C_Table 受控分页，只为当前页创建展示副本。
+  const preview = computed(() => {
+    const total = rows.value.length
+    const page = previewPage.value
+    const pageSize = page ? 50 : PREVIEW_ROWS
+    const start = page ? (page - 1) * pageSize : 0
+    return {
+      columns: columns.value,
+      rows: withPreviewKeys(rows.value.slice(start, start + pageSize), start),
+      pagination:
+        page && total > pageSize
+          ? { remote: true, page, pageSize, total, showSizePicker: false }
+          : false,
+    }
+  })
   const processedPreview = computed(() => ({
     columns: columnsFor(processed.value),
     rows: withPreviewKeys(processed.value.slice(0, 5)),
   }))
-  const resetProcessing = () => {
+  watch([selectedSheet, fileList], () => {
+    previewPage.value = null
     processed.value = []
     summary.value = null
-  }
-  watch(selectedSheet, resetProcessing)
+  })
 
   const read = async (fileInfo: UploadFileInfo) => {
     if (!fileInfo.file) return false
@@ -65,7 +75,6 @@ export function useExcelWorkbook(
       await excel.readFile(fileInfo.file)
       selectedSheet.value = excel.sheets.value[0] ?? ''
       fileList.value = [fileInfo]
-      resetProcessing()
       record('文件导入', `成功导入文件：${fileInfo.name}`)
       return true
     } catch (error) {
@@ -107,7 +116,6 @@ export function useExcelWorkbook(
     if (loading.value) return
     selectedSheet.value = ''
     fileList.value = []
-    resetProcessing()
     excel.clearData()
     record('清除数据', '清除所有文件数据')
   }
@@ -141,7 +149,7 @@ export function useExcelWorkbook(
     selectedSheet,
     sheetOptions,
     rows,
-    showAll,
+    previewPage,
     preview,
     processed,
     processedPreview,

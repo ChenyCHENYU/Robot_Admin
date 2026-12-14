@@ -7,7 +7,7 @@
  */
 
 import { describe, expect, test } from 'bun:test'
-import { shouldPrefetchHeavyRoutes } from '../src/router/routePrefetchPolicy'
+import { shouldPrefetchHeavyRoutes } from '../src/config/heavyPages'
 
 describe('route prefetch network policy', () => {
   test('allows fast and unknown network conditions', () => {

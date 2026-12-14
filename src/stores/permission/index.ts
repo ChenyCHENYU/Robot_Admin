@@ -18,8 +18,8 @@ import {
   getDataPermissionApi,
 } from '@/api/permission-manage'
 import { getKeepAliveRouterName, getShowMenuList } from '@/utils/d_route'
-import { collectRoutePaths } from '@/router/routePath'
-import { isAuthenticatedAccountPath } from '@/router/authenticatedRoutes'
+import { collectRoutePaths } from '@/router/d_routeRecords'
+import { isAuthenticatedAccountPath } from '@/router/staticRoutes'
 import type { DynamicRoute } from '@/router/dynamicRouter'
 import type { AuthContext } from '@/api/auth.contract'
 import type {
@@ -122,13 +122,13 @@ export const s_permissionStore = defineStore('permission', {
       await Promise.all([this.getAuthButtonList(), this.getDataPermissions()])
     },
 
-    /** 清除当前账号的全部权限快照 */
-    resetPermissions(): void {
+    /** 使旧请求失效；同步导航时一并发布已校验的菜单，登出时清空。 */
+    resetPermissions(routes: DynamicRoute[] = []): void {
       this.requestGeneration += 1
       this.authButtonList = {}
-      this.authMenuList = []
+      this.authMenuList = routes
       this.dataPermissions = []
-      this.flatRoutePaths = []
+      this.flatRoutePaths = collectRoutePaths(routes)
     },
 
     /**

@@ -228,22 +228,7 @@ export const useMenuManagement = () => {
     selectedId.value = id
     await nextTick()
     if (selectedId.value !== id) return
-    treeRef.value?.selectNode(id)
-    if (treeRef.value) {
-      // C_Tree 的公开 exposed refs 在组件实例上自动解包。
-      const ancestorIds: string[] = []
-      let parent = findMenu(
-        menuList.value,
-        findMenu(menuList.value, id)?.parentId
-      )
-      while (parent && !ancestorIds.includes(parent.id)) {
-        ancestorIds.push(parent.id)
-        parent = findMenu(menuList.value, parent.parentId)
-      }
-      treeRef.value.expandedKeys = [
-        ...new Set([...treeRef.value.expandedKeys, ...ancestorIds]),
-      ]
-    }
+    await treeRef.value?.locate(id)
   }
   const handleNodeSelect = (_node: unknown, keys: (string | number)[]) => {
     selectedId.value = keys[0] == null ? null : String(keys[0])

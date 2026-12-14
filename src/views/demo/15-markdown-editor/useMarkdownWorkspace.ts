@@ -4,6 +4,7 @@
  * @Description: 文档草稿、本机自动保存与准确导出
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { downloadBlob } from '@robot-admin/file-utils'
 import { WORKSPACE_DOCUMENTS } from './data'
 const STORAGE_KEY = 'robot-admin:markdown-workspace:v1'
 /** 三份文档分别保留草稿，存储失败明确反馈，不把提示当作保存。 */
@@ -19,7 +20,6 @@ export function useMarkdownWorkspace() {
   const drafts = ref<Record<string, string>>(
     Object.fromEntries(WORKSPACE_DOCUMENTS.map(item => [item.id, item.content]))
   )
-  let timer: ReturnType<typeof setTimeout> | undefined
   let active = true
   try {
     const stored = JSON.parse(localStorage.getItem(STORAGE_KEY) ?? 'null')
@@ -51,7 +51,6 @@ export function useMarkdownWorkspace() {
     () => JSON.stringify(drafts.value) !== savedSnapshot.value
   )
   const save = (notify = false) => {
-    if (timer) clearTimeout(timer)
     try {
       localStorage.setItem(
         STORAGE_KEY,
@@ -66,15 +65,14 @@ export function useMarkdownWorkspace() {
       message.error('本机保存失败，请导出文件留存')
     }
   }
+  const saveAutomatically = () => {
+    if (autoSave.value && dirty.value) save()
+  }
   const exportFile = () => {
-    const url = URL.createObjectURL(
-      new Blob([content.value], { type: 'text/markdown;charset=utf-8' })
+    downloadBlob(
+      new Blob([content.value], { type: 'text/markdown;charset=utf-8' }),
+      current.value.name
     )
-    const anchor = document.createElement('a')
-    anchor.href = url
-    anchor.download = current.value.name
-    anchor.click()
-    setTimeout(() => URL.revokeObjectURL(url), 1000)
   }
   const importFile = async (event: Event) => {
     const input = event.target as HTMLInputElement
@@ -103,6 +101,7 @@ export function useMarkdownWorkspace() {
           if (active) {
             drafts.value[id] = text
             selectedId.value = id
+            saveAutomatically()
           }
         },
       })
@@ -118,25 +117,18 @@ export function useMarkdownWorkspace() {
       positiveText: '恢复示例',
       negativeText: '保留修改',
       onPositiveClick: () => {
-        if (active) drafts.value[id] = example
+        if (active) {
+          drafts.value[id] = example
+          saveAutomatically()
+        }
       },
     })
   }
-  watch(
-    drafts,
-    () => {
-      if (timer) clearTimeout(timer)
-      if (autoSave.value) timer = setTimeout(() => save(), 700)
-    },
-    { deep: true }
-  )
-  watch(autoSave, enabled => {
-    if (timer) clearTimeout(timer)
-    if (enabled && dirty.value) save()
-  })
+  // 换文档会取消编辑器排队的保存，切换时先写入当前草稿。
+  watch(selectedId, saveAutomatically)
+  watch(autoSave, saveAutomatically)
   onBeforeUnmount(() => {
-    if (timer) clearTimeout(timer)
-    if (autoSave.value && dirty.value) save()
+    saveAutomatically()
     active = false
   })
   return {
@@ -144,6 +136,7 @@ export function useMarkdownWorkspace() {
     selectedId,
     mode,
     autoSave,
+    saveAutomatically,
     fileRef,
     savedState,
     current,

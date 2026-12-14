@@ -6,6 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
+import { useDictionaries } from '@robot-admin/dictionary/vue'
 import type { DialogReactive, FormItemRule } from 'naive-ui/es'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/workflows'
 import type {
@@ -19,7 +20,6 @@ import { useLatestRequest } from '@/composables/useLatestRequest'
 import { isMockDataMode } from '@/config/dataMode'
 import { s_userStore } from '@/stores/user'
 import { s_permissionStore } from '@/stores/permission'
-import { useDictionaryCommit } from './useDictionaryCommit'
 import {
   filterDictionaries,
   getDictionaryState,
@@ -51,6 +51,7 @@ const sortDictionaries = (dicts: DictData[]): DictData[] =>
 
 export const useDictionaryManagement = () => {
   const message = useMessage()
+  const dictionaries = useDictionaries()
   const dialog = useDialog()
   const userStore = s_userStore()
   const permissionStore = s_permissionStore()
@@ -80,7 +81,6 @@ export const useDictionaryManagement = () => {
   }
   let editorSession = () => false
   watch(contextId, editor.close, { flush: 'sync' })
-  const commit = useDictionaryCommit()
   const dismissConfirms = () => {
     for (const confirm of confirms) confirm.destroy()
     confirms.clear()
@@ -161,11 +161,7 @@ export const useDictionaryManagement = () => {
     selectedId.value = id
     await nextTick()
     if (selectedId.value !== id) return
-    const parentId = findDictionary(dictList.value, id)?.parentId
-    if (parentId && treeRef.value)
-      treeRef.value.expandedKeys = [
-        ...new Set([...treeRef.value.expandedKeys, parentId]),
-      ]
+    await treeRef.value?.locate(id)
   }
   const handleNodeSelect = (_node: unknown, keys: (string | number)[]) => {
     // 再次点击已选节点不会清空右侧工作区。
@@ -259,6 +255,23 @@ export const useDictionaryManagement = () => {
     grid: { cols: 2, gutter: 16 },
     labelPlacement: 'top',
     preserveRemovedFields: true,
+  }
+  /** 仅当前会话的写入可以失效字典缓存和刷新列表。 */
+  const commit = async (
+    write: () => Promise<void>,
+    reload: () => Promise<boolean>,
+    success: string,
+    isCurrent: () => boolean
+  ) => {
+    if (!isCurrent()) return false
+    await write()
+    if (!isCurrent()) return false
+    dictionaries.invalidate()
+    const refreshed = await reload()
+    if (!isCurrent()) return false
+    if (refreshed) message.success(success)
+    else message.warning('操作已成功，列表刷新失败，请重新加载')
+    return true
   }
   /** 提交领域数据，保留鉴权上下文与列表同步。 */
   async function submitDraft(model: DictFormData): Promise<boolean> {

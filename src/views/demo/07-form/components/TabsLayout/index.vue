@@ -112,6 +112,7 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'Demo07FormTabsLayout' })
+  import { downloadBlob } from '@robot-admin/file-utils'
   import type {
     FormModel,
     FormOption,
@@ -223,14 +224,7 @@
     try {
       const dataStr = JSON.stringify(formData.value, null, 2)
       const blob = new Blob([dataStr], { type: 'application/json' })
-      const url = URL.createObjectURL(blob)
-      const link = document.createElement('a')
-      link.href = url
-      link.download = 'form-data.json'
-      document.body.appendChild(link)
-      link.click()
-      document.body.removeChild(link)
-      URL.revokeObjectURL(url)
+      downloadBlob(blob, 'form-data.json')
       message.success('数据导出成功')
     } catch (error) {
       message.error('数据导出失败')

@@ -10,7 +10,7 @@ import { createMemoryHistory, createRouter } from 'vue-router'
 import {
   getAuthorizedLandingPath,
   validateDynamicRouteIdentities,
-} from '../src/router/d_routeIdentity'
+} from '../src/router/d_routeRecords'
 import {
   toTemporaryRoleGrant,
   formatGrantDateTime,

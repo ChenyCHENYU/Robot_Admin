@@ -223,13 +223,11 @@
                   @row-clicked="page.ledger.selectRow"
                   :preset="['list', 'production-paged']"
                   row-key="id"
-                  :row-height="30"
                   :header-height="36"
                   column-layout="fit"
                   :row-style-rules="page.ledger.rowStyles"
                   :locale="ORDER_LIST_LOCALE"
                   aria-label="销售订单台账"
-                  :enable-column-resize="true"
               /></div>
             </section>
           </template>
@@ -624,9 +622,11 @@
           >当前显示包含未保存草稿，请返回工作台保存整单。</NAlert
         >
         <C_Descriptions
+          class="ps-detail-summary"
           :data="page.inspection.order.header"
           :fields="page.inspection.descriptions"
           :columns="2"
+          density="compact"
         />
         <NDivider :style="{ margin: '12px 0' }"
           >商品明细 · {{ page.inspection.order.lines.length }} 条</NDivider
@@ -647,7 +647,7 @@
                 onClick: () => (page.inspection.visible = false),
               },
             ]"
-            :config="{ size: 'small' }"
+            :config="{ size: 'small', align: 'right' }"
           />
         </template>
       </NModal>
@@ -663,9 +663,10 @@
         v-if="page.inspection.line"
       >
         <C_Descriptions
+          class="ps-detail-summary"
           :data="page.inspection.line"
           :fields="LINE_DESCRIPTIONS"
-          :columns="1"
+          :columns="2"
           density="compact"
         />
         <template #footer>
@@ -677,7 +678,7 @@
                 onClick: () => (page.inspection.line = null),
               },
             ]"
-            :config="{ size: 'small' }"
+            :config="{ size: 'small', align: 'right' }"
           />
         </template>
       </NModal>
@@ -690,6 +691,7 @@
 </template>
 
 <script setup lang="ts">
+  import '@/styles/detail-layout.scss'
   import '@/assets/data/production-sales-icons'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
 

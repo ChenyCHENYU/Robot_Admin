@@ -31,9 +31,6 @@
     <C_Tabs
       class="transfer-tabs"
       :items="TRANSFER_TABS"
-      type="line"
-      size="small"
-      display-directive="show:lazy"
     >
       <template #pane-allocation>
         <section class="replica-panel transfer-card">

@@ -276,10 +276,16 @@ test('保存实际配载批次与车辆后，切任务和确认出厂均保留�
     shipping.inventory.recommend()
     expect(shipping.inventory.matchedCount).toBe(3)
     expect(shipping.inventory.matchedKg).toBe(22800)
+    shipping.vehicle.data.phone = '123'
+    await shipping.vehicle.assign()
+    expect(shipping.tasks.current?.status).toBe('waiting')
+    expect(wrapper.text()).toContain('请填写 11 位手机号')
+
+    shipping.vehicle.data.phone = '13900001234'
     await shipping.vehicle.assign()
     expect(shipping.tasks.current).toMatchObject({
       status: 'loading',
-      vehicle: { gate: 'B-01' },
+      vehicle: { gate: 'B-01', phone: '13900001234' },
       cargoLots: snapshot,
     })
     expect(shipping.inventory.rows[0]).not.toBe(available[0])

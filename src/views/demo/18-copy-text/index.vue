@@ -335,7 +335,6 @@
 <script setup lang="ts">
   defineOptions({ name: 'Demo18CopyText' })
   import type { ActionItem } from '@robot-admin/naive-ui-components/C_ActionBar'
-  import { useCopy } from '@/composables/useCopy'
   import {
     DEMO_TEXT,
     DEMO_URLS,
@@ -354,10 +353,6 @@
     | 'text'
     | 'demoText'
     | 'url'
-    | 'jsonFormatted'
-    | 'jsonCompressed'
-    | 'csv'
-    | 'csvJson'
     | 'readClipboard'
     | `url-${string}`
     | `json-${number}`
@@ -371,48 +366,40 @@
   const clipboardContent = ref('')
 
   // ==================== 按钮组配置（C_ActionBar） ====================
-  const jsonCopyActions = computed<ActionItem[]>(() => [
+  const jsonCopyActions: ActionItem[] = [
     {
       label: '格式化复制',
       type: 'success',
       icon: 'mdi:code-json',
-      loading: loadingStates.jsonFormatted,
-      onClick: () => handleCopyJSON(true, 'jsonFormatted'),
+      onClick: () => copyInputJSON(true),
     },
     {
       label: '压缩复制',
       icon: 'mdi:code-braces',
-      loading: loadingStates.jsonCompressed,
-      onClick: () => handleCopyJSON(false, 'jsonCompressed'),
+      onClick: () => copyInputJSON(false),
     },
-  ])
+  ]
 
-  const csvCopyActions = computed<ActionItem[]>(() => [
+  const csvCopyActions: ActionItem[] = [
     {
       label: '复制 CSV',
       type: 'warning',
       icon: 'mdi:file-delimited',
-      loading: loadingStates.csv,
       buttonProps: { size: 'small' },
       onClick: () =>
-        runAction(
-          () =>
-            clipboard.copy(CSV_DATA, {
-              dataType: 'csv',
-              successTip: 'CSV 数据复制成功！',
-            }),
-          'csv'
-        ),
+        clipboard.copy(CSV_DATA, {
+          dataType: 'csv',
+          successTip: 'CSV 数据复制成功！',
+        }),
     },
     {
       label: '复制 JSON',
       type: 'info',
       icon: 'mdi:code-json',
-      loading: loadingStates.csvJson,
       buttonProps: { size: 'small' },
-      onClick: () => runAction(() => clipboard.copyJSON(CSV_DATA), 'csvJson'),
+      onClick: () => clipboard.copyJSON(CSV_DATA),
     },
-  ])
+  ]
 
   const runAction = async (action: () => Promise<unknown>, key: CopyAction) => {
     loadingStates[key] = true
@@ -436,17 +423,19 @@
     if (url.trim()) return runAction(() => clipboard.copyURL(url), key)
   }
 
-  const handleCopyJSON = (formatted: boolean, key: CopyAction) => {
-    if (!jsonInput.value.trim()) return
-    return runAction(async () => {
-      try {
-        const parsed: unknown = JSON.parse(jsonInput.value)
-        const value = typeof parsed === 'string' ? jsonInput.value : parsed
-        await clipboard.copyJSON(value, formatted)
-      } catch {
-        await clipboard.copyText(jsonInput.value, 'JSON 文本复制成功')
-      }
-    }, key)
+  /** 合法 JSON 按当前模式格式化，其余输入保留原始文本。 */
+  async function copyInputJSON(formatted: boolean) {
+    const text = jsonInput.value
+    if (!text.trim()) return
+    try {
+      const parsed: unknown = JSON.parse(text)
+      await clipboard.copyJSON(
+        typeof parsed === 'string' ? text : parsed,
+        formatted
+      )
+    } catch {
+      await clipboard.copyText(text, 'JSON 文本复制成功')
+    }
   }
 
   const handleReadClipboard = () =>

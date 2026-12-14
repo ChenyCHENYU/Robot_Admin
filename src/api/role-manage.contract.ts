@@ -40,7 +40,6 @@ export interface RoleFormData {
   type: RoleType
   status: number
   description: string
-  permissionIds: string[]
   sort: number
   remark: string
 }

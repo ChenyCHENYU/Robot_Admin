@@ -40,9 +40,10 @@
             class="shortcut-icon"
             :style="{ background: app.color }"
           >
-            <Icon
-              :icon="app.icon"
-              :size="12"
+            <C_Icon
+              aria-hidden="true"
+              :name="app.icon"
+              :size="18"
             />
           </div>
           <span class="shortcut-label">{{ app.name }}</span>
@@ -74,8 +75,9 @@
         :aria-label="isShortcutsExpanded ? '收起快捷应用' : '展开快捷应用'"
         @click="isShortcutsExpanded = !isShortcutsExpanded"
       >
-        <Icon
-          :icon="
+        <C_Icon
+          aria-hidden="true"
+          :name="
             isShortcutsExpanded
               ? 'ri:arrow-up-double-line'
               : 'ri:arrow-down-double-line'
@@ -94,8 +96,9 @@
           <div class="user-card">
             <div class="user-info">
               <div class="user-avatar">
-                <Icon
-                  icon="ri:user-smile-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:user-smile-line"
                   :size="24"
                 />
               </div>
@@ -211,8 +214,9 @@
                   @click.stop="loadMicroAppData"
                 >
                   <template #icon>
-                    <Icon
-                      icon="ri:refresh-line"
+                    <C_Icon
+                      aria-hidden="true"
+                      name="ri:refresh-line"
                       :size="16"
                     />
                   </template>
@@ -224,14 +228,16 @@
                   @click.stop="clearMicroAppData"
                 >
                   <template #icon>
-                    <Icon
-                      icon="ri:delete-bin-line"
+                    <C_Icon
+                      aria-hidden="true"
+                      name="ri:delete-bin-line"
                       :size="16"
                     />
                   </template>
                 </NButton>
-                <Icon
-                  :icon="
+                <C_Icon
+                  aria-hidden="true"
+                  :name="
                     isDataExpanded
                       ? 'ri:arrow-up-s-line'
                       : 'ri:arrow-down-s-line'
@@ -302,8 +308,9 @@
                     '--app-icon-color': app.color,
                   }"
                 >
-                  <Icon
-                    :icon="app.icon"
+                  <C_Icon
+                    aria-hidden="true"
+                    :name="app.icon"
                     :size="28"
                   />
                 </div>
@@ -353,10 +360,11 @@
                     class="message-icon"
                     :style="{ backgroundColor: msg.bgColor }"
                   >
-                    <Icon
-                      :icon="msg.icon"
-                      :size="8"
-                      :style="{ color: msg.color }"
+                    <C_Icon
+                      aria-hidden="true"
+                      :name="msg.icon"
+                      :size="16"
+                      :color="msg.color"
                     />
                   </div>
                 </div>
@@ -386,8 +394,9 @@
             </div>
             <div class="weather-details">
               <div class="detail-item">
-                <Icon
-                  icon="ri:water-percent-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:water-percent-line"
                   :size="20"
                 />
                 <div class="detail-text">
@@ -395,8 +404,9 @@
                 </div>
               </div>
               <div class="detail-item">
-                <Icon
-                  icon="ri:navigation-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:navigation-line"
                   :size="20"
                 />
                 <div class="detail-text">
@@ -406,8 +416,9 @@
                 </div>
               </div>
               <div class="detail-item">
-                <Icon
-                  icon="ri:windy-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:windy-line"
                   :size="20"
                 />
                 <div class="detail-text">
@@ -426,8 +437,9 @@
                 aria-label="上个月"
                 @click="prevMonth"
               >
-                <Icon
-                  icon="ri:arrow-left-s-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:arrow-left-s-line"
                   :size="14"
                 />
               </button>
@@ -438,8 +450,9 @@
                 aria-label="下个月"
                 @click="nextMonth"
               >
-                <Icon
-                  icon="ri:arrow-right-s-line"
+                <C_Icon
+                  aria-hidden="true"
+                  name="ri:arrow-right-s-line"
                   :size="14"
                 />
               </button>
@@ -476,7 +489,6 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'PortalPage' })
-  import { Icon } from '@iconify/vue'
   import { MENU_COLLAPSE_KEY } from '@robot-admin/layout/naive'
   import { s_userStore } from '@/stores/user'
   import { usePortalWeather } from './usePortalWeather'

@@ -33,7 +33,6 @@
           @row-delete="handleRowDelete"
           @save="handleSave"
           @view-detail="handleViewDetail"
-          @row-selection-change="selectedEmployeeKey = $event"
         />
 
         <!-- 自动铺满水印 -->
@@ -96,7 +95,6 @@
 
 <script setup lang="ts">
   defineOptions({ name: 'Demo12TableDynamic' })
-  import type { DataTableRowKey } from 'naive-ui'
   import type {
     ActionItem,
     SimpleTableActions,
@@ -134,7 +132,6 @@
   ])
 
   const tableRef = ref<TableInstance<DynamicEmployee> | null>(null)
-  const selectedEmployeeKey = ref<DataTableRowKey | null>(null)
   const logs = ref<Log[]>([])
   const watermark = {
     text: 'Robot Admin',
@@ -153,10 +150,7 @@
   })
 
   const { data: tableData, loading, refresh } = table
-  const selectedEmployee = computed(
-    () =>
-      tableData.value.find(row => row.id === selectedEmployeeKey.value) ?? null
-  )
+  const selectedEmployee = computed(() => tableRef.value?.getSelectedRowData())
 
   const watermarkSvg = `
     <svg xmlns="http://www.w3.org/2000/svg" width="180" height="100">
@@ -220,10 +214,10 @@
   }
 
   const handleRowDelete = (employee: DynamicEmployee) => {
+    if (selectedEmployee.value?.id === employee.id)
+      tableRef.value?.clearRowSelection()
     tableData.value = tableData.value.filter(row => row.id !== employee.id)
     addLog('delete', `删除了员工：${employee.name}`)
-    if (selectedEmployeeKey.value === employee.id)
-      selectedEmployeeKey.value = null
   }
 
   const handleSave = (employee: DynamicEmployee) => {

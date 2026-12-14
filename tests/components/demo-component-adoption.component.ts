@@ -6,12 +6,12 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { expect, test, vi } from 'vitest'
-import { flushPromises, mount } from '@vue/test-utils'
+import { mount } from '@vue/test-utils'
 import { defineComponent, h, KeepAlive, nextTick, ref } from 'vue'
 import IconDemo from '@/views/demo/01-icon/index.vue'
-import { useProgressDemo } from '@/views/demo/03-progress/data'
+import ProgressDemo from '@/views/demo/03-progress/index.vue'
 import { CODE_FILES } from '@/views/demo/14-code-editor/data'
-import { useCodeWorkspace } from '@/views/demo/14-code-editor/useCodeWorkspace'
+import CodeEditorDemo from '@/views/demo/14-code-editor/index.vue'
 
 const message = vi.hoisted(() => ({
   info: vi.fn(),
@@ -52,16 +52,11 @@ test('图标直接消费组件的键盘 click 事件，一次激活只反馈一�
 test('缓存进度页只启动两组模拟，离开暂停、回来续接，卸载清理', async () => {
   vi.useFakeTimers()
   vi.spyOn(Math, 'random').mockReturnValue(0)
-  let progress!: ReturnType<typeof useProgressDemo>
-  const Page = defineComponent({
-    name: 'ProgressAdoptionHarness',
-    /** 使用真实页面控制器与 KeepAlive 生命周期。 */
-    setup() {
-      progress = useProgressDemo()
-      return () => h('span', String(progress.circlePercentages.value[0]))
-    },
-  })
   const visible = ref(true)
+  const progress = defineComponent({
+    props: ['percentage'],
+    setup: () => () => h('span'),
+  })
   const Other = defineComponent({
     name: 'OtherAdoptionHarness',
     setup: () => () => h('div'),
@@ -71,51 +66,69 @@ test('缓存进度页只启动两组模拟，离开暂停、回来续接，卸�
       /** 模拟真实标签页往返，状态由 KeepAlive 保留。 */
       setup: () => () =>
         h(KeepAlive, null, {
-          default: () => (visible.value ? h(Page) : h(Other)),
+          default: () => (visible.value ? h(ProgressDemo) : h(Other)),
         }),
-    })
+    }),
+    {
+      global: {
+        stubs: {
+          c_vTitle: true,
+          C_Progress: progress,
+          NCard: { template: '<div><slot /></div>' },
+          NTag: true,
+        },
+      },
+    }
   )
+  const race = wrapper.findAllComponents(progress)[2]
   expect(vi.getTimerCount()).toBe(2)
   await vi.advanceTimersByTimeAsync(100)
-  expect(progress.circlePercentages.value[0]).toBe(1)
+  expect(race.props('percentage')).toEqual([1, 1, 1])
   visible.value = false
   await nextTick()
   expect(vi.getTimerCount()).toBe(0)
   await vi.advanceTimersByTimeAsync(5000)
-  expect(progress.circlePercentages.value[0]).toBe(1)
+  expect(race.props('percentage')).toEqual([1, 1, 1])
   visible.value = true
   await nextTick()
   expect(vi.getTimerCount()).toBe(2)
   await vi.advanceTimersByTimeAsync(100)
-  expect(progress.circlePercentages.value[0]).toBe(2)
+  expect(race.props('percentage')).toEqual([2, 2, 2])
   wrapper.unmount()
   expect(vi.getTimerCount()).toBe(0)
 })
 
 test('代码页各文件草稿独立保留，恢复示例只影响当前文件', async () => {
-  let workspace!: ReturnType<typeof useCodeWorkspace>
-  const wrapper = mount(
-    defineComponent({
-      name: 'CodeWorkspaceAdoptionHarness',
-      /** 页面只负责文本草稿，不持有高亮加载状态。 */
-      setup() {
-        workspace = useCodeWorkspace()
-        return () => h('span', workspace.code.value)
+  const wrapper = mount(CodeEditorDemo, {
+    global: {
+      stubs: {
+        C_Code: true,
+        C_SplitPane: {
+          template: '<div><slot name="first" /><slot name="second" /></div>',
+        },
       },
-    })
-  )
-  const original = workspace.current.value
+    },
+  })
+  const input = wrapper.get<HTMLTextAreaElement>('[aria-label="代码文本"]')
+  const original = CODE_FILES[0]
   const json = CODE_FILES.find(file => file.language === 'json')!
-  workspace.code.value = 'changed javascript'
-  workspace.current.value = json
-  await nextTick()
-  workspace.code.value = '{"business":true}'
-  workspace.current.value = original
-  await nextTick()
-  expect(workspace.code.value).toBe('changed javascript')
-  workspace.reset()
-  expect(workspace.code.value).toBe(original.content)
-  workspace.current.value = json
-  await flushPromises()
-  expect(wrapper.text()).toBe('{"business":true}')
+  const selectFile = (name: string) =>
+    wrapper
+      .findAll('.workspace-choice')
+      .find(button => button.get('strong').text() === name)!
+      .trigger('click')
+
+  await input.setValue('changed javascript')
+  await selectFile(json.name)
+  await input.setValue('{"business":true}')
+  await selectFile(original.name)
+  expect(input.element.value).toBe('changed javascript')
+  await wrapper
+    .findAll('button')
+    .find(button => button.text() === '恢复当前示例')!
+    .trigger('click')
+  expect(input.element.value).toBe(original.content)
+  await selectFile(json.name)
+  expect(input.element.value).toBe('{"business":true}')
+  wrapper.unmount()
 })

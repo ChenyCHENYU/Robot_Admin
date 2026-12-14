@@ -8,7 +8,7 @@
 import router from '@/router'
 import { s_permissionStore } from '@/stores/permission'
 import { clearExistingRoutes, initDynamicRouter } from '@/router/dynamicRouter'
-import { getAuthorizedLandingPath } from '@/router/d_routeIdentity'
+import { getAuthorizedLandingPath } from '@/router/d_routeRecords'
 
 /** 授权写入成功后从服务端重新计算菜单，失去当前页时进入仍有权访问的页面。 */
 export const refreshCurrentAuthorization = async (): Promise<void> => {
