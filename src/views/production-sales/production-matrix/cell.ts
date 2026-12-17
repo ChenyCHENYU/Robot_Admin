@@ -129,6 +129,7 @@ export function createMatrixColumns(
           hide: slots.indexOf(slot) >= visibleDays * 3,
           headerName: slot.shift,
           width: 116,
+          flex: 1,
           minWidth: 100,
           editable: true,
           sortable: false,

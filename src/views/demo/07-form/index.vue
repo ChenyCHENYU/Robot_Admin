@@ -339,26 +339,26 @@
     {
       title: '字段名',
       key: 'key',
-      width: 120,
+      minWidth: 120,
       render: row => h(NTag, { size: 'small', type: 'info' }, () => row.key),
     },
     {
       title: '数据类型',
       key: 'type',
-      width: 100,
+      minWidth: 100,
       render: row => h(NTag, { size: 'small' }, () => getValueType(row.value)),
     },
     {
       title: '当前值',
       key: 'value',
-      width: 220,
+      minWidth: 220,
       ellipsis: { tooltip: true },
       render: row => formatValueDisplay(row.value),
     },
     {
       title: '状态',
       key: 'status',
-      width: 120,
+      minWidth: 120,
       render: row =>
         h(
           NTag,

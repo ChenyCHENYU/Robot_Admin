@@ -262,7 +262,7 @@ export function useMessageGovernance() {
     {
       key: 'enabled',
       title: '状态',
-      width: 90,
+      minWidth: 90,
       render: row =>
         h(
           NTag,
@@ -277,7 +277,7 @@ export function useMessageGovernance() {
     {
       key: 'updatedAt',
       title: '更新时间',
-      width: 180,
+      minWidth: 180,
       render: row => formatMessageTime(row.updatedAt),
     },
     {
@@ -302,7 +302,7 @@ export function useMessageGovernance() {
     {
       key: 'status',
       title: '状态',
-      width: 120,
+      minWidth: 120,
       render: row =>
         h(
           NTag,
@@ -331,7 +331,7 @@ export function useMessageGovernance() {
     {
       key: 'scheduledAt',
       title: '计划时间',
-      width: 180,
+      minWidth: 180,
       render: row =>
         row.scheduledAt ? formatMessageTime(row.scheduledAt) : '立即发送',
     },
@@ -366,21 +366,21 @@ export function useMessageGovernance() {
     {
       key: 'action',
       title: '操作',
-      width: 160,
+      minWidth: 160,
       render: row => AUDIT_ACTION_LABELS[row.action] ?? row.action,
     },
     {
       key: 'resourceId',
       title: '目标记录',
-      width: 210,
+      minWidth: 210,
       ellipsis: { tooltip: true },
     },
     { key: 'detail', title: '说明', minWidth: 260 },
-    { key: 'actorId', title: '操作人', width: 140 },
+    { key: 'actorId', title: '操作人', minWidth: 140 },
     {
       key: 'at',
       title: '时间',
-      width: 180,
+      minWidth: 180,
       render: row => formatMessageTime(row.at),
     },
   ]

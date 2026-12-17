@@ -14,7 +14,7 @@ import {
   postData,
   putData,
 } from '@robot-admin/request-core/axios'
-import { isMockDataMode } from '@/config/dataMode'
+import { isMockDataMode, MOCK_READ_DELAY } from '@/config/dataMode'
 import { delayWithSignal } from '@/utils/abort'
 import {
   getMockDirectoryUser,
@@ -96,10 +96,9 @@ const buildUserRecord = (
 // ==================== 工具函数 ====================
 const createMockApi = async <T>(
   data: T,
-  delay = 500,
   signal?: AbortSignal
 ): Promise<ApiResponse<T>> => {
-  await delayWithSignal(delay, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   return { code: '0', data: structuredClone(data), msg: '成功' }
 }
 
@@ -208,17 +207,17 @@ export const getUserListApi = async (
     params.page,
     params.pageSize
   )
-  return createMockApi(paginatedData, 500, signal)
+  return createMockApi(paginatedData, signal)
 }
 
 export const getDeptListApi = async (): Promise<ApiResponse<DeptData[]>> => {
-  if (isMockDataMode()) return createMockApi(MOCK_DEPT_DATA, 300)
+  if (isMockDataMode()) return createMockApi(MOCK_DEPT_DATA)
   const response = await getData<ApiResponse<DeptData[]>>('/sys/departments')
   return response
 }
 
 export const getUserRolesApi = async (): Promise<ApiResponse<RoleData[]>> => {
-  if (isMockDataMode()) return createMockApi(MOCK_ROLE_DATA, 300)
+  if (isMockDataMode()) return createMockApi(MOCK_ROLE_DATA)
   const response = await getData<ApiResponse<RoleData[]>>('/sys/roles/options')
   return response
 }
@@ -411,7 +410,7 @@ export const resetUserPasswordApi = async (
   const revision = requireRevision(expectedRevision)
   const membershipRevision = requireRevision(expectedMembershipRevision)
   if (isMockDataMode()) {
-    await createMockApi(undefined, 300)
+    await delayWithSignal(300)
     const user = requireMockUser(id)
     const member = getMockDirectoryUser(user.username)?.memberships.find(
       item => (contextId ? item.contextId === contextId : item.isPrimary)

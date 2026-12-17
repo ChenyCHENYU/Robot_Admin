@@ -91,7 +91,6 @@ const PLAN_HEADER_TOOLTIPS = {
 } satisfies Partial<Record<keyof ProductionPlan, string>>
 export const PLAN_GRID = {
   preset: ['list', 'production', 'production-paged'] as const,
-  columnLayout: 'normal',
   headerTooltips: PLAN_HEADER_TOOLTIPS,
   rowSelection: 'multiple',
   selectOnRowClick: false,
@@ -424,24 +423,22 @@ type HeatRow = ReturnType<typeof createHeatSchedule>[number]
 export const HEAT_COLUMNS = defineVueColumns<HeatRow>([
   indexColumn({ headerName: '序号', width: 46 }),
   { field: 'heatNo', headerName: '炉号', minWidth: 140 },
-  { field: 'furnace', headerName: '设备', width: 105 },
-  { field: 'grade', headerName: '钢种', width: 100 },
+  { field: 'furnace', headerName: '设备' },
+  { field: 'grade', headerName: '钢种' },
   {
     field: 'target',
     headerName: '目标重量 (t)',
-    width: 130,
     valueFormatter: ({ value }) => formatWeight(value),
   },
   {
     field: 'start',
     headerName: '计划开炉',
-    width: 100,
     // 文本继续用于筛选，排序沿用跨日累计分钟。
     comparator: (_left, _right, leftRow, rightRow) =>
       (leftRow.data?.startMinutes ?? 0) - (rightRow.data?.startMinutes ?? 0),
   },
   { field: 'process', headerName: '工艺路线', minWidth: 160 },
-  { field: 'status', headerName: '准备状态', width: 100 },
+  { field: 'status', headerName: '准备状态' },
 ])
 
 const PLAN_STATUS_TAGS = Object.fromEntries(
@@ -489,7 +486,6 @@ export function createPlanColumns(actions: {
     {
       field: 'weight',
       headerName: '计划量 (t)',
-      width: 136,
       valueFormatter: ({ value }) => formatWeight(value),
     },
     { field: 'heats', headerName: '炉数' },

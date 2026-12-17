@@ -98,10 +98,10 @@ export const CSV_DATA = [
 
 export const CSV_COLUMNS: TableColumn[] = [
   { title: 'ID', key: 'id', width: 60 },
-  { title: '姓名', key: 'name', width: 100 },
-  { title: '年龄', key: 'age', width: 80 },
-  { title: '部门', key: 'department', width: 120 },
-  { title: '薪资', key: 'salary', width: 100 },
+  { title: '姓名', key: 'name', minWidth: 100 },
+  { title: '年龄', key: 'age', minWidth: 80 },
+  { title: '部门', key: 'department', minWidth: 120 },
+  { title: '薪资', key: 'salary', minWidth: 100 },
 ]
 
 export const CONTACTS = [

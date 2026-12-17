@@ -191,7 +191,7 @@ type Chemistry = { id: string; label: string; sample?: string } & Record<
 const chemistryFields = Object.entries(ELEMENTS).map(([element, label]) => ({
   field: element as Element,
   headerName: `${element}（${label}）`,
-  width: 88,
+  minWidth: 88,
 }))
 
 export const LIMIT_COLUMNS = defineVueColumns<Chemistry>([
@@ -311,15 +311,15 @@ function toException(row: ProgressRecord) {
 export const EXCEPTION_COLUMNS = defineVueColumns<
   ReturnType<typeof toException>
 >([
-  { field: 'heat', headerName: '炉次号', width: 140 },
-  { field: 'process', headerName: '工序', width: 92 },
-  { field: 'type', headerName: '异常类型', width: 128 },
-  { field: 'reason', headerName: '异常原因', width: 175 },
-  { field: 'start', headerName: '实际开始时间', width: 150 },
-  { field: 'end', headerName: '实际结束时间', width: 150 },
-  { field: 'minutes', headerName: '实际作业时间', width: 116 },
-  { field: 'delay', headerName: '延误时间', width: 96 },
-  { field: 'handled', headerName: '处理状态', width: 94 },
+  { field: 'heat', headerName: '炉次号' },
+  { field: 'process', headerName: '工序' },
+  { field: 'type', headerName: '异常类型' },
+  { field: 'reason', headerName: '异常原因' },
+  { field: 'start', headerName: '实际开始时间' },
+  { field: 'end', headerName: '实际结束时间' },
+  { field: 'minutes', headerName: '实际作业时间' },
+  { field: 'delay', headerName: '延误时间' },
+  { field: 'handled', headerName: '处理状态' },
 ])
 
 const hasException = (row: ProgressRecord) =>

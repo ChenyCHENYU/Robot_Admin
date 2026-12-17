@@ -317,7 +317,7 @@ test('窄屏独立多选与表单共享值，长标签和数量摘要留在控�
   await expect(standalone.getByText('+1', { exact: true })).toHaveCount(0)
 })
 
-test('通过真实侧栏进入销售页后打开体验，后退和 tags 返回不会残留弹窗或白屏', async ({
+test('通过直链进入销售页后打开体验，后退和 tags 返回不会残留弹窗或白屏', async ({
   page,
 }) => {
   const errors: string[] = []
@@ -327,11 +327,7 @@ test('通过真实侧栏进入销售页后打开体验，后退和 tags 返回�
     timeout: 15_000,
   })
   const timeOrigin = await page.evaluate(() => performance.timeOrigin)
-  await page
-    .locator('.menu-scroll-container .n-menu-item-content-header')
-    .filter({ hasText: /^销售订单协同$/ })
-    .click()
-  await expect(page.getByTestId('business-workbench')).toBeVisible()
+  await openSales(page)
   await expect(page).toHaveURL(/#\/production-sales\/sales-orders$/)
   const panel = await openExperience(page)
   await expectRequests(panel, 1)

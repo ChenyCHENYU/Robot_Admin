@@ -28,7 +28,7 @@ async function openSplitWorkbench(page: Page) {
 
 /** 只取外层手柄，防止嵌套组件的 separator 参与同一拖动断言。 */
 const outerSplitHandle = (workbench: Locator) =>
-  workbench.locator(':scope > .c-split-pane > [role="separator"]')
+  workbench.getByRole('separator', { name: '订单列表', exact: true })
 
 /** 记录页面脚本异常和浏览器控制台错误，不放行 Vue/表格运行时错误。 */
 const collectConvergenceErrors = (page: Page) => {
@@ -186,10 +186,14 @@ test.describe('分割面板与三表工作台', () => {
     await expect(orders).toHaveCount(0)
     await expect(workbench.locator('.c-table-wrapper')).toHaveCount(2)
     await expect(outer).toHaveAttribute('aria-valuenow', '0')
-    const collapsedWidth = await workbench
-      .locator(':scope > .c-split-pane > .split-panel--first')
-      .evaluate(element => element.getBoundingClientRect().width)
-    expect(collapsedWidth).toBe(0)
+    const firstPanel = workbench.locator(
+      ':scope > .c-split-pane > .split-panel--first'
+    )
+    await expect
+      .poll(() =>
+        firstPanel.evaluate(element => element.getBoundingClientRect().width)
+      )
+      .toBe(0)
     await page
       .getByRole('button', { name: '订单区折叠 / 展开', exact: true })
       .click()

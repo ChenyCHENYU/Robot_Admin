@@ -71,7 +71,7 @@
       "meta": {
         "title": "产销业务",
         "icon": "mdi:view-dashboard-outline",
-        "hidden": false,
+        "hidden": true,
         "keepAlive": false
       },
       "children": [

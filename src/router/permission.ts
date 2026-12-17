@@ -103,17 +103,23 @@ const handleMissingMockContext = (
   const userStore = s_userStore()
   if (getAuthMode() !== 'mock') return undefined
   const active = userStore.activeContext
-  const authorized = getMockAuthContexts(
-    userStore.userInfo.username || ''
-  ).find(context => context.id === active?.id)
+  const contexts = getMockAuthContexts(userStore.userInfo.username || '')
+  const authorized = contexts.find(context => context.id === active?.id)
   if (
     active &&
     authorized &&
     active.isPrimary === authorized.isPrimary &&
     active.roles.map(role => role.id).join('|') ===
       authorized.roles.map(role => role.id).join('|')
-  )
+  ) {
+    // 演示公司更名后，用当前目录刷新旧会话的展示信息，保留已选公司。
+    if (
+      active.companyName !== authorized.companyName ||
+      active.tenantName !== authorized.tenantName
+    )
+      userStore.setAuthContexts(contexts, authorized)
     return undefined
+  }
   userStore.clearSession()
   clearExistingRoutes()
   return to.path === LOGIN_PATH ? true : LOGIN_PATH

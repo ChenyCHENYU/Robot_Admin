@@ -138,7 +138,7 @@ export function useMessageColumns(options: MessageColumnsOptions) {
       key: 'category',
       title: '分类 / 来源',
       align: 'left',
-      width: 150,
+      minWidth: 150,
       render: row =>
         h('div', { class: 'message-source-cell' }, [
           h('span', getNotificationTopicLabel(getNotificationTopic(row))),
@@ -152,7 +152,7 @@ export function useMessageColumns(options: MessageColumnsOptions) {
     {
       key: 'readAt',
       title: '阅读状态',
-      width: 92,
+      minWidth: 92,
       render: row =>
         statusTag(
           row.readAt ? '已读' : '未读',
@@ -163,13 +163,13 @@ export function useMessageColumns(options: MessageColumnsOptions) {
       key: 'taskStatus',
       title: '办理 / 流程状态',
       align: 'left',
-      width: 144,
+      minWidth: 144,
       render: handlingCell,
     },
     {
       key: 'priority',
       title: '优先级',
-      width: 88,
+      minWidth: 88,
       render: row =>
         statusTag(
           getNotificationPriorityLabel(row.priority),
@@ -180,7 +180,7 @@ export function useMessageColumns(options: MessageColumnsOptions) {
       key: 'createdAt',
       title: '收到时间',
       align: 'left',
-      width: 166,
+      minWidth: 166,
       render: row =>
         h(
           'time',

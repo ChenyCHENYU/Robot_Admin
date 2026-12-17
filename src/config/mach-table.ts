@@ -50,10 +50,9 @@ export default {
       },
     },
     'compact-pagination': { pagination: COMPACT_TABLE_PAGINATION },
-    replica: { ...replica, columnLayout: 'normal', pagination: false },
+    replica: { ...replica, pagination: false },
     'replica-paged': {
       ...replica,
-      columnLayout: 'auto',
       pagination: { ...productionPages, showTotal: true, showPageJump: true },
     },
   },

@@ -19,7 +19,7 @@ import {
   putData,
   deleteData,
 } from '@robot-admin/request-core/axios'
-import { isMockDataMode } from '@/config/dataMode'
+import { isMockDataMode, MOCK_READ_DELAY } from '@/config/dataMode'
 import { delayWithSignal } from '@/utils/abort'
 import {
   getMockMenuCachePolicy,
@@ -45,7 +45,7 @@ export const getMenuListApi = async (
   if (!isMockDataMode()) {
     return getData<ApiResponse<MenuData[]>>('/sys/menus', { signal })
   }
-  await delayWithSignal(300, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   const policy = getMockMenuCachePolicy(contextId)
   const applyPolicy = (menus: MenuData[]): MenuData[] =>
     menus.map(menu => ({
@@ -76,7 +76,7 @@ export const getButtonPermissionsApi = async (
       { signal }
     )
   }
-  await delayWithSignal(200, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   const filteredPermissions = menuId
     ? MOCK_BUTTON_PERMISSIONS.filter(btn => btn.menuId === menuId)
     : MOCK_BUTTON_PERMISSIONS

@@ -259,7 +259,7 @@ export const getTableColumns = () =>
     {
       key: 'name',
       title: '姓名',
-      width: 120,
+      minWidth: 120,
       editable: true,
       required: true,
       editType: 'input',
@@ -271,7 +271,7 @@ export const getTableColumns = () =>
     {
       key: 'age',
       title: '年龄',
-      width: 100,
+      minWidth: 100,
       editable: true,
       required: true,
       editType: 'number',
@@ -285,7 +285,7 @@ export const getTableColumns = () =>
     {
       key: 'gender',
       title: '性别',
-      width: 100,
+      minWidth: 100,
       editable: true,
       required: true,
       editType: 'select',
@@ -298,7 +298,7 @@ export const getTableColumns = () =>
     {
       key: 'email',
       title: '邮箱',
-      width: 200,
+      minWidth: 200,
       editable: true,
       required: true,
       editType: 'email',
@@ -310,7 +310,7 @@ export const getTableColumns = () =>
     {
       key: 'department',
       title: '部门',
-      width: 120,
+      minWidth: 120,
       editable: true,
       required: true,
       editType: 'select',
@@ -323,7 +323,7 @@ export const getTableColumns = () =>
     {
       key: 'joinDate',
       title: '入职日期',
-      width: 140,
+      minWidth: 140,
       editable: true,
       required: true,
       editType: 'date',
@@ -338,7 +338,7 @@ export const getTableColumns = () =>
     {
       key: 'status',
       title: '状态',
-      width: 100,
+      minWidth: 100,
       editable: true,
       required: false,
       editType: 'select',
@@ -351,7 +351,7 @@ export const getTableColumns = () =>
     {
       key: 'level',
       title: '职级',
-      width: 100,
+      minWidth: 100,
       editable: true,
       required: false,
       editType: 'select',
@@ -367,7 +367,7 @@ export const getTableColumns = () =>
     {
       key: 'salary',
       title: '薪资',
-      width: 120,
+      minWidth: 120,
       editable: true,
       required: false,
       editType: 'number',
@@ -384,7 +384,7 @@ export const getTableColumns = () =>
     {
       key: 'description',
       title: '描述',
-      width: 200,
+      minWidth: 200,
       editable: true,
       required: false,
       editType: 'textarea',

@@ -82,11 +82,11 @@ export const ACTIVITY_SEARCH_FIELDS: SearchFormItem<ActivitySearchForm>[] = [
 // ==================== 表格列配置 ====================
 /** 以表格列契约推断筛选与渲染参数。 */
 export const createColumns = (): TableColumn<ActivityRecord>[] => [
-  { title: '时间', key: 'time', width: 180, sorter: 'default' },
+  { title: '时间', key: 'time', minWidth: 180, sorter: 'default' },
   {
     title: '操作类型',
     key: 'actionType',
-    width: 100,
+    minWidth: 100,
     render: row => {
       const info = ACTION_TYPE_MAP[row.actionType]
       return h(
@@ -106,17 +106,17 @@ export const createColumns = (): TableColumn<ActivityRecord>[] => [
     })),
     filter: (value, row) => row.actionType === value,
   },
-  { title: '功能模块', key: 'module', width: 120 },
+  { title: '功能模块', key: 'module', minWidth: 120 },
   {
     title: '操作描述',
     key: 'description',
     ellipsis: { tooltip: true },
   },
-  { title: 'IP 地址', key: 'ip', width: 140 },
+  { title: 'IP 地址', key: 'ip', minWidth: 140 },
   {
     title: '结果',
     key: 'result',
-    width: 80,
+    minWidth: 80,
     render: row =>
       h(
         NTag,

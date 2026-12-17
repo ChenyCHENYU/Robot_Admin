@@ -38,8 +38,7 @@ const createOrderBusinessColumns = (
       // 树层级与普通订单列隔离身份，避免复用已保存的窄列宽和排序。
       colId: tree ? 'treeLabel' : 'orderNo',
       headerName: tree ? '区域 / 客户 / 订单' : '订单编号',
-      width: tree ? 280 : 164,
-      minWidth: tree ? 250 : 150,
+      ...(tree && { width: 280, minWidth: 250 }),
       pinned: 'left',
       align: tree ? 'left' : 'center',
       headerAlign: tree ? 'left' : 'center',
@@ -64,7 +63,6 @@ const createOrderBusinessColumns = (
     {
       field: 'region',
       headerName: '区域',
-      minWidth: 100,
       filter: 'set',
       editable: inlineEditable,
       cellEditor: 'select',
@@ -94,7 +92,6 @@ const createOrderBusinessColumns = (
     {
       field: 'status',
       headerName: '状态',
-      minWidth: 124,
       maxWidth: 160,
       filter: 'set',
       editable: inlineEditable,
@@ -117,7 +114,6 @@ const createOrderBusinessColumns = (
     {
       field: 'progress',
       headerName: '履约进度',
-      minWidth: 150,
       filter: 'number',
       editable: inlineEditable,
       cellEditor: 'number',
@@ -135,7 +131,6 @@ const createOrderBusinessColumns = (
     {
       field: 'updatedAt',
       headerName: '更新时间',
-      minWidth: 126,
       filter: 'date',
       editable: inlineEditable,
       cellEditor: 'date',

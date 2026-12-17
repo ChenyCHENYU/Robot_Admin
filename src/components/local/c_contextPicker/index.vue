@@ -33,7 +33,7 @@
         @click="emit('select', context.id)"
       >
         <span class="context-picker__monogram">{{
-          context.companyName.slice(0, 1)
+          getCompanyInitial(context.companyName)
         }}</span>
         <span class="context-picker__details">
           <span class="context-picker__tenant">{{ context.tenantName }}</span>
@@ -81,6 +81,7 @@
 
 <script setup lang="ts">
   import type { AuthContext } from '@/api/auth.contract'
+  import { getCompanyInitial } from '@/utils/d_avatar'
 
   defineOptions({ name: 'ContextPicker' })
 

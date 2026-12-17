@@ -9,6 +9,9 @@
 export type DataMode = 'mock' | 'remote'
 export type DeploymentProfile = 'application' | 'demo'
 
+// 演示列表保留异步取消窗口，避免切换页面后再人为等待数百毫秒。
+export const MOCK_READ_DELAY = 60
+
 const isDataMode = (mode: string | undefined): mode is DataMode =>
   mode === 'mock' || mode === 'remote'
 

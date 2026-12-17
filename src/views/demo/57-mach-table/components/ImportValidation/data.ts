@@ -102,20 +102,20 @@ export const IMPORT_COLUMNS = [
   {
     field: 'id',
     headerName: '编号',
-    width: 225,
+    minWidth: 225,
     valueParser: ({ value }) => parseId(value),
   },
   {
     field: 'name',
     headerName: '订单名称',
-    width: 150,
+    minWidth: 150,
     valueParser: ({ value }) => String(value ?? '').trim(),
     validate: value => !!value || '订单名称不能为空',
   },
   {
     field: 'quantity',
     headerName: '数量',
-    width: 90,
+    minWidth: 90,
     valueParser: ({ value }) => parseNumber(value),
     validate: value =>
       (Number.isInteger(value) && value > 0) || '数量必须为正整数',
@@ -123,7 +123,7 @@ export const IMPORT_COLUMNS = [
   {
     field: 'amount',
     headerName: '金额',
-    width: 135,
+    minWidth: 135,
     valueParser: ({ value }) => parseNumber(value),
     validate: value => value >= 0 || '金额不能为负数',
     valueFormatter: ({ value }) => `¥ ${Number(value).toFixed(2)}`,
@@ -133,7 +133,7 @@ export const IMPORT_COLUMNS = [
   {
     field: 'deliveryDate',
     headerName: '交付日期',
-    width: 135,
+    minWidth: 135,
     valueParser: ({ value }) => parseDate(value),
     valueFormatter: ({ value }) => value.toISOString().slice(0, 10),
     valueSerializer: ({ value, target }) =>
@@ -142,7 +142,7 @@ export const IMPORT_COLUMNS = [
   {
     field: 'enabled',
     headerName: '启用',
-    width: 80,
+    minWidth: 80,
     valueParser: ({ value }) => parseBoolean(value),
     valueFormatter: ({ value }) => (value ? '启用' : '停用'),
   },

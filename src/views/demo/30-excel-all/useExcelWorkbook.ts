@@ -19,7 +19,7 @@ import {
 const columnsFor = (rows: ExcelRow[]): TableColumn[] =>
   Object.keys(rows[0] ?? {})
     .filter(key => key !== '__rowIndex')
-    .map(key => ({ title: key, key, width: 120, ellipsis: true }))
+    .map(key => ({ title: key, key, minWidth: 120, ellipsis: true }))
 
 /** 行键仅属于 C_Table 展示副本，原始和处理后的数据都可以直接导出。 */
 const withPreviewKeys = (rows: ExcelRow[], start = 0) =>

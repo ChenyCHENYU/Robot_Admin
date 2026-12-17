@@ -396,7 +396,7 @@
     {
       title: '存储值',
       key: 'value',
-      width: 90,
+      minWidth: 90,
       render: row => codeCell(row.dictValue ?? row.value),
     },
     {
@@ -405,11 +405,11 @@
       minWidth: 140,
       render: row => codeCell(row.code),
     },
-    { title: '排序', key: 'sort', width: 65 },
+    { title: '排序', key: 'sort', minWidth: 65 },
     {
       title: '字典项状态',
       key: 'status',
-      width: 175,
+      minWidth: 175,
       render: renderItemStatus,
     },
     {

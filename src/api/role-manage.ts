@@ -19,7 +19,7 @@ import {
   postData,
   putData,
 } from '@robot-admin/request-core/axios'
-import { isMockDataMode } from '@/config/dataMode'
+import { isMockDataMode, MOCK_READ_DELAY } from '@/config/dataMode'
 import { delayWithSignal } from '@/utils/abort'
 import type {
   RoleData,
@@ -51,10 +51,9 @@ const updateRoleInList = (roleId: string, updates: Partial<RoleData>) => {
 
 const createMockApi = async <T>(
   data: T,
-  delay = 500,
   signal?: AbortSignal
 ): Promise<ApiResponse<T>> => {
-  await delayWithSignal(delay, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   return { code: '0', data: structuredClone(data), msg: '成功' }
 }
 
@@ -148,7 +147,7 @@ export const getRoleListApi = async (
     params.page,
     params.pageSize
   )
-  return createMockApi(paginatedData, 500, signal)
+  return createMockApi(paginatedData, signal)
 }
 
 /** 远端分页仅返回角色摘要，未加载的授权清单不能解释为空授权。 */
@@ -174,7 +173,7 @@ export const getPermissionListApi = async (): Promise<
   ApiResponse<PermissionData[]>
 > =>
   isMockDataMode()
-    ? createMockApi(MOCK_PERMISSION_DATA, 300)
+    ? createMockApi(MOCK_PERMISSION_DATA)
     : getData<ApiResponse<PermissionData[]>>('/sys/permissions/tree')
 
 export const getRoleUsersApi = async (
@@ -203,7 +202,7 @@ export const getRoleUsersApi = async (
       })),
     }
   }
-  return createMockApi(getUsersByRoleId(roleId), 300, signal)
+  return createMockApi(getUsersByRoleId(roleId), signal)
 }
 
 /** 当前角色的数据范围摘要。 */
@@ -212,7 +211,7 @@ export const getRoleDataScopesApi = async (
   signal?: AbortSignal
 ): Promise<ApiResponse<RoleDataScope[]>> => {
   if (isMockDataMode())
-    return createMockApi(MOCK_ROLE_DATA_SCOPES[roleId] || [], 250, signal)
+    return createMockApi(MOCK_ROLE_DATA_SCOPES[roleId] || [], signal)
   const response = await getData<ApiResponse<RoleDataScope[]>>(
     `/sys/roles/${roleId}/data-scopes`,
     { signal }
@@ -232,8 +231,7 @@ export const getRoleTempAuthorizationsApi = async (
   roleId: string,
   signal?: AbortSignal
 ): Promise<ApiResponse<RoleTempAuth[]>> => {
-  if (isMockDataMode())
-    return createMockApi(getRoleTempAuths(roleId), 250, signal)
+  if (isMockDataMode()) return createMockApi(getRoleTempAuths(roleId), signal)
   const response = await getData<ApiResponse<RemoteTemporaryRoleGrant[]>>(
     `/sys/roles/${roleId}/temp-authorizations`,
     { signal }
@@ -260,7 +258,7 @@ export const createRoleApi = async (data: RoleFormData): Promise<void> => {
   const draft = objectPick(data, [...ROLE_FIELDS])
   if (isMockDataMode()) {
     const { type, description } = data
-    await createMockApi(undefined, 300)
+    await delayWithSignal(300)
     if (MOCK_ROLE_DATA.some(role => role.code === draft.code))
       throw new Error('角色编码已存在')
     MOCK_ROLE_DATA.push({
@@ -289,7 +287,7 @@ export const updateRoleApi = async (
   }
   if (isMockDataMode()) {
     const extra = objectPick(data, ['type', 'description'], true)
-    await createMockApi(undefined, 300)
+    await delayWithSignal(300)
     assertMockRevision(
       MOCK_ROLE_DATA.find(role => role.id === id)?.revision,
       draft.revision
@@ -306,7 +304,7 @@ export const deleteRoleApi = async (
 ): Promise<void> => {
   const revision = requireRevision(expectedRevision)
   if (isMockDataMode()) {
-    await createMockApi(undefined, 250)
+    await delayWithSignal(250)
     const index = MOCK_ROLE_DATA.findIndex(role => role.id === id)
     if (index < 0) throw new Error('角色不存在')
     assertMockRevision(MOCK_ROLE_DATA[index].revision, revision)
@@ -340,7 +338,7 @@ export const updateRolePermissionsApi = async (
   const revision = requireRevision(expectedRevision)
   const ids = [...permissionIds]
   if (isMockDataMode()) {
-    await createMockApi(undefined, 300)
+    await delayWithSignal(300)
     assertMockRevision(
       MOCK_ROLE_DATA.find(role => role.id === id)?.revision,
       revision
@@ -376,7 +374,6 @@ export const getRoleUsersPageApi = async (
   if (isMockDataMode())
     return createMockApi(
       paginateData(getUsersByRoleId(roleId), query.page, query.pageSize),
-      300,
       signal
     )
   const response = await getData<
