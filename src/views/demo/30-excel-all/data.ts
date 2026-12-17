@@ -68,13 +68,13 @@ export const sampleData = [
 
 // 操作历史列配置
 export const historyColumns: TableColumn<OperationHistoryItem>[] = [
-  { title: '时间', key: 'time', width: 160 },
-  { title: '操作', key: 'operation', width: 120 },
+  { title: '时间', key: 'time', minWidth: 160 },
+  { title: '操作', key: 'operation', minWidth: 120 },
   { title: '描述', key: 'description', ellipsis: true },
   {
     title: '状态',
     key: 'status',
-    width: 80,
+    minWidth: 80,
     render: row => {
       return h(
         NTag,

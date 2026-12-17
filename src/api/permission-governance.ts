@@ -28,7 +28,7 @@ import {
   MOCK_AUDIT_LOGS,
 } from './permission-governance.mock'
 import { getData, postData, putData } from '@robot-admin/request-core/axios'
-import { isMockDataMode } from '@/config/dataMode'
+import { isMockDataMode, MOCK_READ_DELAY } from '@/config/dataMode'
 import { delayWithSignal } from '@/utils/abort'
 
 const createMockResponse = async <T>(
@@ -45,7 +45,7 @@ const getGovernanceList = async <T>(
   signal?: AbortSignal
 ): Promise<ApiResponse<T>> => {
   if (!isMockDataMode()) return getData<ApiResponse<T>>(endpoint, { signal })
-  await delayWithSignal(250, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   return { code: '0', data: structuredClone(mockData), msg: '操作成功' }
 }
 

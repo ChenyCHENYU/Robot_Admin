@@ -97,20 +97,7 @@ const EDITOR_FIELDS = [
   'remark',
 ] satisfies LadleField[]
 
-const TABLE_FIELDS = [
-  ['factory', 112],
-  ['ladleNo', 130],
-  ['campaignNo', 120],
-  ['onlineDate', 120],
-  ['offlineDate', 120],
-  ['uses', 130],
-  ['vendor', 140],
-  ['troughDate', 150],
-  ['demolition', 180],
-  ['repair', 180],
-  ['remark', 140],
-  ['closed', 130],
-] satisfies [LadleField, number][]
+const TABLE_FIELDS = [...EDITOR_FIELDS, 'closed'] satisfies LadleField[]
 
 const DATE_FORMAT = {
   valueMode: 'formatted',
@@ -179,10 +166,9 @@ export const LADLE_SEARCH = SEARCH_FIELDS.map<SearchFormItem<Ladle>>(field => ({
 
 export const LADLE_COLUMNS = defineVueColumns<Ladle>([
   selectionColumn({ width: 40 }),
-  ...TABLE_FIELDS.map<VueColDef<Ladle>>(([key, width]) => ({
+  ...TABLE_FIELDS.map<VueColDef<Ladle>>(key => ({
     field: key,
     headerName: LADLE_FIELDS[key].label,
-    width,
     ...(key === 'factory' && {
       valueFormatter: ({ value }) =>
         STEEL_DEMO_FACTORY_OPTIONS.find(factory => factory.value === value)

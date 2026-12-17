@@ -36,23 +36,23 @@ const COMPANY_CATALOG = [
   {
     id: 'jinheng-nanjing',
     tenantId: 'jiangsu-jinheng',
-    tenantName: '江苏金恒',
+    tenantName: '小金科技',
     companyId: 'nanjing',
-    companyName: '江苏金恒（南京）',
+    companyName: '小金科技（总部）',
   },
   {
     id: 'jinheng-xian',
     tenantId: 'jiangsu-jinheng',
-    tenantName: '江苏金恒',
+    tenantName: '小金科技',
     companyId: 'xian',
-    companyName: '江苏金恒（西安）',
+    companyName: '小金科技（运营中心）',
   },
   {
     id: 'tianzhi-xian',
     tenantId: 'xian-tianzhi',
-    tenantName: '西安天智',
+    tenantName: '小金智造',
     companyId: 'xian',
-    companyName: '西安天智',
+    companyName: '小金智造',
   },
 ] as const
 
@@ -271,8 +271,7 @@ export const removeMockDirectoryUser = (username: string): void => {
   )
 }
 
-export const getMockAuthContexts = (username: string): AuthContext[] => {
-  const user = getMockDirectoryUser(username)
+const buildContexts = (user?: MockDirectoryUser | null): AuthContext[] => {
   if (!user?.enabled) return []
   const contexts = user.memberships
     .filter(membership => membership.enabled !== false)
@@ -303,3 +302,10 @@ export const getMockAuthContexts = (username: string): AuthContext[] => {
   }
   return contexts
 }
+
+export const getMockAuthContexts = (username: string) =>
+  buildContexts(getMockDirectoryUser(username))
+
+/** 登录前的演示卡片只取公开样例，避免读取本机修改过的成员关系。 */
+export const getMockAdminExample = () =>
+  buildContexts(seedUsers.find(user => user.username === 'CHENY'))

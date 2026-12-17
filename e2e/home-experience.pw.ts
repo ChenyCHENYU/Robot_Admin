@@ -162,7 +162,7 @@ test('切换到审计公司后首页入口和页面统计随授权刷新', async
   )
   await page.locator('.navbar-right .user-info').click()
   await page.getByRole('button', { name: '切换公司' }).click()
-  await page.getByRole('button', { name: '进入 西安天智 · 西安天智' }).click()
+  await page.getByRole('button', { name: '进入 小金智造 · 小金智造' }).click()
   await expect(page.locator('.enterprise-overview')).toContainText('只读审计')
   await expect(page.locator('.home-entry[href*="sys-manage"]')).toHaveCount(0)
   await expect(page.locator('.home-entry[href*="about"]')).toBeVisible()
@@ -185,7 +185,7 @@ test('公司卡片在亮色系统主题下保持深色高亮，并可用键盘�
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
   const company = page.getByRole('button', {
-    name: '进入江苏金恒（南京）',
+    name: '进入小金科技（总部）',
     exact: true,
   })
   await expect(company).toBeVisible()

@@ -171,7 +171,7 @@
       ? dimensions.value.map(({ key, label }, index) => ({
           key,
           title: label,
-          width: 112,
+          minWidth: 112,
           render: (group: ShipmentGroup) =>
             key === 'status'
               ? renderStatus(group.dimensions[index] as Shipment['status'])
@@ -181,7 +181,7 @@
           {
             key: 'total',
             title: '汇总范围',
-            width: 112,
+            minWidth: 112,
             render: () => '全部任务',
           },
         ]
@@ -190,18 +190,18 @@
   const columns = computed<TableColumn<ShipmentGroup>[]>(() => [
     indexColumn,
     ...dimensionColumns.value,
-    { key: 'count', title: '发运任务', width: 88 },
-    { key: 'departedCount', title: '已出厂任务', width: 94 },
+    { key: 'count', title: '发运任务', minWidth: 88 },
+    { key: 'departedCount', title: '已出厂任务', minWidth: 94 },
     {
       key: 'plannedKg',
       title: '计划重量 (t)',
-      width: 116,
+      minWidth: 116,
       render: group => formatShippingWeight(group.plannedKg),
     },
     {
       key: 'departedKg',
       title: '已出厂重量 (t)',
-      width: 126,
+      minWidth: 126,
       render: group => formatShippingWeight(group.departedKg),
     },
     {
@@ -231,20 +231,20 @@
   ])
   const taskColumns = defineTableColumns<Shipment>([
     indexColumn,
-    { key: 'no', title: '发运单号', width: 154 },
-    { key: 'customer', title: '客户', width: 116 },
-    { key: 'destination', title: '目的地', width: 108 },
-    { key: 'grade', title: '钢种', width: 94 },
+    { key: 'no', title: '发运单号', minWidth: 154 },
+    { key: 'customer', title: '客户', minWidth: 116 },
+    { key: 'destination', title: '目的地', minWidth: 108 },
+    { key: 'grade', title: '钢种', minWidth: 94 },
     {
       key: 'status',
       title: '任务状态',
-      width: 94,
+      minWidth: 94,
       render: row => renderStatus(row.status),
     },
     {
       key: 'weightKg',
       title: '计划重量 (t)',
-      width: 112,
+      minWidth: 112,
       render: row => formatShippingWeight(row.weightKg),
     },
   ])

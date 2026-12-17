@@ -1,9 +1,15 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-20
- * @Description: 可离线显示的人员头像，使用稳定配色并转义 SVG 文本
+ * @Description: 企业标记与可离线显示的人员头像
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+/** 同名企业优先取括号内分支的首字，便于区分总部与各分支。 */
+export function getCompanyInitial(name: string): string {
+  const branch = name.match(/[（(]([^）)]+)[）)]$/u)?.[1]
+  return Array.from(branch || name)[0] ?? ''
+}
+
 /** 姓名首字生成轻量矢量头像，不依赖外部图片服务。 */
 export function createPersonAvatar(name: string, color?: string): string {
   const palette = ['#5879c8', '#518e83', '#9a73b6', '#ba8659', '#4e91a8']

@@ -105,32 +105,32 @@ export const TREE_TABLE_DATA: Employee[] = [
 ]
 
 export const TREE_TABLE_COLUMNS = defineTableColumns<Employee>([
-  { key: 'name', title: '名称', width: 200 },
+  { key: 'name', title: '名称', minWidth: 200 },
   {
     key: 'department',
     title: '部门',
-    width: 120,
+    minWidth: 120,
     render: row => formatDepartment(row.department),
   },
   {
     key: 'level',
     title: '职级',
-    width: 100,
+    minWidth: 100,
     render: (row: Employee) => LEVEL_CONFIG[row.level || 'junior']?.text || '-',
   },
   {
     key: 'salary',
     title: '薪资',
-    width: 120,
+    minWidth: 120,
     render: (row: Employee) =>
       row.salary ? `¥${row.salary.toLocaleString()}` : '-',
   },
   {
     key: 'status',
     title: '状态',
-    width: 100,
+    minWidth: 100,
     render: (row: Employee) =>
       STATUS_TAG_CONFIG[row.status]?.text || row.status,
   },
-  { key: 'email', title: '邮箱', width: 200 },
+  { key: 'email', title: '邮箱', minWidth: 200 },
 ])

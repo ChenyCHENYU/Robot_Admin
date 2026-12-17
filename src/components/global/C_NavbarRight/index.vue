@@ -306,6 +306,7 @@
   import { s_themeStore } from '@/stores/theme'
   import { s_languageStore } from '@/stores/language'
   import { s_permissionStore } from '@/stores/permission'
+  import { isAuthenticatedAccountPath } from '@/router/staticRoutes'
   import { switchAuthContextApi } from '@/api/auth'
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { applyAuthSession } from '@/utils/d_authSession'
@@ -507,9 +508,12 @@
     createSearchMenuOptions(permissionStore.showMenuListGet)
   )
   const searchItems = computed(() => flattenMenuItems(searchMenuOptions.value))
+  // 业务快捷操作跟随可见菜单，账户自助页有独立的静态入口。
   const availableCommands = computed(() =>
-    workspaceSearchCommands.filter(command =>
-      permissionStore.hasRoutePermission(command.path)
+    workspaceSearchCommands.filter(
+      ({ path }) =>
+        isAuthenticatedAccountPath(path) ||
+        searchItems.value.some(item => item.key === path)
     )
   )
   const searchOptions: GlobalSearchOptions = {

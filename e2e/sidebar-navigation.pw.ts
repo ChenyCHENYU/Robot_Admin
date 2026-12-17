@@ -53,6 +53,21 @@ async function importLayoutSettings(
   await expect(page.locator('.n-drawer')).toBeHidden()
 }
 
+test('直达复刻页不恢复产销目录或全局搜索快捷入口', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/production-sales/replica-demo/dispatch')
+  await expect(page.locator('.dispatch-page')).toBeVisible()
+  const menu = page.locator('#guide-menu')
+  await expect(menuItem(menu, '仪表盘')).toBeVisible()
+  await expect(menu).not.toContainText(/产销业务|复刻 Demo|炼钢计划调度管理/)
+  await page.keyboard.press('Control+k')
+  const search = page.locator('.robot-search-input')
+  await search.fill('发运协同指挥台')
+  await expect(page.getByText(/未找到.*发运协同指挥台/)).toBeVisible()
+  await search.fill('查看待我审批')
+  await expect(page.getByRole('option', { name: /查看待我审批/ })).toBeVisible()
+})
+
 for (const variant of [
   { menu: 'signature', mode: 'light', primary: '#2080f0' },
   { menu: 'standard', mode: 'light', primary: '#a16207' },
@@ -75,13 +90,13 @@ for (const variant of [
         JSON.stringify({ schemaVersion: 1, primaryColor: value.primary })
       )
     }, variant)
-    await page.goto('/#/production-sales/shipping')
+    await page.goto('/#/dashboard/analysis')
     await expect(page.locator('.app-loading')).toBeHidden()
     const navigation = page.getByRole('navigation', {
       name: '主导航',
       exact: true,
     })
-    const selected = menuItem(navigation, '发运协同指挥台')
+    const selected = menuItem(navigation, '分析页')
     await expect(selected).toHaveClass(/--selected/)
     const sidebar = await navigation.evaluate(element => {
       const logo = document.querySelector('.menu-top')!
@@ -132,7 +147,7 @@ for (const variant of [
     await page.mouse.move(1000, 10)
     await settleNavigation(page)
 
-    const titles = ['产销业务', '生产计划调度', '超级表格']
+    const titles = ['仪表盘', '统计页', '超级表格']
     const geometry = await Promise.all(
       titles.map(async title =>
         menuItem(navigation, title).evaluate(element => {
@@ -219,7 +234,7 @@ for (const variant of [
       '--app-primary',
       variant.primary
     )
-    const ordinary = menuItem(navigation, '生产计划调度')
+    const ordinary = menuItem(navigation, '统计页')
     await ordinary.hover()
     await expect(ordinary).toHaveCSS('transform', 'none')
     if (variant.menu === 'signature') {
@@ -272,7 +287,7 @@ test('自定义收起宽度保持图标和品牌同心，展开后可正常导�
 }, info) => {
   await installMockAdminSession(page)
   await page.emulateMedia({ reducedMotion: 'reduce' })
-  await page.goto('/#/production-sales/shipping')
+  await page.goto('/#/dashboard/analysis')
   await expect(page.locator('.app-loading')).toBeHidden()
   await importLayoutSettings(page, {
     sidebarCollapsedWidth: 96,
@@ -306,24 +321,22 @@ test('自定义收起宽度保持图标和品牌同心，展开后可正常导�
   expect(Math.abs(centers.icon - centers.center)).toBeLessThanOrEqual(1)
   await expect(sider.locator('.menu-top__copy')).toHaveCount(0)
   await sider.screenshot({ path: info.outputPath('sidebar-collapsed-96.png') })
-  await menuItem(page.locator('#guide-menu'), '产销业务').hover()
-  const flyout = page
-    .locator('.n-dropdown-menu')
-    .filter({ hasText: '生产计划调度' })
+  await menuItem(page.locator('#guide-menu'), '仪表盘').hover()
+  const flyout = page.locator('.n-dropdown-menu').filter({ hasText: '统计页' })
   await expect(flyout).toBeVisible()
   const popupBox = (await flyout.boundingBox())!
   const siderBox = (await sider.boundingBox())!
   expect(popupBox.x).toBeGreaterThanOrEqual(siderBox.x + siderBox.width)
-  await flyout.getByText('生产计划调度', { exact: true }).click()
-  await expect(page).toHaveURL(/#\/production-sales\/production-plan$/)
+  await flyout.getByText('统计页', { exact: true }).click()
+  await expect(page).toHaveURL(/#\/dashboard\/statistics$/)
   await expect(menu).toHaveClass(/n-menu--collapsed/)
   await page.getByRole('button', { name: '展开菜单', exact: true }).click()
   await expect(sider.locator('.menu-top__title')).toHaveText('Robot Admin')
-  await menuItem(page.locator('#guide-menu'), '生产计划调度').click()
-  await expect(page).toHaveURL(/#\/production-sales\/production-plan$/)
-  await expect(
-    menuItem(page.locator('#guide-menu'), '生产计划调度')
-  ).toHaveClass(/--selected/)
+  await menuItem(page.locator('#guide-menu'), '统计页').click()
+  await expect(page).toHaveURL(/#\/dashboard\/statistics$/)
+  await expect(menuItem(page.locator('#guide-menu'), '统计页')).toHaveClass(
+    /--selected/
+  )
 })
 
 for (const mode of ['light', 'dark'] as const) {
@@ -340,6 +353,7 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       page.locator('.responsive-menu .n-menu--horizontal')
     ).toBeVisible()
+    await expect(page.locator('.responsive-menu')).not.toContainText('产销业务')
     await expect(page.locator('[data-ra-sidebar-menu]')).toHaveCount(0)
     const topItem = page
       .locator('.responsive-menu .n-menu-item-content')
@@ -354,13 +368,14 @@ for (const mode of ['light', 'dark'] as const) {
       menuExpandMode: 'panel',
     })
     await expect(page.locator('#guide-menu .mg')).toBeVisible()
+    await expect(page.locator('#guide-menu .mg')).not.toContainText('产销业务')
     await expect(page.locator('[data-ra-sidebar-menu]')).toHaveCount(0)
     await page
       .locator('#guide-menu')
-      .getByRole('button', { name: '产销业务', exact: true })
+      .getByRole('button', { name: '仪表盘', exact: true })
       .click()
     await expect(
-      page.getByRole('region', { name: '产销业务 子菜单', exact: true })
+      page.getByRole('region', { name: '仪表盘 子菜单', exact: true })
     ).toBeVisible()
     await page.getByRole('button', { name: '关闭子菜单', exact: true }).click()
     await expect(page.locator('.mg-panel')).toHaveCount(0)

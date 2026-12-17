@@ -49,8 +49,8 @@ const startRefresh = async (page: Page) => {
     .locator('.role-management .header-card')
     .getByRole('button', { name: '刷新', exact: true })
     .click()
-  // Advance the overlay entrance transition, while the 500 ms request is pending.
-  await page.clock.runFor(250)
+  // 推进两帧让加载层出现，保持模拟读取仍在进行。
+  await page.clock.runFor(32)
 }
 
 test('表格刷新展示 SVG 状态、保留数据，完成后卸载动画', async ({
@@ -139,7 +139,7 @@ test('字典列表沿用统一 SVG，原生遮罩不会旋转整枚图形', asyn
   await page.clock.install()
   await page.clock.pauseAt(new Date(Date.now() + 100))
   await page.getByRole('button', { name: '刷新', exact: true }).click()
-  await page.clock.runFor(200)
+  await page.clock.runFor(32)
   await expect(
     workspace.getByRole('status', { name: '正在加载', exact: true })
   ).toHaveCount(1)
@@ -246,7 +246,7 @@ test('权限治理的异步表格使用同一加载组件', async ({ page }) => 
     .locator('.n-tabs-tab')
     .filter({ hasText: /^数据权限$/ })
     .click()
-  await page.clock.runFor(100)
+  await page.clock.runFor(32)
   await expect(
     page.getByRole('status', { name: '正在加载数据权限', exact: true })
   ).toBeVisible()
@@ -254,7 +254,7 @@ test('权限治理的异步表格使用同一加载组件', async ({ page }) => 
     .locator('.n-tabs-tab')
     .filter({ hasText: /^临时授权$/ })
     .click()
-  await page.clock.runFor(100)
+  await page.clock.runFor(32)
   const loading = page.getByRole('status', {
     name: '正在加载临时授权',
     exact: true,
@@ -288,7 +288,7 @@ test('权限资源首次加载和刷新都展示统一 SVG，刷新期间保留�
   await expect(table.locator('tbody')).toContainText('系统管理')
   const rowsBefore = await table.locator('tbody tr').count()
   await workspace.getByRole('button', { name: /刷新$/ }).click()
-  await page.clock.runFor(100)
+  await page.clock.runFor(32)
   await expect(loading).toBeVisible()
   await expect(table).toHaveAttribute('aria-busy', 'true')
   await expect(table.locator('tbody tr')).toHaveCount(rowsBefore)
@@ -296,7 +296,7 @@ test('权限资源首次加载和刷新都展示统一 SVG，刷新期间保留�
   await page.screenshot({ path: testInfo.outputPath('permission-loading.png') })
   // 再次刷新取消旧请求，旧请求结束时间不能提前关闭新请求的加载态。
   await workspace.getByRole('button', { name: /刷新$/ }).click()
-  await page.clock.runFor(150)
+  await page.clock.runFor(32)
   await expect(table).toHaveAttribute('aria-busy', 'true')
   await page.clock.runFor(700)
   await expect(loading).toHaveCount(0)
@@ -322,7 +322,7 @@ for (const entry of [
     await page.clock.install()
     await page.clock.pauseAt(new Date(Date.now() + 100))
     await workspace.getByRole('button', { name: /刷新$/ }).click()
-    await page.clock.runFor(150)
+    await page.clock.runFor(32)
     const loading = table.getByRole('status', {
       name: entry.label,
       exact: true,
@@ -366,7 +366,7 @@ test('角色用户弹窗立即反馈等待，关闭不会被迟到响应重新�
   await page.clock.install()
   await page.clock.pauseAt(new Date(Date.now() + 100))
   await page.getByRole('button', { name: '1 人', exact: true }).click()
-  await page.clock.runFor(150)
+  await page.clock.runFor(32)
   const dialog = page.locator('.n-dialog')
   const table = dialog.locator('.c-table-wrapper')
   await expect(table.getByRole('status')).toBeVisible()

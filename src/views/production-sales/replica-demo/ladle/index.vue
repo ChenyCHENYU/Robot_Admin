@@ -48,7 +48,6 @@
         <MachTable
           ref="tableRef"
           :preset="['list', 'replica-paged']"
-          column-layout="normal"
           :column-defs="LADLE_COLUMNS"
           :row-data="rows"
           row-selection="multiple"

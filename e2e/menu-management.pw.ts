@@ -194,23 +194,23 @@ test('切换公司清除缓存状态，返回公司后重新加载页面', async
   await page.getByRole('button', { name: '切换公司', exact: true }).click()
   await page
     .getByRole('button', {
-      name: '进入 江苏金恒 · 江苏金恒（西安）',
+      name: '进入 小金科技 · 小金科技（运营中心）',
       exact: true,
     })
     .click()
   await expect(page.locator('.enterprise-overview')).toContainText(
-    '江苏金恒（西安）'
+    '小金科技（运营中心）'
   )
   await page.locator('.navbar-right .user-info').click()
   await page.getByRole('button', { name: '切换公司', exact: true }).click()
   await page
     .getByRole('button', {
-      name: '进入 江苏金恒 · 江苏金恒（南京）',
+      name: '进入 小金科技 · 小金科技（总部）',
       exact: true,
     })
     .click()
   await expect(page.locator('.enterprise-overview')).toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   await navigate(page, menuPath)
   await expect(search).toHaveValue('')

@@ -538,6 +538,7 @@
   )
 
   const columnMatchIds = shallowRef<ReadonlySet<string>>()
+  const firstDisplayedId = ref<string>()
   const reorderEnabled = computed(
     () =>
       line.value === 'all' &&
@@ -561,8 +562,9 @@
         locatedId.value = undefined
         currentId.value = rowNode.data.id
       },
-      /** 表头筛选范围覆盖全部分页。 */
+      /** 当前计划离开结果集时，详情跟随排序后的首行。表头筛选仍覆盖全部分页。 */
       onModelUpdated({ api }) {
+        firstDisplayedId.value = api.rows.getAt(0)?.data?.id
         if (!api.filtering.isPresent()) {
           columnMatchIds.value = undefined
           return
@@ -607,6 +609,7 @@
     () =>
       locatedPlan.value ??
       filteredRows.value.find(row => row.id === currentId.value) ??
+      filteredRows.value.find(row => row.id === firstDisplayedId.value) ??
       filteredRows.value[0]
   )
   const locatedOutsideLedger = computed(

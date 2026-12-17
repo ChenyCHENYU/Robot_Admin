@@ -37,7 +37,20 @@ for (const width of [1700, 768]) {
       '天安门广场'
     )
     await page.locator('.leaflet-popup-close-button').click()
+    // 以中心放大时两端标记可能同时移出窄屏，先验证间距增大，再恢复全部标记。
+    const markerDistance = () =>
+      page
+        .locator('.leaflet-marker-icon')
+        .evaluateAll(([a, b]) =>
+          Math.abs(a!.getBoundingClientRect().x - b!.getBoundingClientRect().x)
+        )
+    const before = await markerDistance()
     await page.locator('.leaflet-control-zoom-in').click()
+    await expect.poll(markerDistance).toBeGreaterThan(before * 1.8)
+    await expect(page.locator('.leaflet-container')).not.toHaveClass(
+      /leaflet-zoom-anim/
+    )
+    await page.getByRole('button', { name: '适配全部标记' }).click()
     await expectRenderedMap(page)
   })
 }

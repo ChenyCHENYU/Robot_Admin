@@ -121,3 +121,24 @@
   width: 100%;
   min-width: 0;
 }
+
+// Layout 使用 out-in，旧页离场结束后才挂载新页。只调整路由根节点，保留用户选择的动效。
+@each $effect in fade-transform, fade-slide, fade-zoom {
+  :deep(:is(.app-content, .main-content) .#{$effect}-leave-active) {
+    transition: opacity 70ms ease-out;
+    transform: none;
+  }
+
+  :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
+    transition:
+      opacity 140ms ease-out,
+      transform 160ms ease-out;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    :deep(:is(.app-content, .main-content) .#{$effect}-leave-active),
+    :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
+      transition: none;
+    }
+  }
+}

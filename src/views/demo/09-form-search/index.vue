@@ -273,7 +273,7 @@
     {
       key: 'status',
       title: '状态',
-      width: 100,
+      minWidth: 100,
       render: row => ['禁用', '启用', '待审核'][row.status] ?? '未知',
     },
     {

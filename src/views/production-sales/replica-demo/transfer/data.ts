@@ -31,7 +31,6 @@ export const TRANSFER_TABS = [
 
 export const TRANSFER_DETAIL_GRID = defineVueTableConfig({
   preset: ['list', 'replica'],
-  columnLayout: 'auto',
   domLayout: 'autoHeight',
   maxBodyHeight: 180,
 })

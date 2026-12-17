@@ -285,20 +285,20 @@
     {
       title: '页面',
       key: 'route',
-      width: 220,
+      minWidth: 220,
       render: row => routeTitle(row.route),
     },
-    { title: 'PV', key: 'views', width: 80 },
+    { title: 'PV', key: 'views', minWidth: 80 },
     {
       title: 'P50',
       key: 'p50Ms',
-      width: 100,
+      minWidth: 100,
       render: row => formatDuration(row.p50Ms),
     },
     {
       title: 'P95',
       key: 'p95Ms',
-      width: 100,
+      minWidth: 100,
       render: row => formatDuration(row.p95Ms),
     },
   ]
@@ -306,7 +306,7 @@
     {
       title: '发生时间',
       key: 'timestamp',
-      width: 190,
+      minWidth: 190,
       render: row =>
         h(
           'span',
@@ -317,14 +317,14 @@
     {
       title: '事件',
       key: 'type',
-      width: 120,
+      minWidth: 120,
       render: row =>
         h('span', { class: ['event-kind', row.type] }, eventLabels[row.type]),
     },
     {
       title: '页面 / 功能',
       key: 'route',
-      width: 220,
+      minWidth: 220,
       render: row =>
         row.action
           ? (actionLabels[row.action] ?? row.action)
@@ -333,7 +333,7 @@
     {
       title: '来源',
       key: 'mode',
-      width: 80,
+      minWidth: 80,
       render: row =>
         h(
           'span',
@@ -344,7 +344,7 @@
     {
       title: '首帧耗时',
       key: 'durationMs',
-      width: 120,
+      minWidth: 120,
       render: row => formatDuration(row.durationMs),
     },
   ]

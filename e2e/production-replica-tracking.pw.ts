@@ -18,7 +18,7 @@ test('复刻生产跟踪按时刻定位，单击选中并由键盘或双击打�
   await page.goto('/#/production-sales/replica-demo/tracking')
 
   const axis = page.getByRole('region', { name: '工序时间轴', exact: true })
-  await expect(axis.getByText('0:00', { exact: true })).toBeVisible()
+  await expect(axis.getByText('00:00', { exact: true })).toBeVisible()
   await expect(axis.getByText('23:00', { exact: true })).toBeVisible()
   const waiting = axis.getByRole('button', { name: /L261202-43 · 电炉/ })
   const summary = page.getByRole('region', { name: '炉次摘要' })

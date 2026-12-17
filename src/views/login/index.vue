@@ -42,30 +42,27 @@
             class="i-mdi-account-outline"
             aria-hidden="true"
           />
-          CHENY <small>统一身份</small></div
+          {{ loginDefaults.username }} <small>统一身份</small></div
         >
         <div class="workspace-visual__companies">
           <div
-            class="workspace-visual__company workspace-visual__company--primary"
-            ><span class="workspace-visual__mark">金</span
-            ><div
-              ><strong>江苏金恒（南京）</strong
-              ><small>主公司 · 企业管理员</small></div
-            ><b>当前</b></div
+            v-for="company in demoCompanies"
+            :key="company.id"
+            class="workspace-visual__company"
+            :class="{ 'workspace-visual__company--primary': company.isPrimary }"
           >
-          <div class="workspace-visual__company"
-            ><span class="workspace-visual__mark">西</span
-            ><div
-              ><strong>江苏金恒（西安）</strong
-              ><small>兼任 · 运营经理</small></div
-            ></div
-          >
-          <div class="workspace-visual__company"
-            ><span class="workspace-visual__mark">智</span
-            ><div
-              ><strong>西安天智</strong><small>兼任 · 只读审计</small></div
-            ></div
-          >
+            <span class="workspace-visual__mark">{{
+              getCompanyInitial(company.companyName)
+            }}</span>
+            <div>
+              <strong>{{ company.companyName }}</strong>
+              <small
+                >{{ company.isPrimary ? '主公司' : '兼任' }} ·
+                {{ company.roles[0]?.name }}</small
+              >
+            </div>
+            <b v-if="company.isPrimary">当前</b>
+          </div>
         </div>
       </div>
       <div
@@ -173,7 +170,7 @@
             <span
               class="company-entry__mark"
               aria-hidden="true"
-              >{{ company.companyName.slice(0, 1) }}</span
+              >{{ getCompanyInitial(company.companyName) }}</span
             >
             <span class="company-entry__detail"
               ><strong>{{ company.companyName }}</strong
@@ -232,7 +229,9 @@
     type LoginResponse,
   } from '@/api/auth'
   import { resolveLoginAuthContext } from '@/api/auth.contract'
+  import { getMockAdminExample } from '@/api/auth.mock-directory'
   import { useLoginWorkspace } from '@/composables/useLoginWorkspace'
+  import { getCompanyInitial } from '@/utils/d_avatar'
   import { applyAuthSession } from '@/utils/d_authSession'
   import { notifyLoginSuccess } from '@/utils/d_authNotification'
   import { useLoginController } from '@/composables/useLoginController'
@@ -252,6 +251,7 @@
   const userStore = s_userStore()
   const authMode = getAuthMode()
   const loginDefaults = resolveLoginDefaults(authMode)
+  const demoCompanies = authMode === 'mock' ? getMockAdminExample() : []
 
   const controller = useLoginWorkspace()
   const page = proxyRefs(controller)

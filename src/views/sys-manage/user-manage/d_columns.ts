@@ -108,38 +108,38 @@ export function createUserColumns() {
     {
       title: TABLE_COLUMN_CONFIG.userType.title,
       key: 'userType',
-      width: TABLE_COLUMN_CONFIG.userType.width,
+      minWidth: TABLE_COLUMN_CONFIG.userType.width,
       render: createTagRenderer(getUserTypeConfig, row => row.userType),
     },
     {
       title: TABLE_COLUMN_CONFIG.username.title,
       key: 'username',
-      width: TABLE_COLUMN_CONFIG.username.width,
+      minWidth: TABLE_COLUMN_CONFIG.username.width,
       fixed: TABLE_COLUMN_CONFIG.username.fixed,
       render: createUsernameRenderer,
     },
     {
       title: TABLE_COLUMN_CONFIG.nickname.title,
       key: 'nickname',
-      width: TABLE_COLUMN_CONFIG.nickname.width,
+      minWidth: TABLE_COLUMN_CONFIG.nickname.width,
       render: createTextRenderer('nickname'),
     },
     {
       title: TABLE_COLUMN_CONFIG.email.title,
       key: 'email',
-      width: TABLE_COLUMN_CONFIG.email.width,
+      minWidth: TABLE_COLUMN_CONFIG.email.width,
       render: createTextRenderer('email'),
     },
     {
       title: TABLE_COLUMN_CONFIG.phone.title,
       key: 'phone',
-      width: TABLE_COLUMN_CONFIG.phone.width,
+      minWidth: TABLE_COLUMN_CONFIG.phone.width,
       render: createTextRenderer('phone'),
     },
     {
       title: TABLE_COLUMN_CONFIG.deptName.title,
       key: 'deptName',
-      width: TABLE_COLUMN_CONFIG.deptName.width,
+      minWidth: TABLE_COLUMN_CONFIG.deptName.width,
       render: row =>
         h(
           'div',
@@ -154,13 +154,13 @@ export function createUserColumns() {
     {
       title: TABLE_COLUMN_CONFIG.roleNames.title,
       key: 'roleNames',
-      width: TABLE_COLUMN_CONFIG.roleNames.width,
+      minWidth: TABLE_COLUMN_CONFIG.roleNames.width,
       render: createRolesRenderer,
     },
     {
       title: '本公司成员',
       key: 'status',
-      width: TABLE_COLUMN_CONFIG.status.width,
+      minWidth: TABLE_COLUMN_CONFIG.status.width,
       render: row =>
         h(NSpace, { size: 4 }, () => [
           createTagRenderer(getUserStatusConfig, item => item.status)(row),
@@ -172,7 +172,7 @@ export function createUserColumns() {
     {
       title: TABLE_COLUMN_CONFIG.createTime.title,
       key: 'createTime',
-      width: TABLE_COLUMN_CONFIG.createTime.width,
+      minWidth: TABLE_COLUMN_CONFIG.createTime.width,
       render: createTextRenderer('createTime'),
     },
   ]
