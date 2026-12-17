@@ -1,8 +1,8 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-09-08
- * @FilePath: \Robot_Admin\public\theme-init.js
- * @Description: 在应用样式加载前恢复主题，避免首屏明暗和设计风格闪烁
+ * @Date: 2026-09-08 00:00:00
+ * @FilePath: \Robot_Admin\public\startup.js
+ * @Description: 首帧恢复主题，登录首屏与主应用并行加载
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
@@ -52,4 +52,26 @@
 
   root.setAttribute('data-theme', isDark ? 'dark' : 'light')
   root.setAttribute('data-design-style', designStyle)
+
+  /** 仅在登录入口提早请求静态资源。路由守卫仍负责认证和页面选择。 */
+  function preloadLogin(files) {
+    if (
+      !files ||
+      readStoredValue('token') ||
+      window.navigator.connection?.saveData
+    )
+      return
+    const { pathname, hash } = window.location
+    const path = hash.startsWith('#/') ? hash.slice(1).split('?')[0] : pathname
+    if (path !== '/' && path !== '/login') return
+    for (const href of files.split(' ')) {
+      const link = document.createElement('link')
+      link.rel = 'preload'
+      link.as = href.endsWith('.css') ? 'style' : 'script'
+      link.crossOrigin = ''
+      link.href = href
+      document.head.append(link)
+    }
+  }
+  preloadLogin(document.currentScript?.dataset.login)
 })()

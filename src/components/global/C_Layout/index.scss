@@ -27,6 +27,19 @@
   .menu-group + .menu-group {
     margin-top: 8px;
   }
+
+  // 先固定展开后的命中区域，避免高度动画让多个菜单项从指针下滑过并触发误预取。
+  :deep(.n-submenu-children.fade-in-height-expand-transition-enter-active) {
+    transition: opacity 100ms ease-out;
+
+    @media (prefers-reduced-motion: reduce) {
+      transition: none;
+    }
+  }
+
+  :deep(.n-submenu-children.fade-in-height-expand-transition-leave-active) {
+    transition: none;
+  }
 }
 
 .menu-group-title {
@@ -122,21 +135,21 @@
   min-width: 0;
 }
 
-// Layout 使用 out-in，旧页离场结束后才挂载新页。只调整路由根节点，保留用户选择的动效。
+// out-in 会等旧页离场才挂载新页。旧页保持到交接，动效只用于新页入场。
 @each $effect in fade-transform, fade-slide, fade-zoom {
   :deep(:is(.app-content, .main-content) .#{$effect}-leave-active) {
-    transition: opacity 70ms ease-out;
+    transition: none;
+    opacity: 1;
     transform: none;
   }
 
   :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
     transition:
-      opacity 140ms ease-out,
-      transform 160ms ease-out;
+      opacity 100ms ease-out,
+      transform 120ms ease-out;
   }
 
   @media (prefers-reduced-motion: reduce) {
-    :deep(:is(.app-content, .main-content) .#{$effect}-leave-active),
     :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
       transition: none;
     }

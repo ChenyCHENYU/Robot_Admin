@@ -9,7 +9,7 @@
 import { describe, expect, test } from 'bun:test'
 
 const themeBootstrapSource = await Bun.file(
-  new URL('../public/theme-init.js', import.meta.url)
+  new URL('../public/startup.js', import.meta.url)
 ).text()
 const runThemeBootstrap = new Function(
   'window',

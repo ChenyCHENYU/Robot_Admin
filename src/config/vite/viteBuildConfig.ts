@@ -1,39 +1,109 @@
-import type { BuildOptions, Plugin } from 'vite'
+/*
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2025-07-31 08:18:52
+ * @FilePath: \Robot_Admin\src\config\vite\viteBuildConfig.ts
+ * @Description: 构建分包和路由预热资源清单
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+import { readFileSync } from 'node:fs'
+import type { BuildOptions, Plugin, Rolldown } from 'vite'
 import { HEAVY_PAGES } from '../heavyPages.ts'
 
+/** 只遍历入口的静态依赖。Set 在遍历中接收新依赖并去重，兼容循环引用。 */
+function staticAssets(bundle: Rolldown.OutputBundle, ...entries: string[]) {
+  const files = new Set(entries)
+  for (const file of files) {
+    const chunk = bundle[file]
+    if (chunk?.type !== 'chunk') continue
+    for (const imported of chunk.imports) {
+      if (bundle[imported]?.type === 'chunk') files.add(imported)
+    }
+    for (const css of chunk.viteMetadata?.importedCss ?? []) files.add(css)
+  }
+  return files
+}
+
+/** 少数页面在挂载时才加载默认编辑器或画布。只补首屏模块，保留后续交互的懒加载。 */
+function firstRenderEntries(path: string, entries: Rolldown.OutputChunk[]) {
+  const page = HEAVY_PAGES.find(
+    item => path === `/src/views${item.viewPath}/index.vue`
+  )
+  if (!page || !('firstRender' in page)) return []
+  return entries
+    .filter(chunk => page.firstRender.test(chunk.facadeModuleId ?? ''))
+    .map(chunk => chunk.fileName)
+}
+
+/** 同步恢复主题，文件名放在属性中，脚本内容与 CSP 哈希不随构建产物变化。 */
+function inlineStartup(html: string, login: string[]) {
+  const script = readFileSync(
+    new URL('../../../public/startup.js', import.meta.url),
+    'utf8'
+  ).replace(/\r\n?/g, '\n')
+  return html.replace(
+    /<script src="([^"]*)startup\.js"><\/script>/,
+    (_, base: string) => {
+      const urls = login.map(file => encodeURI(base + file)).join(' ')
+      return `<script data-login="${urls}">${script}</script>`
+    }
+  )
+}
+
 /** 预取只下载构建产物。入口随 HTML 同步更新，浏览器不提前执行页面模块或注入样式。 */
-export const routeAssetsPlugin: Plugin = {
+export const routeAssetsPlugin = {
   name: 'robot-admin-route-assets',
   apply: 'build',
-  /** 仅记录页面入口和重页面尚未随首屏加载的直接依赖。 */
-  transformIndexHtml(html, { bundle }) {
+  /** 首屏已经加载的脚本和样式无需再预取。 */
+  transformIndexHtml(this: void, html, { bundle, chunk: entry }) {
     if (!bundle) return
-    const assets: Record<string, string[]> = {}
-    const heavy = new Set(
-      HEAVY_PAGES.map(page => `/src/views${page.viewPath}/index.vue`)
+    const initial = entry && staticAssets(bundle, entry.fileName)
+    // 共享资源名只写一次。每个视图第一项是入口，其余为静态依赖。
+    const files = new Map<string, number>()
+    const views: Record<string, number[]> = {}
+    const fileIndex = (file: string) => {
+      const index = files.get(file) ?? files.size
+      files.set(file, index)
+      return index
+    }
+    const entries = Object.values(bundle).filter(
+      (file): file is Rolldown.OutputChunk =>
+        file.type === 'chunk' && file.isDynamicEntry
     )
-    for (const chunk of Object.values(bundle)) {
-      if (chunk.type !== 'chunk' || !chunk.isDynamicEntry) continue
+    for (const chunk of entries) {
       const path = chunk.facadeModuleId?.match(
         /\/src\/(?:views\/.+|components\/global\/C_Layout\/index)\.vue$/
       )?.[0]
       if (!path) continue
-      const dependencies = heavy.has(path)
-        ? chunk.imports.filter(
-            file => file.endsWith('.js') && !html.includes(file)
-          )
-        : []
-      assets[path] = [chunk.fileName, ...dependencies]
+      const assets = staticAssets(
+        bundle,
+        chunk.fileName,
+        ...firstRenderEntries(path, entries)
+      )
+      views[path] = [...assets]
+        .filter(file => !initial?.has(file))
+        .map(fileIndex)
     }
-    return [
-      {
-        tag: 'script',
-        attrs: { type: 'application/json', id: 'route-assets' },
-        children: JSON.stringify(assets).replaceAll('<', '\\u003c'),
-      },
-    ]
+    const names = [...files.keys()]
+    const login = views['/src/views/login/index.vue'] ?? []
+    return {
+      html: inlineStartup(
+        html,
+        login.map(index => names[index])
+      ),
+      tags: [
+        {
+          tag: 'script',
+          injectTo: 'body',
+          attrs: { type: 'application/json', id: 'route-assets' },
+          children: JSON.stringify({ files: names, views }).replaceAll(
+            '<',
+            '\\u003c'
+          ),
+        },
+      ],
+    }
   },
-}
+} satisfies Plugin
 
 const buildConfig: BuildOptions = {
   chunkSizeWarningLimit: 800,

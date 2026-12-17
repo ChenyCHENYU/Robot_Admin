@@ -61,9 +61,18 @@ describe('production contracts', () => {
     expect(csp).toContain("object-src 'none'")
     expect(csp).toContain("base-uri 'self'")
     expect(csp).toContain('frame-ancestors')
-    expect(csp).toContain(
-      "script-src 'self' 'wasm-unsafe-eval' https://webapi.amap.com;"
-    )
+    const theme = await Bun.file(
+      new URL('../public/startup.js', import.meta.url)
+    ).text()
+    const digest = createHash('sha256')
+      .update(theme.replace(/\r\n?/g, '\n'))
+      .digest('base64')
+    expect(directiveSources(csp, 'script-src')).toEqual([
+      "'self'",
+      "'wasm-unsafe-eval'",
+      'https://webapi.amap.com',
+      `'sha256-${digest}'`,
+    ])
     expect(csp).toContain("media-src 'self' data: blob: https:;")
     expect(csp).not.toContain("script-src 'self' 'unsafe-inline'")
     expect(csp).not.toContain("'unsafe-eval'")

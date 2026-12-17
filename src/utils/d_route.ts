@@ -76,3 +76,26 @@ export const getKeepAliveRouterName = (menuList: MenuOptions[]): string[] => {
   processor(menuList)
   return result
 }
+
+/** 外链、分组和分隔线不计入内部页面。 */
+const getWorkspacePagePath = (menu: MenuOptions): string | undefined =>
+  menu.meta?.link || menu.type ? undefined : menu.path
+
+/** 收集内部叶子页面，过滤隐藏、禁用项与重复路径。 */
+export const getWorkspacePages = (menus: MenuOptions[]): MenuOptions[] => {
+  const pages = new Map<string, MenuOptions>()
+  /** 隐藏或禁用父级的子页面也不可作为首页入口。 */
+  const collectPages = (items: MenuOptions[]): void => {
+    for (const item of items) {
+      if (item.meta?.hidden || item.disabled) continue
+      if (item.children?.length) {
+        collectPages(item.children)
+        continue
+      }
+      const path = getWorkspacePagePath(item)
+      if (path && !pages.has(path)) pages.set(path, item)
+    }
+  }
+  collectPages(menus)
+  return [...pages.values()]
+}

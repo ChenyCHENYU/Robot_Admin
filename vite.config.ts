@@ -34,6 +34,7 @@ import {
   dependencySignature,
 } from './src/config/vite/viteDependencyUpdatePlugin.ts'
 import { getLocalPackageInfo } from './src/config/vite/localPackagesAlias.ts'
+import { naiveUiComponentsRoot } from './src/config/vite/localPackageRoots.ts'
 
 const ENV_DIR = 'envs'
 
@@ -131,9 +132,19 @@ export default defineConfig(
         // 路由级依赖由浏览器按 ESM 直接加载，禁止首次进入新页面时再次发现、
         // 重打依赖并触发整页刷新；CJS 依赖统一维护在下方 include 白名单。
         noDiscovery: true,
-        // 仅预构建首屏共享依赖；重量级页面保持路由级按需加载。
+        // 预构建首屏共享依赖和模块过多的依赖树，浏览器仍按路由加载。
         include: [
+          // 两个公开入口共用预构建产物，避免展开所有控件、日期语言和 lodash 模块。
           'naive-ui',
+          'naive-ui/es',
+          // 日期、Markdown、甘特图的 ESM 入口会分别展开数百到上千个小模块。
+          'date-fns',
+          'md-editor-v3',
+          '@visactor/vtable',
+          '@visactor/vtable-gantt',
+          '@visactor/vtable-editors',
+          // npm 包只从总入口导出高亮。预构建项目适配器，让打包器剔除编辑器等无关组件。
+          ...(naiveUiComponentsRoot ? [] : ['@/plugins/highlight']),
           'vue-router',
           'pinia',
           '@vueuse/core',
@@ -217,9 +228,10 @@ export default defineConfig(
           '@vue/compiler-dom',
           '@vue/compiler-core',
           '@vue/compiler-sfc',
-          // 组件库已发布标准 ESM。排除后深层按需入口不会在登录后被 Vite
-          // 重新发现、预构建和强制刷新，从而避免打断 C_Layout 动态导入。
-          '@robot-admin/naive-ui-components',
+          // 源码联调保留 Vue SFC 的热更新。npm 模式由 noDiscovery 限制预构建范围。
+          ...(naiveUiComponentsRoot
+            ? ['@robot-admin/naive-ui-components']
+            : []),
           // MachTable 是独立路由使用的标准 ESM，保持路由级加载，避免为单个
           // 演示页增加开发启动预构建和首次发现后的整页刷新。
           '@agile-team/mach-table',
@@ -231,10 +243,6 @@ export default defineConfig(
           'vue3-puzzle-vcode',
           'driver.js',
           'dompurify',
-          // 甘特图依赖体积较大且是标准 ESM，保持页面级按需转换；若由运行时
-          // 动态导入触发依赖发现，Vite 会强制整页刷新并中断当前路由。
-          '@visactor/vtable',
-          '@visactor/vtable-gantt',
         ],
       },
 
