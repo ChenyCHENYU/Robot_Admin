@@ -87,7 +87,6 @@
               <MachTable
                 ref="detailTable"
                 :preset="['list', 'replica']"
-                column-layout="auto"
                 :row-data="view.detail.rows"
                 :column-defs="ITEM_COLUMNS"
                 :row-number="false"

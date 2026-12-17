@@ -157,7 +157,7 @@ export function useReferenceLedger(definition: ReferenceDefinition) {
       .map(field => ({
         field: field.key,
         headerName: field.tableLabel ?? field.label,
-        width: field.width,
+        minWidth: field.width,
         status: field.tag,
       })),
   ])

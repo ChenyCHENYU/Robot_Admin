@@ -48,14 +48,14 @@ async function login(page: Page, username: 'CHENY' | 'admin') {
   await page.locator('.c-login__submit-btn').click()
   if (username === 'CHENY')
     await page
-      .getByRole('button', { name: '进入江苏金恒（南京）', exact: true })
+      .getByRole('button', { name: '进入小金科技（总部）', exact: true })
       .click()
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
     username
   )
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
 }
 
@@ -69,18 +69,18 @@ async function logout(page: Page) {
 }
 
 /** 公司切换走已授权公司选择器，不改认证 Mock、路由实例或全局 Store。 */
-async function switchCompany(page: Page, company: '南京' | '西安') {
+async function switchCompany(page: Page, company: '总部' | '运营中心') {
   await page.locator('.navbar-right .user-info').click()
   await page.getByRole('button', { name: '切换公司', exact: true }).click()
   await page
     .getByRole('button', {
-      name: `进入 江苏金恒 · 江苏金恒（${company}）`,
+      name: `进入 小金科技 · 小金科技（${company}）`,
       exact: true,
     })
     .click()
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    `江苏金恒（${company}）`
+    `小金科技（${company}）`
   )
 }
 
@@ -309,20 +309,20 @@ test('同一账号通过公司选择器切换后，两表公司偏好独立且�
     native: await resizeGrid(page, 'native', 58),
     mach: await resizeGrid(page, 'mach', 46),
   }
-  await switchCompany(page, '西安')
+  await switchCompany(page, '运营中心')
   const xianDefaults = await checkWidths(page, defaults)
   const xian = {
     native: await resizeGrid(page, 'native', 25),
     mach: await resizeGrid(page, 'mach', 29),
   }
-  await switchCompany(page, '南京')
+  await switchCompany(page, '总部')
   const restoredNanjing = await checkWidths(page, nanjing)
   expectStoredWidths(await storedWidths(page, preferenceKeys('cheny')), nanjing)
   expectStoredWidths(
     await storedWidths(page, preferenceKeys('cheny', 'xian')),
     xian
   )
-  await switchCompany(page, '西安')
+  await switchCompany(page, '运营中心')
   const restoredXian = await checkWidths(page, xian)
   await info.attach('company-widths-and-storage.json', {
     body: JSON.stringify(

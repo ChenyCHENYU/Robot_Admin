@@ -306,7 +306,7 @@ describe('国际化运行链路', () => {
     expect(
       await compile(
         plugin,
-        "export const companyName = '江苏金恒'",
+        "export const companyName = '小金科技'",
         '/src/api/auth.ts'
       )
     ).toBeNull()

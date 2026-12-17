@@ -60,9 +60,16 @@ for (const theme of ['light', 'dark']) {
         elements.map(button => ({
           small: button.classList.contains('n-button--small-type'),
           height: button.getBoundingClientRect().height,
+          fontSize: getComputedStyle(button).fontSize,
         }))
       )
-    ).toEqual(Array.from({ length: 6 }, () => ({ small: true, height: 28 })))
+    ).toEqual(
+      Array.from({ length: 6 }, () => ({
+        small: true,
+        height: 24,
+        fontSize: '12px',
+      }))
+    )
     await config.getByRole('checkbox', { name: '分隔线', exact: true }).click()
     await config.getByRole('checkbox', { name: '换行', exact: true }).click()
     expect((await layout()).rows).toBe(1)
@@ -101,7 +108,9 @@ test('树表客户名称与父节点一致，文本居中且 CSV 和其他工具
   ).toBe(true)
   const alignment = await customer
     .locator('[data-col-id="customer"], [data-col-id="product"]')
-    .evaluateAll(cells => cells.map(cell => getComputedStyle(cell).justifyContent))
+    .evaluateAll(cells =>
+      cells.map(cell => getComputedStyle(cell).justifyContent)
+    )
   expect(alignment).toEqual(['center', 'center'])
   const sizes = await page
     .locator(
@@ -111,6 +120,7 @@ test('树表客户名称与父节点一致，文本居中且 CSV 和其他工具
       buttons.map(button => ({
         text: button.textContent?.trim(),
         height: button.getBoundingClientRect().height,
+        fontSize: getComputedStyle(button).fontSize,
         font: getComputedStyle(button).fontSize,
         padding: getComputedStyle(button).padding,
       }))

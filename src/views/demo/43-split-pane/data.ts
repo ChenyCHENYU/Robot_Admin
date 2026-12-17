@@ -192,18 +192,18 @@ export const WORKBENCH_TABLE_CONFIG = {
 
 export const WORK_ORDER_COLUMNS: TableColumn<WorkOrder>[] = [
   { type: 'index', width: 46, fixed: 'left' },
-  { key: 'orderNo', title: '订单编号', width: 165 },
-  { key: 'customer', title: '客户', width: 120 },
-  { key: 'amount', title: '计划数量', width: 90 },
-  { key: 'status', title: '状态', width: 90 },
+  { key: 'orderNo', title: '订单编号', minWidth: 165 },
+  { key: 'customer', title: '客户', minWidth: 120 },
+  { key: 'amount', title: '计划数量', minWidth: 90 },
+  { key: 'status', title: '状态', minWidth: 90 },
 ]
 
 export const WORK_DETAIL_COLUMNS: TableColumn<WorkDetail>[] = [
   { type: 'index', width: 46, fixed: 'left' },
-  { key: 'material', title: '物料', width: 130 },
-  { key: 'specification', title: '规格', width: 100 },
-  { key: 'quantity', title: '数量', width: 70 },
-  { key: 'progress', title: '进度', width: 100 },
+  { key: 'material', title: '物料', minWidth: 130 },
+  { key: 'specification', title: '规格', minWidth: 100 },
+  { key: 'quantity', title: '数量', minWidth: 70 },
+  { key: 'progress', title: '进度', minWidth: 100 },
 ]
 
 /** 根据当前订单生成固定演示明细，拖动布局不会重新请求或改变业务数据。 */

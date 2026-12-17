@@ -8,9 +8,18 @@
 
 import { expect, test } from 'bun:test'
 import {
+  getMockAdminExample,
   getMockAuthContexts,
   getMockDirectoryUser,
 } from '../src/api/auth.mock-directory'
+import { getCompanyInitial } from '../src/utils/d_avatar'
+
+test('演示公司标记能区分同名分支，普通名称沿用首字', () => {
+  expect(
+    getMockAdminExample().map(company => getCompanyInitial(company.companyName))
+  ).toEqual(['总', '运', '小'])
+  expect(getCompanyInitial('示例公司')).toBe('示')
+})
 
 test('旧公司 ID 迁移后保留用户设置的主公司与角色', () => {
   const oldStorage = Object.getOwnPropertyDescriptor(globalThis, 'localStorage')
@@ -47,6 +56,11 @@ test('旧公司 ID 迁移后保留用户设置的主公司与角色', () => {
   })
 
   try {
+    expect(getMockAdminExample().map(company => company.companyName)).toEqual([
+      '小金科技（总部）',
+      '小金科技（运营中心）',
+      '小金智造',
+    ])
     const user = getMockDirectoryUser('CHENY')
     expect(user?.memberships).toEqual([
       { contextId: 'jinheng-xian', isPrimary: true, roleId: 'auditor' },
@@ -61,7 +75,7 @@ test('旧公司 ID 迁移后保留用户设置的主公司与角色', () => {
     )
     expect(
       getMockAuthContexts('CHENY').map(context => context.companyName)
-    ).toEqual(['江苏金恒（西安）', '西安天智'])
+    ).toEqual(['小金科技（运营中心）', '小金智造'])
   } finally {
     if (oldStorage)
       Object.defineProperty(globalThis, 'localStorage', oldStorage)

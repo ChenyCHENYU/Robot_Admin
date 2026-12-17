@@ -20,7 +20,7 @@ export function createRoleColumns(
     {
       key: 'type',
       title: '角色类型',
-      width: 100,
+      minWidth: 100,
       editable: false,
       render: row => {
         const { type, icon, text } = ROLE_TYPE_CONFIG[row.type]
@@ -37,22 +37,22 @@ export function createRoleColumns(
     {
       key: 'name',
       title: '角色名称',
-      width: 120,
+      minWidth: 120,
       editable: true,
       required: true,
     },
-    { key: 'code', title: '角色编码', width: 120, editable: false },
+    { key: 'code', title: '角色编码', minWidth: 120, editable: false },
     {
       key: 'description',
       title: '描述',
-      width: 180,
+      minWidth: 180,
       editable: true,
       editType: 'textarea',
     },
     {
       key: 'permissionNames',
       title: '权限',
-      width: 200,
+      minWidth: 200,
       align: 'center',
       editable: false,
       render: row => {
@@ -131,7 +131,7 @@ export function createRoleColumns(
     {
       key: 'userCount',
       title: '用户数',
-      width: 80,
+      minWidth: 80,
       align: 'center',
       editable: false,
       render: row =>
@@ -151,14 +151,14 @@ export function createRoleColumns(
     {
       key: 'sort',
       title: '排序',
-      width: 80,
+      minWidth: 80,
       editable: true,
       editType: 'number',
     },
     {
       key: 'status',
       title: '状态',
-      width: 80,
+      minWidth: 80,
       editable: true,
       editType: 'switch',
       render: row =>
@@ -171,7 +171,7 @@ export function createRoleColumns(
           () => STATUS_CONFIG[row.status as keyof typeof STATUS_CONFIG].text
         ),
     },
-    { key: 'createTime', title: '创建时间', width: 160, editable: false },
+    { key: 'createTime', title: '创建时间', minWidth: 160, editable: false },
   ])
 
   return { tableColumns }

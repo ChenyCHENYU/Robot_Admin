@@ -176,15 +176,15 @@
 
   // 登录记录表格列
   const loginColumns: TableColumn<LoginRecord>[] = [
-    { title: '时间', key: 'time', width: 180 },
-    { title: 'IP 地址', key: 'ip', width: 140 },
-    { title: '地区', key: 'location', width: 120 },
-    { title: '设备', key: 'device', width: 120 },
-    { title: '浏览器', key: 'browser', width: 120 },
+    { title: '时间', key: 'time', minWidth: 180 },
+    { title: 'IP 地址', key: 'ip', minWidth: 140 },
+    { title: '地区', key: 'location', minWidth: 120 },
+    { title: '设备', key: 'device', minWidth: 120 },
+    { title: '浏览器', key: 'browser', minWidth: 120 },
     {
       title: '状态',
       key: 'status',
-      width: 80,
+      minWidth: 80,
       render: (row: LoginRecord) =>
         h(
           NTag,

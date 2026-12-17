@@ -71,6 +71,17 @@ const buildConfig: BuildOptions = {
             test: /[\\/]node_modules[\\/]naive-ui[\\/]es[\\/].*[\\/]styles[\\/]light\.mjs$/,
             includeDependenciesRecursively: true,
           },
+          // 将首屏已有的控件及其细小依赖按加载阶段合并，保持工作区和业务页面按需加载。
+          {
+            name: 'naive-ui-core',
+            test: /[\\/]naive-ui[\\/]es[\\/](?:discrete|alert|input|space|config-provider)[\\/]src[\\/]/,
+            includeDependenciesRecursively: true,
+          },
+          {
+            name: 'naive-ui-shell',
+            test: /[\\/]naive-ui[\\/]es[\\/](?:layout|menu|dropdown|avatar|color-picker|radio|slider|tabs|switch|drawer|spin|tag|divider|tooltip|icon)[\\/]src[\\/]/,
+            includeDependenciesRecursively: true,
+          },
           // Vue 核心生态
           {
             name: 'vue-vendor',

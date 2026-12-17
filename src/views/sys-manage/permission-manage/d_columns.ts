@@ -34,12 +34,12 @@ export function createGovernanceColumns(actions: {
     {
       title: '模块',
       key: 'moduleName',
-      width: 120,
+      minWidth: 120,
     },
     {
       title: '数据范围',
       key: 'scope',
-      width: 140,
+      minWidth: 140,
       render: (row: DataPermissionRule) => {
         const config =
           DATA_SCOPE_CONFIG[row.scope as keyof typeof DATA_SCOPE_CONFIG]
@@ -53,7 +53,7 @@ export function createGovernanceColumns(actions: {
     {
       title: '自定义部门',
       key: 'departmentIds',
-      width: 160,
+      minWidth: 160,
       render: (row: DataPermissionRule) =>
         row.scope === 'custom'
           ? h('span', null, `${row.departmentIds.length} 个部门`)
@@ -62,7 +62,7 @@ export function createGovernanceColumns(actions: {
     {
       title: '字段权限',
       key: 'fieldPermissions',
-      width: 120,
+      minWidth: 120,
       render: (row: DataPermissionRule) => {
         if (!actions.canReadFields()) return '字段权限模型未接入'
         const total = row.fieldPermissions.length
@@ -98,7 +98,7 @@ export function createGovernanceColumns(actions: {
     {
       title: '更新时间',
       key: 'updateTime',
-      width: 160,
+      minWidth: 160,
     },
     {
       title: '操作',
@@ -137,24 +137,24 @@ export function createGovernanceColumns(actions: {
     {
       title: '目标成员',
       key: 'userNickname',
-      width: 140,
+      minWidth: 140,
       render: row => row.userNickname || row.userId || '—',
     },
-    { title: '授予角色', key: 'targetRoleName', width: 140 },
+    { title: '授予角色', key: 'targetRoleName', minWidth: 140 },
     {
       title: '授权模型',
       key: 'grantModel',
-      width: 180,
+      minWidth: 180,
       render: () => '临时使用角色已有权限',
     },
-    { title: '授权原因', key: 'reason', width: 200 },
-    { title: '授权人', key: 'grantedByName', width: 100 },
-    { title: '开始时间', key: 'startTime', width: 160 },
-    { title: '过期时间', key: 'expireTime', width: 160 },
+    { title: '授权原因', key: 'reason', minWidth: 200 },
+    { title: '授权人', key: 'grantedByName', minWidth: 100 },
+    { title: '开始时间', key: 'startTime', minWidth: 160 },
+    { title: '过期时间', key: 'expireTime', minWidth: 160 },
     {
       title: '状态',
       key: 'status',
-      width: 100,
+      minWidth: 100,
       render: (row: TempAuthorization) => {
         const config =
           TEMP_AUTH_STATUS_CONFIG[

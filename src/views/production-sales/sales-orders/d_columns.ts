@@ -152,11 +152,11 @@ export function createSalesColumns(
     pinned: 'left',
   } as const
   const lineColumns = defineVueColumns<OrderLine>([
-    { field: 'product', headerName: '商品', width: 150 },
+    { field: 'product', headerName: '商品', minWidth: 150 },
     {
       field: 'quantity',
       headerName: '数量 (t)',
-      width: 130,
+      minWidth: 130,
       editable: true,
       valueParser: ({ value }) => {
         const parsed = quantityCodec.parse(value)
@@ -169,7 +169,7 @@ export function createSalesColumns(
     {
       field: 'amount',
       headerName: '金额 (CNY)',
-      width: 155,
+      minWidth: 155,
       valueFormatter: ({ value }) => moneyCodec.format(value),
       valueSerializer: ({ value }) => value,
     },

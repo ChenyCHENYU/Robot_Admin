@@ -14,7 +14,7 @@ import {
   putData,
   deleteData,
 } from '@robot-admin/request-core/axios'
-import { isMockDataMode } from '@/config/dataMode'
+import { isMockDataMode, MOCK_READ_DELAY } from '@/config/dataMode'
 import { delayWithSignal } from '@/utils/abort'
 import { prepareDictionaryForm, validateDictionaryForm } from './d_dictionary'
 import {
@@ -49,7 +49,7 @@ export const getDictListApi = async (
       silent: options.silent,
     })
   }
-  await delayWithSignal(300, signal)
+  await delayWithSignal(MOCK_READ_DELAY, signal)
   return { code: '0', data: cloneDicts(MOCK_DICT_DATA), msg: '成功' }
 }
 

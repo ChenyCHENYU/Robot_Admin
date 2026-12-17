@@ -26,14 +26,14 @@
 
 ## 组件接入
 
-使用组件的公开 Props、事件和类型。项目在 [组件插件](../src/plugins/naive-ui-plugin.ts) 统一提供密度和外观。示例配置位于 [演示目录](../src/views/demo/)，计划、实绩、销售、发运和远程订单的组合见 [产销工作区](../src/views/production-sales/)。
+使用组件的公开 Props、事件和类型。项目在 [组件插件](../src/plugins/naive-ui-plugin.ts) 统一提供密度和外观。示例配置位于 [演示目录](../src/views/demo/)。
 
 ### 导入与类型推断
 
 - 模板里的 `C_*` 交给 Resolver 按需导入。多个组件的纯类型可从包根集中 `import type`。手动渲染的组件及其样式使用对应的公开子路径。
 - 脚本中的操作组、表单配置、选择器数据源、搜索序列化和弹窗编辑会话可统一从 `@robot-admin/naive-ui-components/workflows` 导入。组合示例见 [操作组与表单](../src/views/demo/40-action-bar/useActionBarDemos.ts)。
 - 从有类型的模型、行数据或保存回调推断配置。同一个业务模型在能提供上下文的位置声明一次。单独维护的字段配置用 `satisfies` 检查字段名和回调参数。
-- MachTable 的列定义和表格配置由它自己的公开入口提供，控制器经 `/workflows` 使用。组合示例见 [生产计划调度](../src/views/production-sales/production-plan/data.ts)。
+- MachTable 的列定义和表格配置由它自己的公开入口提供，控制器经 `/workflows` 使用。示例见 [订单列与表格配置](../src/views/demo/57-mach-table/columns.ts)。
 
 ### 表单配置
 

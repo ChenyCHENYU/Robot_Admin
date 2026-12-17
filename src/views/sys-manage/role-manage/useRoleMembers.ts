@@ -72,15 +72,15 @@ export function useRoleMembers() {
   }
 
   const columns: TableColumn<RoleUserData>[] = [
-    { title: '用户名', key: 'username', width: 120 },
-    { title: '昵称', key: 'nickname', width: 120 },
-    { title: '邮箱', key: 'email', width: 200 },
-    { title: '手机号', key: 'phone', width: 120 },
-    { title: '部门', key: 'deptName', width: 120 },
+    { title: '用户名', key: 'username', minWidth: 120 },
+    { title: '昵称', key: 'nickname', minWidth: 120 },
+    { title: '邮箱', key: 'email', minWidth: 200 },
+    { title: '手机号', key: 'phone', minWidth: 120 },
+    { title: '部门', key: 'deptName', minWidth: 120 },
     {
       title: '状态',
       key: 'status',
-      width: 80,
+      minWidth: 80,
       render: (row: RoleUserData) =>
         h(
           NTag,

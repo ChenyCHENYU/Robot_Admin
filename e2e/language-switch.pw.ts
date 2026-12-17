@@ -29,7 +29,7 @@ test('语言菜单切换正文、模块配置、已有标签与面包屑，保�
   await installMockAdminSession(page)
   await page.goto('/#/home')
   await expect(page.locator('.project-homepage')).toBeVisible()
-  await page.locator('.home-secondary-link').click()
+  await page.getByRole('link', { name: '探索技术档案', exact: true }).click()
   await expect(page.locator('.about-layout')).toBeVisible()
   const locationBeforeSwitch = page.url()
   await selectLanguage(page, 'English', 'en')
@@ -54,7 +54,7 @@ test('语言菜单切换正文、模块配置、已有标签与面包屑，保�
   await expect(page.locator('.about-heading h1')).toHaveText('项目技术档案')
   await page.goto('/#/home')
   await expect(page.locator('.enterprise-overview__company')).toHaveText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   expect(errors).toEqual([])
 })
@@ -84,7 +84,7 @@ for (const language of ['zh-cn', 'en', 'ja', 'ko'] as const) {
     }
     await expect(page.locator('.home-intro h2')).toHaveText(headings[language])
     await expect(page.locator('.enterprise-overview__company')).toHaveText(
-      '江苏金恒（南京）'
+      '小金科技（总部）'
     )
     if (language === 'en') {
       await expect(page.locator('.home-architecture').first()).toContainText(
@@ -108,6 +108,6 @@ test('翻译资源加载失败时回退中文，保留登录后的工作空间',
   )
   await expect(page.locator('html')).toHaveAttribute('lang', 'zh-CN')
   await expect(page.locator('.enterprise-overview__company')).toHaveText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
 })

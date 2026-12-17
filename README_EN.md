@@ -7,7 +7,6 @@
   <p>Vue 3 · TypeScript · Vite · Naive UI · UnoCSS · Bun</p>
   <p>
     <a href="https://robotadmin.cn">Live demo</a> ·
-    <a href="https://robotadmin.cn/#/preview/production-sales/production-plan">Try production planning</a> ·
     <a href="https://www.tzagileteam.com">Component docs</a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#scene-experiences">Scenarios</a> ·
@@ -28,14 +27,13 @@
 
 **Robot Admin** is a Vue 3 foundation for enterprise PC web applications and a working integration of independent components and plugins. Pages define business models, fields, APIs and permissions; packages implement rendering, validation, loading, cancellation and interaction.
 
-The SPA mainline **v2.7.0** includes company-context authentication, system governance, project analysis, usage statistics and complex production, sales and shipping workspaces. SPA, Monorepo, Module Federation and MicroApp are maintained in separate branches.
+The SPA mainline **v2.7.0** includes company-context authentication, system governance, enterprise messaging, project analysis and usage statistics. SPA, Monorepo, Module Federation and MicroApp are maintained in separate branches.
 
-| Area               | Available today                                                                                                                  |
-| ------------------ | -------------------------------------------------------------------------------------------------------------------------------- |
-| Business scenarios | 6 production/sales workspaces with master/detail grids, dense forms, dynamic reports, grouped summaries and a measurement matrix |
-| Ecosystem          | 78 business components, 11 directives; 8 runtime `@robot-admin/*` packages and 1 Git tooling package                             |
-| Examples           | 58 demo pages covering forms, search, selection, grids, trees, workflows, files and media                                        |
-| Engineering        | Types, dual lint, logic/component tests, bundle budgets, browser regression and build identity                                   |
+| Area        | Available today                                                                                      |
+| ----------- | ---------------------------------------------------------------------------------------------------- |
+| Ecosystem   | 78 business components, 11 directives; 8 runtime `@robot-admin/*` packages and 1 Git tooling package |
+| Examples    | 58 demo pages covering forms, search, selection, grids, trees, workflows, files and media            |
+| Engineering | Types, dual lint, logic/component tests, bundle budgets, browser regression and build identity       |
 
 ## Quick start
 
@@ -63,18 +61,17 @@ Development enables Mock by default. The public demo uses an explicit `demo` dep
 
 ### Components and data interaction
 
-| Capability              | Implemented behavior                                                                                                                                                         | Start here                                                                      |
-| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------- |
-| Forms and dialogs       | Dynamic fields/rules, dependencies, grid/step/dynamic layouts; async validation, submission locks, cancellation and draft protection; compact density with complete feedback | [Form configuration](./docs/README.md#表单配置)                                 |
-| Search                  | Configurable 3/4-column tracks, container adaptation, expand/collapse, history, field settings, fixed conditions and a shared search/reset query callback                    | [Search and selection](./docs/README.md#搜索与选择) (Chinese)                   |
-| Dates and options       | Dates, times, ranges, dependent constraints, remote options and free-text suggestions; multiple tags, long-label overflow and explicit clearing                              | [Demo entries](#component-and-grid-entries)                                     |
-| Entity selection        | Paged search, selected-value display and confirm/cancel; select a customer inside the current edit form                                                                      | [Sales implementation](./src/views/production-sales/sales-orders/operations.ts) |
-| Business tables         | `C_Table`: configured columns, CRUD editors, tree/expanded rows, native paging, row numbers, status tags, content sizing and row actions                                     | [Choosing a grid](#choosing-a-grid)                                             |
-| Dense data grids        | MachTable: virtualization, pinning, editing, merges, selection, paste, row ordering, import validation and complete snapshot output                                          | [MachTable scenarios](./docs/README.md#machtable-场景) (Chinese)                |
-| Dictionaries and enums  | Remote loading, deduplicated cache, typed values, distinct empty/error states and local retries; shared labels across forms, search, tables and details                      | [Dictionary integration](./docs/README.md#字典接入)                             |
-| Business composition    | Linked master/detail regions, independent pagination, resizable panes, precise totals, cross-region validation, batch preview and failed-item retries                        | [Production and sales](#production-and-sales)                                   |
-| Editing and workflows   | Code, Markdown, rich text, Cron previews, formula evaluation, diagrams and configurable workflow nodes                                                                       | [Workflow example](./src/views/demo/28-work-flow-editor/index.vue)              |
-| Files and visualization | Excel/CSV/ZIP, upload/download, previews, printing, signatures, crop, audio/video, calendars, timelines, Gantt and charts                                                    | [Live demo](https://robotadmin.cn)                                              |
+| Capability              | Implemented behavior                                                                                                                                                         | Start here                                                         |
+| ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
+| Forms and dialogs       | Dynamic fields/rules, dependencies, grid/step/dynamic layouts; async validation, submission locks, cancellation and draft protection; compact density with complete feedback | [Form configuration](./docs/README.md#表单配置)                    |
+| Search                  | Configurable 3/4-column tracks, container adaptation, expand/collapse, history, field settings, fixed conditions and a shared search/reset query callback                    | [Search and selection](./docs/README.md#搜索与选择) (Chinese)      |
+| Dates and options       | Dates, times, ranges, dependent constraints, remote options and free-text suggestions; multiple tags, long-label overflow and explicit clearing                              | [Demo entries](#component-and-grid-entries)                        |
+| Entity selection        | Find customers by code, name or region. Tabs share the query and keep separate page numbers.                                                                                 | [Customer selection](./src/views/demo/09-form-search/index.vue)    |
+| Business tables         | `C_Table`: configured columns, CRUD editors, tree/expanded rows, native paging, row numbers, status tags, content sizing and row actions                                     | [Choosing a grid](#choosing-a-grid)                                |
+| Dense data grids        | MachTable: virtualization, pinning, editing, merges, selection, paste, row ordering, import validation and complete snapshot output                                          | [MachTable scenarios](./docs/README.md#machtable-场景) (Chinese)   |
+| Dictionaries and enums  | Remote loading, deduplicated cache, typed values, distinct empty/error states and local retries; shared labels across forms, search, tables and details                      | [Dictionary integration](./docs/README.md#字典接入)                |
+| Editing and workflows   | Code, Markdown, rich text, Cron previews, formula evaluation, diagrams and configurable workflow nodes                                                                       | [Workflow example](./src/views/demo/28-work-flow-editor/index.vue) |
+| Files and visualization | Excel/CSV/ZIP, upload/download, previews, printing, signatures, crop, audio/video, calendars, timelines, Gantt and charts                                                    | [Live demo](https://robotadmin.cn)                                 |
 
 ### Identity, workspace and observability
 
@@ -90,50 +87,25 @@ Company switching clears old permissions, routes, tabs and cached pages. Identit
 
 ## Scene experiences
 
-### Production and sales
-
-The production/sales menu corresponds to [src/views/production-sales](./src/views/production-sales/). These six pages work locally without a business backend.
-
-| Page / route                                                                                                                                                    | Interactive behavior                                                                                                                                                                                                                  |
-| --------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| [Production planning](https://robotadmin.cn/#/preview/production-sales/production-plan) · [Source](./src/views/production-sales/production-plan/index.vue)      | Production-line tree, plan/heat master-detail grids, advanced queries and capacity. Copy furnace IDs and process routes from plan details. Create, edit, duplicate, delete, release, revoke and order plans within one line and cast. |
-| [Production actuals](https://robotadmin.cn/#/preview/production-sales/production-actual) · [Source](./src/views/production-sales/production-actual/index.vue)   | Dense numeric entry, composition limits and process trace; draft protection on heat changes, save/review/return, read-only previous-heat reference and adjacent small tables                                                          |
-| [Sales coordination](https://robotadmin.cn/#/preview/production-sales/sales-orders) · [Source](./src/views/production-sales/sales-orders/index.vue)             | Resizable vertical workspace, order header and product/payment details, contract comparison and inline customer selection; precise totals, whole-order validation, batch changes and failed-item retries                              |
-| [Shipping coordination](https://robotadmin.cn/#/preview/production-sales/shipping) · [Source](./src/views/production-sales/shipping/index.vue)                  | C_Table task queue, MachTable stock matching, vehicle form and grouped reports; weight conservation, overload checks, loading locks and confirmed departure                                                                           |
-| [Remote order workbench](https://robotadmin.cn/#/preview/production-sales/remote-workbench) · [Source](./src/views/production-sales/remote-workbench/index.vue) | Jump to an order page, browse details without clearing checked rows, and switch delivery or quality columns together with their data                                                                                                  |
-| [Measurement matrix](https://robotadmin.cn/#/preview/production-sales/production-matrix) · [Source](./src/views/production-sales/production-matrix/index.vue)   | Date/shift groups, fixed metrics, shift sampling totals, compound value/time editors, batch paste and undo; hidden-date edits retained, full snapshot preview/CSV/XLSX/print                                                          |
-
-Open **Production planning**, select plan `PP-20261029-002`, choose **查看同炉实绩** (View actuals for this heat), then open **工序追踪** (Process trace).
-
-Business lists show row numbers, pinned edit/delete actions and blue identifiers opening read-only detail dialogs. Row clicks update the workspace. Copy creates independent records only after confirmation; cancellation consumes no ID. Switching records and cross-row edits retain save/discard/cancel protection. Business actions use semantic icons.
-
-In the MachTable demo's default CRUD view, hover over or focus the order amount and fulfillment progress headers to see their descriptions. Production planning describes plan weight, heat count and status in the ledger, with a target-weight description in plan details. The measurement matrix uses dictionary descriptions for the tank and control-range headers.
-
-Desktop panes resize, narrow layouts stack, and short viewports scroll. Grids retain internal scrolling, reachable paging and horizontal rails. Short order, heat and stock details shrink to content; larger bodies scroll within their limit.
-
-Public previews use local samples. The remote order workbench also supports authorized, read-only application queries. See the [order gateway contract](./docs/README.md#订单工作台只读接入) for fields, pagination and dynamic columns. The old `/#/demo/business-workbench` redirects to sales.
-
 ### Component and grid entries
 
-| Scenario               | Route                                                          | What to inspect                                                                                                       |
-| ---------------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
-| Forms / search         | `/#/demo/form-manage/form` · `/#/demo/form-manage/form-search` | Layouts, density, dynamic rules, folding, history, multiple selections and boolean values                             |
-| Dates / times          | `/#/demo/date` · `/#/demo/time`                                | Single/range/formatted values, constraints and standalone/composed use                                                |
-| Trees / panes          | `/#/demo/tree` · `/#/demo/split-pane`                          | Controlled selection, virtual tree, retryable local lazy loading, nested grids and independent scroll                 |
-| List reordering        | `/#/preview/draggable`                                         | Pointer dragging, keyboard reordering, locked rows, and model updates                                                 |
-| Resource scheduling    | `/#/preview/production-sales/shipping`                         | Loading dock availability, overlapping bookings, and conflict checks                                                  |
-| Super Table            | `/#/demo/table-manage/table`                                   | Modal/row/cell/mixed editing, density, paging, row numbers and enum labels                                            |
-| MachTable              | `/#/demo/table-manage/mach-table`                              | CRUD, cell/row editing, data workbench, tree rows, ordering, import validation and a logical ten-million-row viewport |
-| Dictionary composition | Sales coordination → “字典联动体验”                            | Shared requests, empty dictionaries, retries, scope switching, `0/false/"0"/"001"` and multiple values                |
-| Workflow               | `/#/editor/work-flow-editor`                                   | Nodes, approval modes, conditions, read-only preview, local drafts and export                                         |
+| Scenario        | Route                                                          | What to inspect                                                                                                       |
+| --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
+| Forms / search  | `/#/demo/form-manage/form` · `/#/demo/form-manage/form-search` | Layouts, density, dynamic rules, folding, history, multiple selections and boolean values                             |
+| Dates / times   | `/#/demo/date` · `/#/demo/time`                                | Single/range/formatted values, constraints and standalone/composed use                                                |
+| Trees / panes   | `/#/demo/tree` · `/#/demo/split-pane`                          | Controlled selection, virtual tree, retryable local lazy loading, nested grids and independent scroll                 |
+| List reordering | `/#/preview/draggable`                                         | Pointer dragging, keyboard reordering, locked rows, and model updates                                                 |
+| Super Table     | `/#/demo/table-manage/table`                                   | Modal/row/cell/mixed editing, density, paging, row numbers and enum labels                                            |
+| MachTable       | `/#/demo/table-manage/mach-table`                              | CRUD, cell/row editing, data workbench, tree rows, ordering, import validation and a logical ten-million-row viewport |
+| Workflow        | `/#/editor/work-flow-editor`                                   | Nodes, approval modes, conditions, read-only preview, local drafts and export                                         |
 
-The demo directory contains **58 demo pages + 8 form layouts + 4 embedded components (70 index.vue files)**, counted separately from the six production/sales pages. See the [current integration guide](./docs/README.md#组件接入) (Chinese) for further entries and composition examples.
+The demo directory contains **58 demo pages + 8 form layouts + 4 embedded components (70 index.vue files)**. See the [current integration guide](./docs/README.md#组件接入) (Chinese) for further entries and composition examples.
 
 MachTable ordering supports multi-item drag, keyboard movement, undo/redo and simulated save failure/version conflicts. Import validation previews normalized values and row problems before committing. The large-data viewport generates logical data in blocks of 200 rows and caches at most 8 blocks; it does not allocate a ten-million-row array.
 
-### Page previews
+In the MachTable demo's default CRUD view, hover over or focus the order amount and fulfillment progress headers to see their descriptions.
 
-[![Sales coordination: search, linked tables, compact header form and resizable panes](docs/assets/production-sales-workspace.png)](docs/assets/production-sales-workspace.png)
+### Page previews
 
 <details>
 <summary>Home and dark engineering analysis</summary>
@@ -171,7 +143,7 @@ These fragments use the project's installed auto-imports and asynchronous grid p
 - **Compact defaults:** MachTable `size: 'compact'` uses 30px body rows and a 34px header; explicit `rowHeight/headerHeight` take precedence. `C_Table` receives `density: 'compact'`, with row height expanding for buttons, editors and content; local density and control sizes remain configurable. Primary button text/icons and checked Checkbox marks default to white in light and dark themes. A nested `NConfigProvider` can override the foreground on solid fills with `createComponentTheme({ onSolid })`.
 - **Dynamic data:** the API boundary maps each grid's public column definition. The remote example commits columns and rows as one result and rejects stale responses; dictionary changes refresh display without refetching business data.
 - **Cross-page selection:** after selecting all matching query results, MachTable `selectedRows` contains selected row snapshots from only the last accepted page. Send the query and `selectionState` for cross-page batch actions; excluded IDs remain effective across pages.
-- **Personal preferences:** grids with `persistKey/persistence` enabled are scoped by tenant, company, user and table. Incomplete identity disables storage. C_Table receives one application scope getter; MachTable captures its key during setup, with identity changes rebuilding the layout owner. B starts with defaults if it has no settings; A's queued writes and restored preferences remain A's. Current examples are the shipping queue and MachTable demo.
+- **Personal preferences:** grids with `persistKey/persistence` enabled are scoped by tenant, company, user and table. Incomplete identity disables storage. C_Table receives one application scope getter; MachTable captures its key during setup, with identity changes rebuilding the layout owner. B starts with defaults if it has no settings; A's queued writes and restored preferences remain A's. Try this in the MachTable demo.
 
 Dynamic reports include a stable report/column-scheme ID in the preference key. The owner/key controls preference storage; selection belongs to the query and row identity, while dirty state belongs to the edit draft. Changing a preference key does not automatically clear selection or unsaved edits. Pages still own selection resets and draft protection at their business boundaries.
 
@@ -354,7 +326,7 @@ The cover uses Robot H5's blue-violet R / robot mark, navy grid and typography. 
 
 | Topic                                  | Entry                                                                                                                                                                                   |
 | -------------------------------------- | --------------------------------------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Current capabilities and composition   | [Components, search, grids and business scenarios](./docs/README.md#组件接入) (Chinese)                                                                                                 |
+| Current capabilities and composition   | [Components, search and grids](./docs/README.md#组件接入) (Chinese)                                                                                                                     |
 | Dictionaries, enums and detail labels  | [Dictionary integration](./docs/README.md#字典接入)                                                                                                                                     |
 | Forms, validation and async submission | [Form configuration](./docs/README.md#表单配置)                                                                                                                                         |
 | Development and maintenance            | [Development](./docs/commands.md#联调与排查) · [Documentation index](./docs/README.md)                                                                                                  |

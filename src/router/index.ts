@@ -22,6 +22,16 @@ const router = createRouter({
       ? createWebHistory()
       : createWebHashHistory(),
   strict: false,
-  scrollBehavior: () => ({ left: 0, top: 0 }),
+  scrollBehavior(to, from) {
+    // 布局正文有独立滚动容器。仅跨页归顶，同页筛选和表格内部滚动保持原位。
+    if (to.path !== from.path) {
+      const content = document.querySelector(
+        '.n-layout-content:is(.app-content, .main-content) > .n-layout-scroll-container'
+      )
+      content?.scrollTo(0, 0)
+      content?.querySelector(':scope > .page-content')?.scrollTo(0, 0)
+    }
+    return { left: 0, top: 0 }
+  },
 })
 export default router

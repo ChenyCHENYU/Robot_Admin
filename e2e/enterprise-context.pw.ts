@@ -23,7 +23,7 @@ test('验证身份后点击主公司直接进入，欢迎与退出通知完整�
     '账号验证成功后才能选择工作公司'
   )
   await expect(page.locator('.login-workspace')).not.toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
@@ -32,17 +32,17 @@ test('验证身份后点击主公司直接进入，欢迎与退出通知完整�
   )
   await expect(page.getByPlaceholder('请输入密码')).toHaveCount(0)
   await page
-    .getByRole('button', { name: '进入江苏金恒（南京）', exact: true })
+    .getByRole('button', { name: '进入小金科技（总部）', exact: true })
     .click()
 
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20_000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   await expect(page.locator('.enterprise-overview')).toContainText('企业管理员')
   const welcome = page
     .locator('.n-notification')
-    .filter({ hasText: '欢迎回来，已进入「江苏金恒（南京）」' })
+    .filter({ hasText: '欢迎回来，已进入「小金科技（总部）」' })
   await expect(welcome).toHaveCount(1)
   await expect(welcome).toContainText('CHENY')
   const bounds = (await welcome.boundingBox())!
@@ -70,28 +70,57 @@ test('单公司自动进入，无公司明确阻止', async ({ page }) => {
   await page.locator('.c-login__submit-btn').click()
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20_000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '西安天智'
+    '小金智造'
   )
+})
+
+test('旧演示会话刷新后，当前公司和可切换公司同步使用新名称', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/home')
+  await expect(page.locator('.enterprise-overview')).toBeVisible()
+  await page.evaluate(() => {
+    const contexts = JSON.parse(localStorage.getItem('authContexts')!)
+    for (const company of contexts) {
+      company.companyName = '旧公司'
+      company.tenantName = '旧租户'
+    }
+    localStorage.setItem('authContexts', JSON.stringify(contexts))
+    localStorage.setItem('activeAuthContext', JSON.stringify(contexts[0]))
+  })
+  await page.reload()
+  await expect(page.locator('.enterprise-overview')).toContainText(
+    '小金科技（总部）'
+  )
+  const cache = await page.evaluate(() => [
+    localStorage.getItem('activeAuthContext'),
+    localStorage.getItem('authContexts'),
+  ])
+  expect(cache[0]).toContain('小金科技（总部）')
+  expect(cache[1]).toContain('小金科技（运营中心）')
+  expect(cache[1]).toContain('小金智造')
+  expect(cache.join()).not.toContain('旧租户')
 })
 
 test('切换公司后会话和菜单按新角色重建', async ({ page }) => {
   await installMockAdminSession(page)
   await page.goto('/#/home')
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
 
   await page.locator('.navbar-right .user-info').click()
   await page.getByRole('button', { name: '切换公司' }).click()
   await page
     .getByRole('button', {
-      name: '进入 江苏金恒 · 江苏金恒（西安）',
+      name: '进入 小金科技 · 小金科技（运营中心）',
     })
     .click()
 
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20_000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '江苏金恒（西安）'
+    '小金科技（运营中心）'
   )
   await expect(page.locator('.enterprise-overview')).toContainText('运营经理')
   expect(
@@ -111,10 +140,10 @@ test('用户管理变更主/兼任公司后，下次登录进入新主公司', a
   await expect(page.getByRole('row', { name: /wangwu/ })).toHaveCount(0)
   await userRow.locator('button').nth(1).click()
   await expect(page.getByText('企业归属与公司内角色')).toBeVisible()
-  const xianRow = page
+  const operationsRow = page
     .locator('.membership-editor__row')
-    .filter({ hasText: '江苏金恒（西安）' })
-  await xianRow.getByRole('button', { name: '设为主公司' }).click()
+    .filter({ hasText: '小金科技（运营中心）' })
+  await operationsRow.getByRole('button', { name: '设为主公司' }).click()
   await page.getByRole('button', { name: '确认修改' }).click()
   await expect(page.getByText('修改成功')).toBeVisible()
 
@@ -146,14 +175,14 @@ test('用户管理变更主/兼任公司后，下次登录进入新主公司', a
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
   await page
-    .getByRole('button', { name: '进入江苏金恒（西安）', exact: true })
+    .getByRole('button', { name: '进入小金科技（运营中心）', exact: true })
     .click()
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20_000 })
   await expect(page.locator('.navbar-right .user-dropdown')).toContainText(
-    '江苏金恒（西安）'
+    '小金科技（运营中心）'
   )
   await expect(page.locator('.enterprise-overview')).toContainText(
-    '江苏金恒（西安）'
+    '小金科技（运营中心）'
   )
 })
 
@@ -163,10 +192,10 @@ test('验证后选择兼任公司，进入后的菜单与切换公司保持一�
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
   await expect(page.locator('.login-workspace')).toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   await page
-    .getByRole('button', { name: '进入江苏金恒（西安）', exact: true })
+    .getByRole('button', { name: '进入小金科技（运营中心）', exact: true })
     .click()
   await expect(page).toHaveURL(/#\/home$/, { timeout: 20_000 })
   await expect(page.locator('.enterprise-overview')).toContainText('运营经理')
@@ -178,7 +207,7 @@ test('验证后选择兼任公司，进入后的菜单与切换公司保持一�
   await page.locator('.navbar-right .user-info').click()
   await page.getByRole('button', { name: '切换公司' }).click()
   await page
-    .getByRole('button', { name: '进入 江苏金恒 · 江苏金恒（南京）' })
+    .getByRole('button', { name: '进入 小金科技 · 小金科技（总部）' })
     .click()
   await expect(page.locator('.enterprise-overview')).toContainText('企业管理员')
   await page.goto('/#/sys-manage/menu-manage')
@@ -193,15 +222,15 @@ test('返回账号登录立即清空已验证公司和票据，不能携带旧�
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
   await expect(
-    page.getByRole('button', { name: '进入江苏金恒（南京）', exact: true })
+    page.getByRole('button', { name: '进入小金科技（总部）', exact: true })
   ).toBeEnabled()
   await page.getByRole('button', { name: '重新验证账号' }).click()
   await page.getByPlaceholder('请输入用户名').fill('STAFF')
   await expect(page.locator('.login-workspace')).not.toContainText(
-    '江苏金恒（南京）'
+    '小金科技（总部）'
   )
   await expect(
-    page.getByRole('button', { name: '进入江苏金恒（南京）', exact: true })
+    page.getByRole('button', { name: '进入小金科技（总部）', exact: true })
   ).toHaveCount(0)
   await page.getByPlaceholder('请输入用户名').clear()
   await expect(page.locator('.login-workspace')).toContainText(
@@ -254,7 +283,7 @@ for (const layout of [
       fullPage: true,
     })
     await page
-      .getByRole('button', { name: '进入江苏金恒（南京）', exact: true })
+      .getByRole('button', { name: '进入小金科技（总部）', exact: true })
       .click()
     const welcome = page
       .locator('.n-notification')

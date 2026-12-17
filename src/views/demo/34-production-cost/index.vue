@@ -277,7 +277,7 @@
     {
       title: '成本中心',
       key: 'name',
-      width: 180,
+      minWidth: 180,
       render: row =>
         h(
           'button',
@@ -292,31 +292,31 @@
     {
       title: '计量产量 / 吨',
       key: 'quantity',
-      width: 120,
+      minWidth: 120,
       render: row => formatQuantity(row.quantity),
     },
     {
       title: '实际 / 万元',
       key: 'actual',
-      width: 120,
+      minWidth: 120,
       render: row => formatCost(row.actual),
     },
     {
       title: '预算 / 万元',
       key: 'standard',
-      width: 120,
+      minWidth: 120,
       render: row => formatCost(row.standard),
     },
     {
       title: '吨成本 / 元',
       key: 'unit',
-      width: 120,
+      minWidth: 120,
       render: row => formatQuantity(row.actual / row.quantity, 2),
     },
     {
       title: '预算偏差',
       key: 'difference',
-      width: 120,
+      minWidth: 120,
       render: row =>
         h(
           'span',

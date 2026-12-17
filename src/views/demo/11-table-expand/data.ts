@@ -132,12 +132,12 @@ export const dataColumns: TableColumn<TestRecord>[] = [
   {
     key: 'name',
     title: '姓名',
-    width: 120,
+    minWidth: 120,
   },
   {
     key: 'department',
     title: '部门',
-    width: 120,
+    minWidth: 120,
   },
   {
     key: 'role',
@@ -147,7 +147,7 @@ export const dataColumns: TableColumn<TestRecord>[] = [
   {
     key: 'status',
     title: '状态',
-    width: 100,
+    minWidth: 100,
     render: (row: TestRecord) => {
       return h(
         NTag,

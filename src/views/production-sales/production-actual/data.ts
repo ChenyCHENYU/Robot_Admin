@@ -274,14 +274,12 @@ const summaryColumns = defineVueColumns<ActualComparisonRow>([
   {
     field: 'current',
     headerName: '当前值',
-    width: 88,
     minWidth: 64,
     valueFormatter: comparisonNumber,
   },
   {
     field: 'previous',
     headerName: '上炉值',
-    width: 88,
     minWidth: 64,
     valueFormatter: comparisonNumber,
   },
@@ -290,8 +288,8 @@ const summaryColumns = defineVueColumns<ActualComparisonRow>([
 const referenceColumns = defineVueColumns<ActualComparisonRow>([
   indexColumn({ headerName: '序号', width: 46 }),
   { field: 'name', headerName: '实绩项目', minWidth: 160 },
-  { field: 'previous', headerName: '上一炉已保存值', width: 160 },
-  { field: 'current', headerName: '当前炉次值', width: 150 },
+  { field: 'previous', headerName: '上一炉已保存值', minWidth: 160 },
+  { field: 'current', headerName: '当前炉次值', minWidth: 150 },
 ])
 
 export const comparisonOptions = {
@@ -315,20 +313,20 @@ export function createChemistryOptions(
   const columns = defineVueColumns<ChemistryRow>([
     indexColumn({ headerName: '序号', width: 46 }),
     { field: 'name', headerName: '检测项目' },
-    { field: 'unit', headerName: '单位', width: 80 },
-    { field: 'min', headerName: '内控下限', width: 130 },
-    { field: 'max', headerName: '内控上限', width: 130 },
+    { field: 'unit', headerName: '单位' },
+    { field: 'min', headerName: '内控下限' },
+    { field: 'max', headerName: '内控上限' },
     {
       field: 'value',
       headerName: '实测值',
-      width: 130,
+      minWidth: 130,
       valueFormatter: ({ value }) =>
         value === null ? '—' : Number(value).toFixed(3),
     },
     {
       colId: 'result',
       headerName: '核对结果',
-      width: 130,
+      minWidth: 130,
       valueGetter: ({ data }) => {
         if (!data) return undefined
         if (data.value === null) return '待检测'

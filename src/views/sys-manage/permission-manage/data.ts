@@ -116,7 +116,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'name',
     title: '权限名称',
-    width: 120,
+    minWidth: 120,
     fixed: 'left', // 🆕 固定权限名称列到左侧
     editable: true,
     required: true,
@@ -129,7 +129,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'code',
     title: '权限编码',
-    width: 220,
+    minWidth: 220,
     editable: false,
     render: (row: PermissionData) =>
       h(
@@ -143,7 +143,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'type',
     title: '权限类型',
-    width: 120,
+    minWidth: 120,
     editable: true,
     required: true,
     editType: 'select',
@@ -171,7 +171,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'module',
     title: '所属模块',
-    width: 120,
+    minWidth: 120,
     editable: true,
     required: true,
     editType: 'select',
@@ -185,7 +185,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'description',
     title: '描述',
-    width: 200,
+    minWidth: 200,
     editable: true,
     editType: 'textarea',
     editProps: { rows: 2, placeholder: '请输入权限描述' },
@@ -194,7 +194,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'resources',
     title: '关联资源',
-    width: 160,
+    minWidth: 160,
     render: (row: PermissionData) => {
       if (!row.resources || row.resources.length === 0) return '-'
       return h(
@@ -209,7 +209,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'sort',
     title: '排序',
-    width: 80,
+    minWidth: 80,
     editable: true,
     editType: 'number',
     editProps: { min: 0, max: 9999, placeholder: '排序' },
@@ -217,7 +217,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'status',
     title: '状态',
-    width: 80,
+    minWidth: 80,
     render: (row: PermissionData) => {
       const config = STATUS_CONFIG[row.status as keyof typeof STATUS_CONFIG]
       return h(
@@ -235,7 +235,7 @@ export const getTableColumns = (): TableColumn<PermissionData>[] => [
   {
     key: 'createTime',
     title: '创建时间',
-    width: 160,
+    minWidth: 160,
     render: (row: PermissionData) => {
       // 如果是时间戳，可以进行格式化
       if (!row.createTime) return '—'
