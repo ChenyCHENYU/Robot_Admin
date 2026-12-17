@@ -59,6 +59,7 @@
 
 - `bun run build` 输出公开演示，使用 `demo + mock`。业务预发通过 `bun run build:application` 输出到 `dist/application/`，接入时使用 `application + remote`。业务接口通过同源 `/api` 代理，按 [环境变量说明](../envs/README.md)配置。
 - 前端菜单与按钮帮助导航和反馈。租户、公司、角色及数据权限由服务端会话判定。远端错误保留实际错误状态；部署核对 [CSP 和响应头](../vercel.json)，上线前验证鉴权、切换公司、权限撤销和失败恢复。
+- 构建时将 `public/startup.js` 内嵌到 HTML，避免首屏等待主题脚本。自托管时请同步 `vercel.json` 中的 `script-src` 哈希，修改脚本后运行 `bun test tests/production-contract.test.ts` 校验。
 - 本地或 CI 凭据通过环境配置注入。公开构建信息、诊断与遥测仅记录约定字段。ALTCHA 挑战与验证依赖同源后端和一次性令牌；高德地图安全密钥保存在服务端，生产使用同源代理。
 
 ### 企业认证

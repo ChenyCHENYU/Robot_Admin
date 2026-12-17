@@ -276,14 +276,14 @@
         ></aside
       >
     </div>
+    <C_ApprovalViewer
+      v-if="showApprovalSample"
+      v-model:show="showApprovalSample"
+      :business-key="demoApprovalKey"
+      :source="demoApprovalSource"
+      title="请假审批 · 演示实例"
+    />
   </div>
-  <C_ApprovalViewer
-    v-if="showApprovalSample"
-    v-model:show="showApprovalSample"
-    :business-key="demoApprovalKey"
-    :source="demoApprovalSource"
-    title="请假审批 · 演示实例"
-  />
 </template>
 <script setup lang="ts">
   import '@vue-flow/core/dist/style.css'

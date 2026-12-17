@@ -9,18 +9,14 @@
 /**
  * 重量级页面路由列表（单一数据源）
  *
- * 用途：
- * routePrefetch - 登录后按网络与空闲状态渐进预取
- *
- * 原则：
- * - 只添加加载时间 > 2 秒的页面
- * - 只添加高频访问的页面
- * - 保持 5-10 个即可，不要贪多
+ * priority 决定空闲预取顺序。firstRender 仅匹配页面挂载时必需的异步模块，
+ * 构建时将其加入意图预取，不预取其他图形模板、弹窗或导出工具。
  */
 export const HEAVY_PAGES = [
   {
     routePath: '/editor/antv-x6-editor',
     viewPath: '/demo/29-antv-x6-editor',
+    firstRender: /\/naive-ui-components\/dist\/BPMN\.js$/,
     reason: 'AntV X6（冷启动成本最高）',
     priority: 1,
   },
@@ -33,6 +29,7 @@ export const HEAVY_PAGES = [
   {
     routePath: '/editor/text-editor',
     viewPath: '/demo/16-text-editor',
+    firstRender: /\/@wangeditor-next\/(editor|editor-for-vue)\//,
     reason: 'WangEditor',
     priority: 2,
   },
@@ -45,6 +42,7 @@ export const HEAVY_PAGES = [
   {
     routePath: '/plugins/v-table-gantt',
     viewPath: '/demo/33-v-table-gantt',
+    firstRender: /\/@visactor\/vtable(-editors|-gantt)?\//,
     reason: 'VTable Gantt',
     priority: 3,
   },
@@ -71,7 +69,5 @@ export const shouldPrefetchHeavyRoutes = (
   return !['slow-2g', '2g', '3g'].includes(connection?.effectiveType ?? '')
 }
 
-/** 开发服务器只预热最高优先级页面，避免用启动速度换取低频页面的偶发收益。 */
-export const DEV_WARMUP_FILES = HEAVY_PAGES.filter(
-  page => page.priority === 1
-).map(page => `./src/views${page.viewPath}/index.vue`)
+/** 优先转换应用入口和登录页。编辑器等重页面在登录后按需预热。 */
+export const DEV_WARMUP_FILES = ['./src/main.ts', './src/views/login/index.vue']

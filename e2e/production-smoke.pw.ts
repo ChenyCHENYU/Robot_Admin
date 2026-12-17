@@ -68,6 +68,9 @@ test('生产 CSP 允许登录页所需的 WebAssembly 编译', async ({ page }) 
     /\/js\/spline\/[^/]+\/runtime\.js$/.test(new URL(response.url()).pathname)
   )
   await page.goto('/#/login')
+  await expect(
+    page.locator('link[rel="preload"][as="script"][href*="/js/login-"]')
+  ).toHaveCount(1)
   const runtime = await runtimeResponse
   expect(runtime.ok()).toBe(true)
   expect(new URL(runtime.url()).origin).toBe(new URL(page.url()).origin)

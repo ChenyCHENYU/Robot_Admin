@@ -189,8 +189,8 @@
       }
     </style>
 
-    <!-- 防止主题闪烁：在页面渲染前立即设置主题；使用外部脚本满足严格 CSP -->
-    <script src="/theme-init.js"></script>
+    <!-- 首帧前恢复主题。构建时内嵌同一份脚本，避免阻塞一次网络请求。 -->
+    <script src="/startup.js"></script>
   </head>
   <body>
     <div

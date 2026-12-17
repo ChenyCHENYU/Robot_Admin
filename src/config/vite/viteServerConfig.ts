@@ -60,7 +60,7 @@ export default function createServerConfig(apiProxyTarget = ''): ServerOptions {
     hmr: { overlay: true },
     open: false,
 
-    // 仅使用 Vite 原生 warmup 预转换冷启动最重的页面；运行时仍保持路由级按需加载。
+    // Vite 仅提前转换首屏入口，浏览器仍按实际路由加载。
     warmup: {
       clientFiles: DEV_WARMUP_FILES,
     },

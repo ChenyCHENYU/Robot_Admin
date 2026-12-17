@@ -21,7 +21,7 @@ import {
 import { s_permissionStore } from '@/stores/permission'
 import { getAuthMode } from '@/api/auth'
 import { getMockAuthContexts } from '@/api/auth.mock-directory'
-import { preloadAuthenticatedShell } from './routePrefetch'
+import { preloadAuthenticatedLayout } from './routePrefetch'
 import { message } from '@/plugins/discrete'
 import { markErrorHandled } from '@/utils/errorHandler'
 import { isChunkLoadError } from './chunkRecovery'
@@ -67,8 +67,8 @@ const handleDynamicRouterInit = async (
 ): Promise<string | false> => {
   const isCurrent = s_userStore().captureSession()
   try {
-    // 布局与首页只预热，实际访问的模块由当前导航加载和恢复。
-    void preloadAuthenticatedShell().catch(() => undefined)
+    // 本地菜单同步返回，直接由导航加载。远端等待期间只预热通用布局。
+    if (getAuthMode() === 'remote') void preloadAuthenticatedLayout()
     const success = await initDynamicRouter()
     if (!isCurrent()) return false
 
