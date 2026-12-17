@@ -1,13 +1,84 @@
 /*
  * @Author: ChenYu ycyplus@gmail.com
- * @Date: 2026-08-09
+ * @Date: 2026-08-09 17:52:42
  * @FilePath: \Robot_Admin\tests\route-prefetch.test.ts
- * @Description: 重量级路由预取策略测试
+ * @Description: 路由预取清单与网络策略测试
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
 import { describe, expect, test } from 'bun:test'
+import type { Rolldown } from 'vite'
 import { shouldPrefetchHeavyRoutes } from '../src/config/heavyPages'
+import { routeAssetsPlugin } from '../src/config/vite/viteBuildConfig'
+
+test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文件及嵌套懒加载', () => {
+  const view = '/src/views/home/index.vue'
+  const layout = '/src/components/global/C_Layout/index.vue'
+  const graph = '/src/views/demo/29-antv-x6-editor/index.vue'
+  const chunk = (
+    fileName: string,
+    imports: string[],
+    css: string[],
+    facadeModuleId?: string
+  ) =>
+    ({
+      type: 'chunk',
+      fileName,
+      imports,
+      dynamicImports: ['editor.js'],
+      isDynamicEntry: Boolean(facadeModuleId),
+      facadeModuleId,
+      viteMetadata: { importedCss: new Set(css) },
+    }) as Rolldown.OutputChunk
+
+  const entry = chunk('app.js', ['base.js'], [])
+  const chunks = [
+    entry,
+    chunk('base.js', [], ['base.css']),
+    chunk(
+      'home.js',
+      ['widget.js', 'base.js', 'external.js'],
+      ['home.css'],
+      view
+    ),
+    chunk('layout.js', ['widget.js'], [], layout),
+    chunk('login.js', ['base.js'], ['login.css'], '/src/views/login/index.vue'),
+    chunk('widget.js', ['shared.js'], ['widget.css']),
+    chunk('shared.js', ['widget.js'], ['shared.css', 'widget.css']),
+    chunk('editor.js', [], ['editor.css']),
+    chunk('graph.js', [], [], graph),
+    chunk('diagram.js', ['canvas.js'], [], '/naive-ui-components/dist/BPMN.js'),
+    chunk('canvas.js', [], ['canvas.css']),
+    chunk('other.js', [], [], '/naive-ui-components/dist/ER.js'),
+  ]
+  const result = routeAssetsPlugin.transformIndexHtml(
+    '<script src="/admin/startup.js"></script>',
+    {
+      filename: 'index.html',
+      path: '/',
+      chunk: entry,
+      bundle: Object.fromEntries(chunks.map(file => [file.fileName, file])),
+    }
+  )
+  if (!result) throw new Error('未生成路由资源清单')
+  expect(result.html).toContain('data-login="/admin/login.js /admin/login.css"')
+  const { files, views } = JSON.parse(result.tags[0].children)
+  const resolve = (path: string) => views[path].map((id: number) => files[id])
+  const shared = ['widget.js', 'widget.css', 'shared.js', 'shared.css']
+  expect(resolve(view)[0]).toBe('home.js')
+  expect(resolve(view).sort()).toEqual(
+    ['home.js', 'home.css', ...shared].sort()
+  )
+  expect(resolve(layout).sort()).toEqual(['layout.js', ...shared].sort())
+  expect(resolve(graph)).toEqual([
+    'graph.js',
+    'diagram.js',
+    'canvas.js',
+    'canvas.css',
+  ])
+  expect(files).not.toContain('other.js')
+  expect(files).not.toContain('editor.js')
+})
 
 describe('route prefetch network policy', () => {
   test('allows fast and unknown network conditions', () => {

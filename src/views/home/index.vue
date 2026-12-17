@@ -387,7 +387,7 @@
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { s_userStore } from '@/stores/user'
   import { s_permissionStore } from '@/stores/permission'
-  import { getWorkspacePages } from './d_enterpriseOverview'
+  import { getWorkspacePages } from '@/utils/d_route'
   import {
     projectVersion,
     workspaceEntryConfig,

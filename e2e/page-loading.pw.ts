@@ -151,6 +151,8 @@ for (const { mode, reduced } of [
     expect(requests).toContain('/startup-robot.webp')
     expect(requests).not.toContain('/robot.gif')
     expect(requests).not.toContain('/loading-init.js')
+    expect(requests).not.toContain('/theme-init.js')
+    expect(requests).not.toContain('/startup.js')
   })
 }
 

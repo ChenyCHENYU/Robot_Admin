@@ -53,6 +53,47 @@ async function importLayoutSettings(
   await expect(page.locator('.n-drawer')).toBeHidden()
 }
 
+test('首次停留菜单预热页面脚本、样式和图表依赖，点击前不挂载页面', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '4g' },
+    })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+  })
+  const requests = new Set<string>()
+  page.on('request', request => {
+    if (request.resourceType() === 'fetch')
+      requests.add(new URL(request.url()).pathname)
+  })
+  await page.goto('/#/home')
+  await expect(page.locator('.project-homepage')).toBeVisible()
+  await expect(
+    page.locator('link[rel="preload"][href*="/js/login-"]')
+  ).toHaveCount(0)
+  const menu = page.locator('#guide-menu')
+  const analysis = menuItem(menu, '分析页')
+  if (!(await analysis.isVisible())) await menuItem(menu, '仪表盘').click()
+  await analysis.hover()
+  await expect
+    .poll(() => [...requests])
+    .toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/\/js\/analysis-.*\.js$/),
+        expect.stringMatching(/\/assets\/analysis-.*\.css$/),
+        expect.stringMatching(/\/js\/echarts-vendor-.*\.js$/),
+      ])
+    )
+  await expect(page).toHaveURL(/#\/home$/)
+  await expect(page.locator('.project-analysis')).toHaveCount(0)
+  await analysis.click()
+  await expect(
+    page.locator('.project-analysis .obs-table-wrap tbody tr').first()
+  ).toBeVisible()
+})
+
 test('直达复刻页不恢复产销目录或全局搜索快捷入口', async ({ page }) => {
   await installMockAdminSession(page)
   await page.goto('/#/production-sales/replica-demo/dispatch')

@@ -15,11 +15,11 @@ import type {
   LoginCompaniesRequest,
   RefreshTokenResponse,
 } from './auth.contract'
+import { MOCK_READ_DELAY } from '../config/dataMode'
 import { getMockAuthContexts } from './auth.mock-directory'
 export { getMockAuthContexts } from './auth.mock-directory'
 
 const MOCK_EXPIRES_IN = 2 * 60 * 60
-const MOCK_DELAY_MS = 180
 const MOCK_TICKET_TTL_MS = 5 * 60 * 1000
 const MAX_PENDING_TICKETS = 256
 const pendingTickets = new Map<
@@ -187,7 +187,7 @@ export const createMockRefreshResponse = (
 
 /** 模拟真实网络边界，避免业务层依赖同步返回行为 */
 const withMockLatency = async <T>(factory: () => T): Promise<T> => {
-  await new Promise(resolve => setTimeout(resolve, MOCK_DELAY_MS))
+  await new Promise(resolve => setTimeout(resolve, MOCK_READ_DELAY))
   return factory()
 }
 

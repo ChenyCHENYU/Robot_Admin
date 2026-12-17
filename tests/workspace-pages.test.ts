@@ -6,7 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { expect, test } from 'bun:test'
-import { getWorkspacePages } from '../src/views/home/d_enterpriseOverview'
+import { getWorkspacePages } from '../src/utils/d_route'
 import type { MenuOptions } from '../src/types/modules/menu'
 
 test('隐藏与禁用父菜单的子页面不能进入首页快捷入口', () => {
