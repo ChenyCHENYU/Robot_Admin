@@ -91,7 +91,8 @@ test('生产 CSP 下屏蔽外站后，登录机器人仍能加载并在鼠标移
   await page.route('**/*', async route => {
     const url = new URL(route.request().url())
     if (url.origin !== baseURL) return route.abort()
-    if (/\.(splinecode|wasm)$/.test(url.pathname)) resources.push(url.pathname)
+    if (/\.(splinecode|wasm)$|\/js\/spline\//.test(url.pathname))
+      resources.push(url.pathname)
     if (route.request().url().endsWith('/csp-probe.js')) {
       await route.fulfill({
         status: 200,
@@ -147,11 +148,18 @@ test('生产 CSP 下屏蔽外站后，登录机器人仍能加载并在鼠标移
   expect(capabilities).toEqual({ jsEvalBlocked: true, wasmAvailable: true })
   const canvas = page.locator('.spline-background canvas.is-ready')
   await expect(canvas).toHaveCSS('opacity', '1', { timeout: 20_000 })
+  await expect(page.locator('.robot-progress')).toHaveCount(0)
   await expect(page.locator('.spline-poster')).toHaveCSS('opacity', '0')
-  expect(resources.filter(path => path.endsWith('.splinecode'))).toHaveLength(1)
-  expect(resources.filter(path => path.endsWith('/process.wasm'))).toHaveLength(
-    1
-  )
+  for (const suffix of [
+    '.splinecode',
+    '/process.wasm',
+    '/runtime.js',
+    '/process.js',
+  ])
+    expect(
+      resources.filter(path => path.endsWith(suffix)),
+      suffix
+    ).toHaveLength(1)
   await page.mouse.move(510, 240)
   const frame = await canvas.screenshot()
   await page.mouse.move(1060, 240, { steps: 6 })
@@ -189,6 +197,28 @@ test('场景下载失败保留首帧和登录功能，网络恢复后可重新�
   })
 })
 
+for (const dependency of ['process.js', 'process.wasm']) {
+  test(`建模依赖 ${dependency} 请求中断后可原地重试，保留已填写的账号`, async ({
+    page,
+  }) => {
+    const resource = `**/${dependency}`
+    await page.route(resource, route => route.abort())
+    await page.goto('/#/login')
+    const retry = page.getByRole('button', { name: '开启 3D 互动' })
+    await expect(retry).toBeVisible()
+    const username = page.getByPlaceholder('请输入用户名')
+    await username.fill('demo-retry')
+    await page.unroute(resource)
+    await retry.click()
+    await expect(page.locator('.spline-background canvas.is-ready')).toHaveCSS(
+      'opacity',
+      '1',
+      { timeout: 20_000 }
+    )
+    await expect(username).toHaveValue('demo-retry')
+  })
+}
+
 test('省流量时先显示首帧，用户开启后再请求互动模型', async ({ page }) => {
   await page.addInitScript(() => {
     Object.defineProperty(navigator, 'connection', {
@@ -198,7 +228,7 @@ test('省流量时先显示首帧，用户开启后再请求互动模型', async
   const resources: string[] = []
   page.on('request', request => {
     const { pathname } = new URL(request.url())
-    if (/\.(splinecode|wasm)$|\/spline\/.*runtime\.js$/.test(pathname))
+    if (/\.(splinecode|wasm)$|\/js\/spline\//.test(pathname))
       resources.push(pathname)
   })
   await page.goto('/#/login')
