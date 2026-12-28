@@ -49,65 +49,78 @@ function inlineStartup(html: string, login: string[]) {
   )
 }
 
-/** 预取只下载构建产物。入口随 HTML 同步更新，浏览器不提前执行页面模块或注入样式。 */
+/** 在 Vite 写入动态导入依赖后统计最终字节数，避免空闲预取超出预算。 */
+function injectRouteAssets(
+  this: void,
+  _options: Rolldown.NormalizedOutputOptions,
+  bundle: Rolldown.OutputBundle
+) {
+  const page = bundle['index.html']
+  if (page?.type !== 'asset' || typeof page.source !== 'string') return
+  const entry = Object.values(bundle).find(
+    file =>
+      file.type === 'chunk' &&
+      file.isEntry &&
+      file.facadeModuleId?.endsWith('/index.html')
+  )
+  const initial = entry && staticAssets(bundle, entry.fileName)
+  // 共享资源名只写一次。每个视图第一项是入口，其余为静态依赖。
+  const files = new Map<string, number>()
+  const views: Record<string, number[]> = {}
+  const fileIndex = (file: string) => {
+    const index = files.get(file) ?? files.size
+    files.set(file, index)
+    return index
+  }
+  const entries = Object.values(bundle).filter(
+    (file): file is Rolldown.OutputChunk =>
+      file.type === 'chunk' && file.isDynamicEntry
+  )
+  for (const chunk of entries) {
+    const path = chunk.facadeModuleId?.match(
+      /\/src\/(?:views\/.+|components\/global\/C_Layout\/index)\.vue$/
+    )?.[0]
+    if (!path) continue
+    const assets = staticAssets(
+      bundle,
+      chunk.fileName,
+      ...firstRenderEntries(path, entries)
+    )
+    views[path] = [...assets].filter(file => !initial?.has(file)).map(fileIndex)
+  }
+  const names = [...files.keys()]
+  const sizes = names.map(name => {
+    const file = bundle[name]
+    const source = file?.type === 'chunk' ? file.code : file?.source
+    return typeof source === 'string'
+      ? Buffer.byteLength(source)
+      : (source?.byteLength ?? 0)
+  })
+  const login = views['/src/views/login/index.vue'] ?? []
+  // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
+  const loginAssets = Object.keys(bundle).filter(file =>
+    /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(file)
+  )
+  const manifest = JSON.stringify({ files: names, sizes, views }).replaceAll(
+    '<',
+    '\\u003c'
+  )
+  page.source = inlineStartup(page.source, [
+    ...login.map(index => names[index]),
+    ...loginAssets,
+  ]).replace(
+    '</body>',
+    () =>
+      `<script type="application/json" id="route-assets">${manifest}</script>\n</body>`
+  )
+}
+
 export const routeAssetsPlugin = {
   name: 'robot-admin-route-assets',
   apply: 'build',
-  /** 首屏已经加载的脚本和样式无需再预取。 */
-  transformIndexHtml(this: void, html, { bundle, chunk: entry }) {
-    if (!bundle) return
-    const initial = entry && staticAssets(bundle, entry.fileName)
-    // 共享资源名只写一次。每个视图第一项是入口，其余为静态依赖。
-    const files = new Map<string, number>()
-    const views: Record<string, number[]> = {}
-    const fileIndex = (file: string) => {
-      const index = files.get(file) ?? files.size
-      files.set(file, index)
-      return index
-    }
-    const entries = Object.values(bundle).filter(
-      (file): file is Rolldown.OutputChunk =>
-        file.type === 'chunk' && file.isDynamicEntry
-    )
-    for (const chunk of entries) {
-      const path = chunk.facadeModuleId?.match(
-        /\/src\/(?:views\/.+|components\/global\/C_Layout\/index)\.vue$/
-      )?.[0]
-      if (!path) continue
-      const assets = staticAssets(
-        bundle,
-        chunk.fileName,
-        ...firstRenderEntries(path, entries)
-      )
-      views[path] = [...assets]
-        .filter(file => !initial?.has(file))
-        .map(fileIndex)
-    }
-    const names = [...files.keys()]
-    const login = views['/src/views/login/index.vue'] ?? []
-    // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
-    const loginAssets = Object.keys(bundle).filter(file =>
-      /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(
-        file
-      )
-    )
-    return {
-      html: inlineStartup(html, [
-        ...login.map(index => names[index]),
-        ...loginAssets,
-      ]),
-      tags: [
-        {
-          tag: 'script',
-          injectTo: 'body',
-          attrs: { type: 'application/json', id: 'route-assets' },
-          children: JSON.stringify({ files: names, views }).replaceAll(
-            '<',
-            '\\u003c'
-          ),
-        },
-      ],
-    }
+  generateBundle: {
+    order: 'post',
+    handler: injectRouteAssets,
   },
 } satisfies Plugin
 
@@ -168,11 +181,6 @@ const buildConfig: BuildOptions = {
           {
             name: 'echarts-vendor',
             test: /[\\/]node_modules[\\/]echarts[\\/]/,
-          },
-          // Office 文档处理
-          {
-            name: 'office-vendor',
-            test: /[\\/]node_modules[\\/](xlsx|mammoth)[\\/]/,
           },
           // 日历组件
           {

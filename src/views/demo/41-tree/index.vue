@@ -172,8 +172,10 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import { DENSITY_OPTIONS, CONTROLLED_TREE_PROPS, useTreeDemo } from './data'
   defineOptions({ name: 'TreeDemo' })
+  addCollection(__TREE_ICONS__)
   const { density, treeRef, controlled, virtual, lazy } = useTreeDemo()
 </script>
 <style scoped lang="scss">

@@ -17,7 +17,7 @@
   </p>
   <p>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.4.5-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.4.5"></a>
+    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.5.0-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.5.0"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FB6FF?style=flat-square" alt="MIT License"></a>
     <a href="#能力地图"><img src="https://img.shields.io/badge/demos-59-orange?style=flat-square" alt="59 个演示页面"></a>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin"><img src="https://img.shields.io/github/stars/ChenyCHENYU/Robot_Admin?style=flat-square&amp;label=Star" alt="GitHub Stars"></a>
@@ -40,7 +40,7 @@
 
 ## 快速开始
 
-需要 **Node.js ≥22.18.0**、**Bun ≥1.4.2**。CI 固定使用 **Bun 1.4.5**。依赖声明见 [package.json](./package.json)，实际安装版本由 [bun.lock](./bun.lock) 固定。
+需要 **Node.js ≥22.18.0**、**Bun ≥1.4.2**。CI 固定使用 **Bun 1.5.0**。依赖声明见 [package.json](./package.json)，实际安装版本由 [bun.lock](./bun.lock) 固定。
 
 ```bash
 git clone https://github.com/ChenyCHENYU/Robot_Admin.git
@@ -290,7 +290,7 @@ API_PROXY_TARGET=https://your-api.example.com
 | -------- | --------------------------------------------------------------------------------------- |
 | 应用     | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | 界面     | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
-| 构建     | **Vite 8.4.1** · **Bun 1.4.5** · Sass · 自动导入与按需组件 Resolver                     |
+| 构建     | **Vite 8.4.1** · **Bun 1.5.0** · Sass · 自动导入与按需组件 Resolver                     |
 | 数据网格 | **MachTable 0.42.18** · Vue 适配层                                                      |
 | 分页报表 | **MachReport 2.30.3** · Vue 预览组件                                                    |
 | 验证     | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |

@@ -113,18 +113,28 @@ const syncMockContext = (
     userStore.setToken(userStore.token.replace(previous, next))
     userStore.setRefreshToken(userStore.refreshToken.replace(previous, next))
   }
+  // 兼任公司也可能单独增删或换角色，不让旧清单留在切换器里。
+  const stored = userStore.availableContexts
   if (
-    active.id !== authorized.id ||
-    active.companyName !== authorized.companyName ||
-    active.tenantName !== authorized.tenantName
+    stored.length !== contexts.length ||
+    contexts.some((context, index) => !sameContext(context, stored[index]))
   )
     userStore.setAuthContexts(contexts, authorized)
 }
 
 const sameMembership = (active: AuthContext, current: AuthContext) =>
   active.isPrimary === current.isPrimary &&
-  active.roles.map(role => role.id).join('|') ===
-    current.roles.map(role => role.id).join('|')
+  active.roles.length === current.roles.length &&
+  active.roles.every((role, i) => role.id === current.roles[i].id)
+
+const sameContext = (a: AuthContext, b: AuthContext) =>
+  a.id === b.id &&
+  a.companyId === b.companyId &&
+  a.companyName === b.companyName &&
+  a.tenantId === b.tenantId &&
+  a.tenantName === b.tenantName &&
+  sameMembership(a, b) &&
+  a.roles.every((role, i) => role.name === b.roles[i].name)
 
 /** 旧公司 ID、撤销的成员关系或过期的角色不得继承上一公司权限。 */
 const handleMissingMockContext = (

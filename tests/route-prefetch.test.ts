@@ -24,6 +24,7 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     ({
       type: 'chunk',
       fileName,
+      code: '测试',
       imports,
       dynamicImports: ['editor.js'],
       isDynamicEntry: Boolean(facadeModuleId),
@@ -32,6 +33,8 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     }) as Rolldown.OutputChunk
 
   const entry = chunk('app.js', ['base.js'], [])
+  entry.isEntry = true
+  entry.facadeModuleId = '/project/index.html'
   const chunks = [
     entry,
     chunk('base.js', [], ['base.css']),
@@ -51,18 +54,25 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     chunk('canvas.js', [], ['canvas.css']),
     chunk('other.js', [], [], '/naive-ui-components/dist/ER.js'),
   ]
-  const result = routeAssetsPlugin.transformIndexHtml(
-    '<script src="/admin/startup.js"></script>',
+  const page = {
+    type: 'asset',
+    source: '<script src="/admin/startup.js"></script><body></body>',
+  } as Rolldown.OutputAsset
+  const bundle = Object.fromEntries(chunks.map(file => [file.fileName, file]))
+  routeAssetsPlugin.generateBundle.handler(
+    {} as Rolldown.NormalizedOutputOptions,
     {
-      filename: 'index.html',
-      path: '/',
-      chunk: entry,
-      bundle: Object.fromEntries(chunks.map(file => [file.fileName, file])),
+      ...bundle,
+      'index.html': page,
     }
   )
-  if (!result) throw new Error('未生成路由资源清单')
-  expect(result.html).toContain('data-login="/admin/login.js /admin/login.css"')
-  const { files, views } = JSON.parse(result.tags[0].children)
+  const html = String(page.source)
+  expect(html).toContain('data-login="/admin/login.js /admin/login.css"')
+  const { files, sizes, views } = JSON.parse(
+    html.match(/id="route-assets">(.+?)<\/script>/)?.[1] ?? ''
+  )
+  expect(sizes).toHaveLength(files.length)
+  expect(sizes[files.indexOf('home.js')]).toBe(6)
   const resolve = (path: string) => views[path].map((id: number) => files[id])
   const shared = ['widget.js', 'widget.css', 'shared.js', 'shared.css']
   expect(resolve(view)[0]).toBe('home.js')

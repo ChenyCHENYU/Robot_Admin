@@ -90,9 +90,11 @@ describe('bundle budget', () => {
       mkdirSync(join(root, target, 'js'), { recursive: true })
       writeFileSync(
         join(root, target, 'index.html'),
-        '<script type="module" src="/js/index.js"></script>'
+        `<script type="module" src="/js/index.js"></script>
+        <script type="application/json" id="route-assets">{"files":["js/page.js"],"sizes":[6]}</script>`
       )
       writeFileSync(join(root, target, 'js/index.js'), Buffer.alloc(bytes))
+      writeFileSync(join(root, target, 'js/page.js'), '测试')
     }
 
     try {
@@ -131,6 +133,13 @@ describe('bundle budget', () => {
       expect(passing.exitCode).toBe(0)
       expect(passing.stdout.toString()).toContain(
         '[application] 构建体积预算检查通过'
+      )
+
+      writeFileSync(join(root, 'dist/application/js/page.js'), '体积已变化')
+      const stale = check('application')
+      expect(stale.exitCode).toBe(1)
+      expect(stale.stderr.toString()).toContain(
+        '路由预热体积与构建产物不符 js/page.js'
       )
     } finally {
       rmSync(root, { recursive: true, force: true })

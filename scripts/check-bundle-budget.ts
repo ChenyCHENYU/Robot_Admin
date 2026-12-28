@@ -72,6 +72,20 @@ const sumAssetBytes = (distDir: string, assets: string[]): number =>
     0
   )
 
+/** 预取预算必须按最终落盘的资源计算，构建插件顺序变化时及时拦截。 */
+function checkRouteSizes(distDir: string, html: string) {
+  const manifest = html.match(/id="route-assets">([^<]+)<\/script>/)?.[1]
+  if (!manifest) throw new Error('index.html 缺少路由预热清单')
+  const { files, sizes }: { files: string[]; sizes: number[] } =
+    JSON.parse(manifest)
+  if (!files.length || files.length !== sizes.length)
+    throw new Error('路由预热清单缺少资源或体积信息')
+  for (const [index, file] of files.entries()) {
+    if (statSync(join(distDir, file)).size !== sizes[index])
+      throw new Error(`路由预热体积与构建产物不符 ${file}`)
+  }
+}
+
 /** 收集构建产物体积指标。 */
 export const collectBundleMetrics = (distDir: string): BundleMetrics => {
   const html = readFileSync(join(distDir, 'index.html'), 'utf8')
@@ -79,6 +93,7 @@ export const collectBundleMetrics = (distDir: string): BundleMetrics => {
   if (assets.entryScripts.length === 0) {
     throw new Error('index.html 缺少入口脚本')
   }
+  checkRouteSizes(distDir, html)
   const entryBytes = sumAssetBytes(distDir, assets.entryScripts)
   const preloadBytes = sumAssetBytes(distDir, assets.modulePreloads)
   const stylesheetBytes = sumAssetBytes(distDir, assets.stylesheets)

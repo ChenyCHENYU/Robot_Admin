@@ -118,6 +118,48 @@ test('旧演示会话刷新后，当前公司和可切换公司同步使用新�
   expect(cache[3]).toContain('mock-refresh.demo-hq.session')
 })
 
+test('保留当前公司时同步兼任变更，当前角色失效时重新登录', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/home')
+  const user = page.locator('.navbar-right .user-info')
+  await expect(user).toBeVisible()
+  const changeMemberships = async (roleId: string, secondary?: string) => {
+    await page.evaluate(
+      ({ roleId, secondary }) => {
+        const memberships = [{ contextId: 'demo-hq', isPrimary: true, roleId }]
+        if (secondary)
+          memberships.push({
+            contextId: 'demo-ops',
+            isPrimary: false,
+            roleId: secondary,
+          })
+        localStorage.setItem(
+          'robot-admin:mock-enterprise-directory:v2',
+          JSON.stringify([{ username: 'CHENY', enabled: true, memberships }])
+        )
+      },
+      { roleId, secondary }
+    )
+    await page.reload()
+  }
+  const companies = () =>
+    page.evaluate(() =>
+      JSON.parse(localStorage.getItem('authContexts')!).map(
+        (item: { roles: { id: string }[] }) => item.roles[0].id
+      )
+    )
+  await changeMemberships('platform-admin')
+  await user.click()
+  await expect.poll(companies).toEqual(['platform-admin'])
+  await expect(page.getByRole('button', { name: '切换公司' })).toHaveCount(0)
+  await changeMemberships('platform-admin', 'operations-manager')
+  await expect.poll(companies).toEqual(['platform-admin', 'operations-manager'])
+  await changeMemberships('platform-admin', 'auditor')
+  await expect.poll(companies).toEqual(['platform-admin', 'auditor'])
+  await changeMemberships('auditor')
+  await expect(page).toHaveURL(/#\/login/)
+})
+
 test('切换公司后会话和菜单按新角色重建', async ({ page }) => {
   await installMockAdminSession(page)
   await page.goto('/#/home')

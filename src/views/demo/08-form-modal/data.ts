@@ -27,7 +27,6 @@ export interface CardInfo {
   tagType: 'info' | 'success' | 'warning' | 'error'
   features: string[]
   buttonText: string
-  buttonIcon: string
 }
 
 export const cards: CardInfo[] = [
@@ -35,56 +34,51 @@ export const cards: CardInfo[] = [
     key: 'modal',
     title: '模态框表单',
     description: '修改用户资料后尝试关闭或换一位用户，查看未保存草稿保护。',
-    icon: 'mdi:book-information-variant',
+    icon: 'mdi:open-in-new',
     tag: 'Grid',
     tagType: 'info',
     features: ['网格布局', '切换记录', '草稿保护'],
     buttonText: '打开模态框',
-    buttonIcon: 'i-carbon-launch',
   },
   {
     key: 'drawer',
     title: '抽屉表单',
     description: '适用于详情查看+编辑，多步骤数据录入',
-    icon: 'mdi:this-side-up-outline',
+    icon: 'mdi:arrow-right',
     tag: 'Default',
     tagType: 'success',
     features: ['空间充足', '详情编辑', '默认布局', '信息丰富'],
     buttonText: '打开抽屉',
-    buttonIcon: 'i-carbon-arrow-right',
   },
   {
     key: 'sidebar',
     title: '侧边栏表单',
     description: '适用于实时筛选器，快速操作面板',
-    icon: 'mdi:page-layout-sidebar-right',
+    icon: 'mdi:dock-right',
     tag: 'Compact',
     tagType: 'warning',
     features: ['紧凑布局', '实时筛选', '辅助操作', '不干扰主流程'],
     buttonText: '侧边栏',
-    buttonIcon: 'i-carbon-panel-expansion',
   },
   {
     key: 'popover',
     title: '浮动表单',
     description: '适用于快速编辑单个字段，轻量级交互',
-    icon: 'mdi:float-portrait',
+    icon: 'mdi:tooltip-outline',
     tag: 'Inline',
     tagType: 'error',
     features: ['轻量级', '内联布局', '快速编辑', '即时反馈'],
     buttonText: '打开浮动表单',
-    buttonIcon: 'mdi:float-portrait',
   },
   {
     key: 'wizard',
     title: '步骤向导表单',
     description: '适用于复杂流程分步引导，项目创建向导',
-    icon: 'mdi:debug-step-over',
+    icon: 'mdi:play',
     tag: 'Steps',
     tagType: 'success',
     features: ['分步引导', '流程清晰', '复杂配置', '进度跟踪'],
     buttonText: '启动向导',
-    buttonIcon: 'i-carbon-play',
   },
 ]
 

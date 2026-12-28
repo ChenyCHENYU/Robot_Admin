@@ -191,6 +191,7 @@
   import { s_permissionStore } from '@/stores/permission'
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { initDynamicRouter } from '@/router/dynamicRouter'
+  import { browserNavigator } from '@/config/heavyPages'
   import { preloadAuthenticatedShell } from '@/router/routePrefetch'
   import { s_userStore } from '@/stores/user/index'
   import {
@@ -223,10 +224,11 @@
   const userStore = s_userStore()
   const loginDefaults = resolveLoginDefaults(getAuthMode())
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
-  // 默认直接播放。系统要求减少动效时，保留用户主动开启互动的入口。
-  const robotEnabled = ref(!reduceMotion.value)
-  watch(reduceMotion, reduced => {
-    robotEnabled.value = !reduced
+  // 与启动脚本保持一致，省流量和减少动效时仍可手动开启互动。
+  const robotEnabled = ref(false)
+  watchEffect(() => {
+    robotEnabled.value =
+      !reduceMotion.value && !browserNavigator?.connection?.saveData
   })
 
   const controller = useLoginWorkspace()
