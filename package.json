@@ -54,7 +54,7 @@
     "commitlint": "commitlint"
   },
   "dependencies": {
-    "@agile-team/mach-report": "2.30.3",
+    "@agile-team/mach-report": "2.30.4",
     "@agile-team/mach-table-vue": "0.42.19",
     "@antv/x6": "^2.19.2",
     "@iconify/vue": "^5.0.0",
