@@ -17,7 +17,7 @@
   </p>
   <p>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
-    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.4.5-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.4.5"></a>
+    <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.5.0-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.5.0"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FB6FF?style=flat-square" alt="MIT License"></a>
     <a href="#capability-map"><img src="https://img.shields.io/badge/demos-59-orange?style=flat-square" alt="59 demo pages"></a>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin"><img src="https://img.shields.io/github/stars/ChenyCHENYU/Robot_Admin?style=flat-square&amp;label=Star" alt="GitHub Stars"></a>
@@ -40,7 +40,7 @@ The SPA mainline **v2.7.0** includes company-context authentication, system gove
 
 ## Quick start
 
-Requires **Node.js ≥22.18.0** and **Bun ≥1.4.2**. CI uses **Bun 1.4.5**. [package.json](./package.json) declares dependency ranges; [bun.lock](./bun.lock) pins the actual installation.
+Requires **Node.js ≥22.18.0** and **Bun ≥1.4.2**. CI uses **Bun 1.5.0**. [package.json](./package.json) declares dependency ranges; [bun.lock](./bun.lock) pins the actual installation.
 
 ```bash
 git clone https://github.com/ChenyCHENYU/Robot_Admin.git
@@ -290,7 +290,7 @@ Exact versions reflect the current lockfile. Declared ranges and the full depend
 | ------------ | --------------------------------------------------------------------------------------- |
 | Application  | **Vue 3.5.46** · **TypeScript 5.8.3** · **Pinia 4.1.0** · **Vue Router 5.6.0**          |
 | UI           | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
-| Build        | **Vite 8.4.1** · **Bun 1.4.5** · Sass · Auto-import and component Resolver              |
+| Build        | **Vite 8.4.1** · **Bun 1.5.0** · Sass · Auto-import and component Resolver              |
 | Data grid    | **MachTable 0.42.18** · Vue adapter                                                     |
 | Reports      | **MachReport 2.30.3** · Vue preview component                                           |
 | Verification | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |

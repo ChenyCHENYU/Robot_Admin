@@ -50,9 +50,7 @@ export function useLayoutBridge(): LayoutContext {
       subtitle: '机器人管理系统',
       /** 减少动画时，其他布局与侧栏共用静态首帧。 */
       get logoSrc() {
-        return staticLogo.value
-          ? '/menu-logo-poster.png'
-          : '/menu-too-logo.webm'
+        return staticLogo.value ? '/menu-logo-poster.png' : '/menu-logo.webm'
       },
       /** 让布局包按资源类型渲染对应元素。 */
       get logoType(): 'image' | 'video' {

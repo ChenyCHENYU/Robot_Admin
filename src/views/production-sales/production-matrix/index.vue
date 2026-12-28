@@ -163,7 +163,6 @@
   import '@agile-team/mach-table-vue/styles.css'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import '@agile-team/mach-report/vue/style.css'
   import { RANGE_OPTIONS, useProductionMatrix } from './data'
 
   defineOptions({ name: 'ProductionMatrixWorkbench' })

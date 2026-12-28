@@ -125,6 +125,7 @@ test('步骤条冷加载时正文、导航文字实际绘制完整', async ({ pa
 interface MenuRoute {
   path: string
   component?: string
+  meta?: { link?: string; external?: boolean }
   children?: MenuRoute[]
 }
 
@@ -135,6 +136,8 @@ function collectPaths(items: MenuRoute[], parent = ''): string[] {
       ? item.path
       : `${parent}/${item.path}`.replace(/\/{2,}/g, '/')
     if (item.children?.length) return collectPaths(item.children, path)
+    // 外链会打开新标签并回到原页，单独由 embedded-docs 验证弹出行为。
+    if (item.meta?.link && item.meta.external !== false) return []
     return /^https?:/.test(path) || !item.component ? [] : [path]
   })
 }

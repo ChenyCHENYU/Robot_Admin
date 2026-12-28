@@ -110,7 +110,7 @@ test('减少动效时只取静态品牌，头像不可用时仍可从键盘打�
   await page.route('**/robot-avatar.png', route => route.abort())
   const videoRequests: string[] = []
   page.on('request', request => {
-    if (request.url().endsWith('/menu-too-logo.webm'))
+    if (request.url().endsWith('/menu-logo.webm'))
       videoRequests.push(request.url())
   })
   await page.goto('/#/home')

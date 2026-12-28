@@ -66,7 +66,7 @@
                 block
               >
                 <template #icon>
-                  <Icon :icon="card.buttonIcon" />
+                  <C_Icon :name="card.icon" />
                 </template>
                 {{ card.buttonText }}
               </NButton>
@@ -104,7 +104,7 @@
             block
           >
             <template #icon>
-              <Icon :icon="card.buttonIcon" />
+              <C_Icon :name="card.icon" />
             </template>
             {{
               card.key === 'sidebar'

@@ -8,6 +8,7 @@
 
 import { describe, expect, test } from 'bun:test'
 import { RobotNaiveUiResolver } from '@robot-admin/naive-ui-components/resolver'
+import { installedNaiveUiComponentsRoot } from '../src/config/vite/localPackageRoots'
 import { iconSafelist } from '../src/utils/unocss/icon-safelist'
 import { LOGIN_FEATURES, resolveLoginDefaults } from '../src/views/login/data'
 
@@ -105,28 +106,18 @@ describe('UI regression contracts', () => {
     )
   })
 
-  test('runtime component icons are covered by the UnoCSS safelist', () => {
-    expect([...iconSafelist].sort()).toEqual(
-      [
-        'i-mdi:align-horizontal-left',
-        'i-mdi:align-horizontal-right',
-        'i-mdi:arrow-left-right-bold',
-        'i-mdi:check',
-        'i-mdi:chevron-down',
-        'i-mdi:chevron-up',
-        'i-mdi:clock-time-four-outline',
-        'i-mdi:close',
-        'i-mdi:delete-outline',
-        'i-mdi:drag-vertical',
-        'i-mdi:file-document-outline',
-        'i-mdi:inbox-outline',
-        'i-mdi:magnify',
-        'i-mdi:menu',
-        'i-mdi:refresh',
-        'i-mdi:search',
-        'i-mdi:tally-mark-5',
-      ].sort()
+  test('runtime component icons are covered by the UnoCSS safelist', async () => {
+    const files = new Bun.Glob('dist/**/*.js').scanSync({
+      cwd: installedNaiveUiComponentsRoot,
+      absolute: true,
+    })
+    const sources = await Promise.all(
+      [...files].map(file => Bun.file(file).text())
     )
+    const used = new Set(
+      sources.flatMap(source => source.match(/i-mdi:[a-z0-9-]+/g) ?? [])
+    )
+    expect([...iconSafelist].sort()).toEqual([...used].sort())
   })
 
   test('highlighting stays enabled and navigation does not wait for auxiliary permissions', async () => {

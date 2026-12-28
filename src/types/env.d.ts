@@ -14,6 +14,8 @@ import type { DefineComponent, App } from 'vue'
 
 declare global {
   const __LOGIN_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __TREE_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __SPLIT_PANE_ICONS__: import('@iconify-json/mdi').IconifyJSON
   const __WORKSPACE_ICONS__: import('@iconify-json/mdi').IconifyJSON
 }
 

@@ -253,7 +253,6 @@
           </template>
 
           <C_Table
-            ref="tableRef"
             :data="view.resources.filteredData"
             :columns="view.resources.tableColumns"
             :loading="view.resources.loading"
@@ -691,6 +690,7 @@
                   clearable
                   style="width: 120px"
                   :options="view.audit.actionOptions"
+                  @update:value="view.audit.applyFilter"
                 />
                 <NSelect
                   v-if="view.mockMode"
@@ -699,6 +699,7 @@
                   clearable
                   style="width: 120px"
                   :options="view.audit.targetOptions"
+                  @update:value="view.audit.applyFilter"
                 />
               </NSpace>
             </NSpace>
@@ -909,7 +910,6 @@
       :data="view.resourceDetail.current || {}"
       :config="view.resourceDetail.config"
       title="权限详情"
-      :loading="view.resourceDetail.loading"
       @close="view.resourceDetail.close"
     />
 
@@ -949,8 +949,7 @@
   defineOptions({ name: 'PermissionManage' })
   const controller = usePermissionManagement()
   const view = proxyRefs(controller)
-  const { permissionImport, tableRef } = controller
-  const { inputRef: importInputRef } = permissionImport
+  const { inputRef: importInputRef } = controller.permissionImport
 </script>
 
 <style scoped lang="scss">

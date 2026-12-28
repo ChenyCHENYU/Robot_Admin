@@ -189,6 +189,31 @@ test('场景下载失败保留首帧和登录功能，网络恢复后可重新�
   })
 })
 
+test('省流量时先显示首帧，用户开启后再请求互动模型', async ({ page }) => {
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { saveData: true, effectiveType: '4g' },
+    })
+  })
+  const resources: string[] = []
+  page.on('request', request => {
+    const { pathname } = new URL(request.url())
+    if (/\.(splinecode|wasm)$|\/spline\/.*runtime\.js$/.test(pathname))
+      resources.push(pathname)
+  })
+  await page.goto('/#/login')
+  const activate = page.getByRole('button', { name: '开启 3D 互动' })
+  await expect(activate).toBeVisible()
+  await expect(page.locator('.spline-poster')).toBeVisible()
+  await expect(page.locator('.spline-background canvas')).toHaveCount(0)
+  expect(resources).toEqual([])
+  await activate.click()
+  await expect(page.locator('.spline-background canvas.is-ready')).toBeVisible({
+    timeout: 30_000,
+  })
+  expect(resources.filter(path => path.endsWith('.splinecode'))).toHaveLength(1)
+})
+
 test('窄屏减少动效时默认显示首帧，主动开启后才加载 3D', async ({ page }) => {
   await page.setViewportSize({ width: 390, height: 844 })
   await page.emulateMedia({ reducedMotion: 'reduce' })

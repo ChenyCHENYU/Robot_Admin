@@ -32,6 +32,8 @@ import {
 import { DEFAULT_MENU_FORM_DATA } from '@/api/d_menu'
 import type { DictFormData } from '@/api/dictionary-manage.contract'
 import { deferred } from './d_deferred'
+import { isMockDataMode } from '@/config/dataMode'
+import { useProjectReport } from '@/views/dashboard/shared/useProjectReport'
 import { updateUserApi } from '@/api/user-manage'
 import {
   getRoleGrantsApi,
@@ -57,7 +59,10 @@ import {
 } from '@/api/account'
 import { EMPTY_PROFILE } from '@/views/account/profile/data'
 
-vi.mock('@/config/dataMode', () => ({ isMockDataMode: () => false }))
+vi.mock('@/config/dataMode', () => ({
+  isMockDataMode: vi.fn(() => false),
+  MOCK_READ_DELAY: 0,
+}))
 vi.mock('@robot-admin/request-core/axios', () => ({
   getData: vi.fn(),
   postData: vi.fn(),
@@ -460,4 +465,67 @@ test('Remote治理能力保留字段读写均未接入，范围摘要不伪装�
   ).rejects.toThrow('尚不支持范围或字段规则保存')
   expect(putData).not.toHaveBeenCalled()
   expect(postData).not.toHaveBeenCalled()
+})
+
+test('演示审计先按目标筛选再分页，列表、总量和动作条件一致', async () => {
+  await vi.mocked(isMockDataMode).withImplementation(
+    () => true,
+    async () => {
+      const query = { page: 1, pageSize: 1, targetType: 'menu' }
+      const { data } = await getPermissionAuditLogsPageApi(query)
+      expect(data.total).toBe(1)
+      expect(data.list[0].targetType).toBe('menu')
+      const empty = await getPermissionAuditLogsPageApi({
+        ...query,
+        action: 'unknown',
+      })
+      expect(empty.data).toMatchObject({ list: [], total: 0 })
+    }
+  )
+})
+
+test('工程报告只接收最后一次刷新，失败后可重试，卸载取消在途请求', async () => {
+  const first = deferred<Response>()
+  const last = deferred<Response>()
+  const response = (vueFiles: number) =>
+    Response.json({ schemaVersion: 1, inventory: { routes: [], vueFiles } })
+  const request = vi
+    .spyOn(globalThis, 'fetch')
+    .mockReturnValueOnce(first.promise)
+    .mockResolvedValueOnce(response(2))
+    .mockResolvedValueOnce(Response.json({ schemaVersion: 0 }))
+    .mockResolvedValueOnce(response(3))
+    .mockReturnValueOnce(last.promise)
+  let view!: ReturnType<typeof useProjectReport>
+  const wrapper = mount(
+    defineComponent({
+      /** 挂载真实报告查询以验证卸载时的请求取消。 */
+      setup() {
+        view = useProjectReport()
+        return () => null
+      },
+    })
+  )
+  try {
+    await view.refresh()
+    expect(request.mock.calls[0][1]?.signal?.aborted).toBe(true)
+    first.resolve(response(1))
+    await flushPromises()
+    expect(view.report.value?.inventory.vueFiles).toBe(2)
+    await view.refresh()
+    expect(view.failed.value).toBe(true)
+    expect(view.report.value?.inventory.vueFiles).toBe(2)
+    await view.refresh()
+    expect(view.failed.value).toBe(false)
+    expect(view.report.value?.inventory.vueFiles).toBe(3)
+    const pending = view.refresh()
+    wrapper.unmount()
+    expect(request.mock.calls.at(-1)?.[1]?.signal?.aborted).toBe(true)
+    last.reject(new DOMException('已取消', 'AbortError'))
+    await pending
+    expect(view.failed.value).toBe(false)
+    expect(view.loading.value).toBe(false)
+  } finally {
+    request.mockRestore()
+  }
 })
