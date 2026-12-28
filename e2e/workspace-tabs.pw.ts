@@ -114,7 +114,7 @@ for (const mode of ['light', 'dark', 'reduced-motion'] as const) {
       await expect(note).toHaveValue('标签往返保留的未保存草稿')
       await expect(page.getByTestId('draft-status')).toHaveText('有未保存修改')
       await expect(
-        page.getByRole('heading', { name: '销售订单协同', exact: true })
+        page.getByRole('heading', { name: '订单协同', exact: true })
       ).toBeInViewport()
       await expect(page.locator('.form-search-card')).toBeInViewport({
         ratio: 1,
@@ -172,7 +172,7 @@ for (const mode of ['light', 'dark', 'reduced-motion'] as const) {
     await page.locator(`.tags-track [data-path="${workbenchPath}"]`).click()
     await expect(note).toHaveValue('标签往返保留的未保存草稿')
     await expect(
-      page.getByRole('heading', { name: '销售订单协同', exact: true })
+      page.getByRole('heading', { name: '订单协同', exact: true })
     ).toBeInViewport()
     await expect(page.locator('.form-search-card')).toBeInViewport({ ratio: 1 })
     await page.screenshot({

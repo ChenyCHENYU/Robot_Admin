@@ -24,7 +24,7 @@ export const workspaceSearchCommands = [
   },
   {
     key: 'shipping-workspace',
-    label: '打开发运协同指挥台',
+    label: '打开物流调度',
     description: '前往发运任务池、看板与装车排班',
     path: '/production-sales/shipping',
   },

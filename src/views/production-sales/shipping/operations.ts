@@ -11,7 +11,7 @@ import type { ActionItem, FormOption } from '@robot-admin/naive-ui-components'
 import { useFormModalEditor } from '@robot-admin/naive-ui-components/C_FormModal'
 import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
 
-import { parseShippingWindow, type Shipment } from './data'
+import { DESTINATION_OPTIONS, parseShippingWindow, type Shipment } from './data'
 
 const SHIPPING_WINDOW_ERROR =
   '请填写有效的装车窗口，结束时间须晚于开始时间（如 09:00 — 10:00）'
@@ -38,10 +38,7 @@ export const SHIPMENT_EDIT_FIELDS: FormOption<Shipment>[] = [
     prop: 'destination',
     label: '目的地',
     type: 'select',
-    children: ['南京港', '无锡库', '南通港'].map(value => ({
-      value,
-      label: value,
-    })),
+    children: DESTINATION_OPTIONS,
     rules: [SPEC_RULES.requiredText('请选择目的地')],
   },
   {
@@ -136,7 +133,7 @@ export function useShipmentOperations(context: {
         no: `DN-261029-${String(number).padStart(3, '0')}`,
         customer: '',
         grade: 'Q355B',
-        destination: '南京港',
+        destination: DESTINATION_OPTIONS[0].value,
         weightKg: 22800,
         window: '15:00 — 16:00',
         plate: '',

@@ -12,8 +12,8 @@ import { buildTablePreferenceScope } from '../src/utils/d_tablePreferences'
 const route = '/#/demo/table-manage/mach-table'
 const preferenceScope = buildTablePreferenceScope({
   userId: 'mock-user:cheny',
-  tenantId: 'jiangsu-jinheng',
-  companyId: 'nanjing',
+  tenantId: 'demo-tech',
+  companyId: 'hq',
 })!
 const preferenceKey = `mach-table:grid-state:${JSON.stringify([
   preferenceScope,

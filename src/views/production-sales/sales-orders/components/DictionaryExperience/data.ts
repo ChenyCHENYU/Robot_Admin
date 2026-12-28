@@ -114,7 +114,7 @@ export const TABLE_COLUMNS = defineTableColumns<ExampleRow>([
 /** 同一选项源供表单、搜索、详情、两种表格消费，所有按钮仅操作本次体验实例。 */
 export function useDictionaryExperience() {
   const app = useDictionaries()
-  const organization = ref('南京工厂')
+  const organization = ref('星辰一厂')
   const requests = ref(0)
   let nextResult: 'error' | 'empty' | undefined
   const dictionaries = createDictionaryStore(
@@ -213,7 +213,7 @@ export function useDictionaryExperience() {
   }
   const switchOrganization = () => {
     organization.value =
-      organization.value === '南京工厂' ? '上海工厂' : '南京工厂'
+      organization.value === '星辰一厂' ? '星辰二厂' : '星辰一厂'
     dictionaries.setScope(organization.value)
   }
   return {

@@ -42,8 +42,8 @@ export function resolveExternalLink(
 
 const RESTRICTED_IFRAME_SANDBOX = 'allow-scripts allow-forms allow-popups'
 const TRUSTED_DOCUMENT_ORIGINS = new Set([
-  'https://www.tzagileteam.com',
-  'https://tzagileteam.com',
+  'https://www.tzat.top',
+  'https://tzat.top',
 ])
 
 /** 仅可信跨域文档保留原始来源以支持模块与存储；站内及其他外链保持隔离。 */

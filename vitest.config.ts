@@ -11,9 +11,13 @@ import vue from '@vitejs/plugin-vue'
 import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import { createAutoImportConfig } from './src/config/vite/viteAutoImportConfig.ts'
-import { projectComponentGlobs } from './src/config/vite/viteComponentsConfig.ts'
+import {
+  projectComponentGlobs,
+  shellIcons,
+} from './src/config/vite/viteComponentsConfig.ts'
 
 export default defineConfig({
+  define: shellIcons,
   plugins: [
     vue(),
     createAutoImportConfig(false),

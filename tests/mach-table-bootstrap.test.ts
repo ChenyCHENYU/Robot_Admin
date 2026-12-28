@@ -43,12 +43,12 @@ test('产销预设继承数字分页和表头能力，并保留明细与主列�
       pageSizeOptions: [10, 20, 50],
     },
   })
-  const replica = resolveMachTableGridOptions(
+  const manufacturing = resolveMachTableGridOptions(
     config,
-    ['list', 'replica-paged'],
+    ['list', 'manufacturing-paged'],
     {}
   ).options
-  expect(replica).toMatchObject({
+  expect(manufacturing).toMatchObject({
     headerHeight: 32,
     defaultColDef: { minWidth: 72, filter: false, sortable: false },
     pagination: { variant: 'numbered', showTotal: true, showPageJump: true },

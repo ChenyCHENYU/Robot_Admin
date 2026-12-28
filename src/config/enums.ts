@@ -13,8 +13,8 @@ export const ORDER_STATUS_OPTIONS = defineEnum([
   { value: 2, label: '已完成' },
 ])
 
-// 复刻页共用同一组演示工厂编码，避免筛选值和示例数据各自维护。
+// 制造执行页共用同一组演示工厂编码，避免筛选值和示例数据各自维护。
 export const STEEL_DEMO_FACTORY_OPTIONS = [
-  { label: '烟台工厂', value: 'YTS0' },
-  { label: '演示二厂', value: 'DEMO2' },
+  { label: '星辰一厂', value: 'F001' },
+  { label: '星辰二厂', value: 'F002' },
 ]

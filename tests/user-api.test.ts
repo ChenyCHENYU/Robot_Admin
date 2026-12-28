@@ -50,10 +50,10 @@ test('同账号的公司主部门、成员启停和移出互不影响其他公�
     remark: '',
     companyName: '',
     contactPerson: '',
-    contextId: 'jinheng-nanjing',
+    contextId: 'demo-hq',
     memberships: [
-      { contextId: 'jinheng-nanjing', isPrimary: true, roleId: 'auditor' },
-      { contextId: 'jinheng-xian', isPrimary: false, roleId: 'auditor' },
+      { contextId: 'demo-hq', isPrimary: true, roleId: 'auditor' },
+      { contextId: 'demo-ops', isPrimary: false, roleId: 'auditor' },
     ],
   }
   const read = async (contextId: string) =>
@@ -67,58 +67,58 @@ test('同账号的公司主部门、成员启停和移出互不影响其他公�
     ).data.list[0]
   try {
     await createUserApi(draft)
-    const first = await read('jinheng-nanjing')
-    const second = await read('jinheng-xian')
+    const first = await read('demo-hq')
+    const second = await read('demo-ops')
     expect(first.deptId).toBe('dept_1')
     expect(second.deptId).toBeUndefined()
     await updateUserApi(second.id, {
       ...draft,
       deptId: 'dept_2',
-      contextId: 'jinheng-xian',
+      contextId: 'demo-ops',
       revision: second.revision,
       membershipRevision: second.membershipRevision,
       memberships: getMockDirectoryUser(username)!.memberships,
     })
-    expect((await read('jinheng-nanjing')).deptId).toBe('dept_1')
-    expect((await read('jinheng-xian')).deptId).toBe('dept_2')
-    const currentFirst = await read('jinheng-nanjing')
+    expect((await read('demo-hq')).deptId).toBe('dept_1')
+    expect((await read('demo-ops')).deptId).toBe('dept_2')
+    const currentFirst = await read('demo-hq')
     await updateUserStatusApi(
       first.id,
       0,
       currentFirst.membershipRevision,
-      'jinheng-nanjing'
+      'demo-hq'
     )
-    expect((await read('jinheng-xian')).status).toBe(1)
+    expect((await read('demo-ops')).status).toBe(1)
     expect(getMockAuthContexts(username).map(context => context.id)).toEqual([
-      'jinheng-xian',
+      'demo-ops',
     ])
     const validContexts = getMockAuthContexts(username)
     expect(validContexts.filter(context => context.isPrimary)).toHaveLength(1)
-    expect(resolveLoginAuthContext(validContexts, 'jinheng-xian').id).toBe(
-      'jinheng-xian'
+    expect(resolveLoginAuthContext(validContexts, 'demo-ops').id).toBe(
+      'demo-ops'
     )
     // 不把已失效的选择静默替换为当前默认公司。
     expect(() =>
-      resolveLoginAuthContext(validContexts, 'jinheng-nanjing')
+      resolveLoginAuthContext(validContexts, 'demo-hq')
     ).toThrow('所选公司已不可用')
     // 显式合法选择不依赖旧接口是否提供默认标记；缺省仍必须有唯一主公司。
     const withoutDefault = validContexts.map(context => ({
       ...context,
       isPrimary: false,
     }))
-    expect(resolveLoginAuthContext(withoutDefault, 'jinheng-xian').id).toBe(
-      'jinheng-xian'
+    expect(resolveLoginAuthContext(withoutDefault, 'demo-ops').id).toBe(
+      'demo-ops'
     )
     expect(() => resolveLoginAuthContext(withoutDefault)).toThrow(
       '主公司配置异常'
     )
     await deleteUserApi(
       first.id,
-      (await read('jinheng-nanjing')).membershipRevision,
-      'jinheng-nanjing'
+      (await read('demo-hq')).membershipRevision,
+      'demo-hq'
     )
-    expect(await read('jinheng-nanjing')).toBeUndefined()
-    expect((await read('jinheng-xian')).deptId).toBe('dept_2')
+    expect(await read('demo-hq')).toBeUndefined()
+    expect((await read('demo-ops')).deptId).toBe('dept_2')
   } finally {
     MOCK_USER_DATA.splice(0, MOCK_USER_DATA.length, ...original)
     if (descriptor)
@@ -153,7 +153,7 @@ test('用户 CRUD 不依赖页面，草稿和查询快照隔离，状态与登�
       companyName: '',
       contactPerson: '',
       memberships: [
-        { contextId: 'jinheng-nanjing', isPrimary: true, roleId: 'auditor' },
+        { contextId: 'demo-hq', isPrimary: true, roleId: 'auditor' },
       ],
     })
     const pending = createUserApi(draft)
@@ -164,7 +164,7 @@ test('用户 CRUD 不依赖页面，草稿和查询快照隔离，状态与登�
       keyword: draft.username,
       page: 1,
       pageSize: 20,
-      contextId: 'jinheng-nanjing',
+      contextId: 'demo-hq',
     }
     const row = (await getUserListApi(query)).data.list[0]!
     expect(row.nickname).toBe('原始草稿')
@@ -193,7 +193,7 @@ test('用户 CRUD 不依赖页面，草稿和查询快照隔离，状态与登�
     )
     expect(getMockAuthContexts(draft.username)).toEqual([])
     expect(
-      (await getUserListApi({ ...query, contextId: 'tianzhi-xian' })).data.total
+      (await getUserListApi({ ...query, contextId: 'demo-plant' })).data.total
     ).toBe(0)
     await deleteUserApi(row.id, 2)
     expect((await getUserListApi(query)).data.total).toBe(0)

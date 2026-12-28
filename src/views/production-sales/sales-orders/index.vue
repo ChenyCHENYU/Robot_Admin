@@ -19,9 +19,9 @@
     <C_Density density="compact">
       <header class="business-page-heading">
         <div>
-          <p class="business-page-heading__eyebrow">产销业务 / 销售中心</p>
+          <p class="business-page-heading__eyebrow">业务实战 / 销售中心</p>
           <div class="business-page-heading__title">
-            <h1>销售订单协同</h1>
+            <h1>订单协同</h1>
             <NTag
               size="small"
               :bordered="false"

@@ -53,7 +53,7 @@
           "name": "dashboard-statistics",
           "component": "/dashboard/statistics/index",
           "meta": {
-            "icon": "uil:statistics",
+            "icon": "mdi:chart-bar",
             "title": "统计页",
             "hidden": false,
             "full": false,
@@ -69,9 +69,9 @@
       "component": "layout",
       "redirect": "/production-sales/production-plan",
       "meta": {
-        "title": "产销业务",
+        "title": "业务实战",
         "icon": "mdi:view-dashboard-outline",
-        "hidden": true,
+        "hidden": false,
         "keepAlive": false
       },
       "children": [
@@ -80,7 +80,7 @@
           "name": "production-sales-production-plan",
           "component": "/production-sales/production-plan/index",
           "meta": {
-            "title": "生产计划调度",
+            "title": "智能排产",
             "icon": "mdi:table-large",
             "hidden": false,
             "keepAlive": true,
@@ -92,7 +92,7 @@
           "name": "production-sales-production-actual",
           "component": "/production-sales/production-actual/index",
           "meta": {
-            "title": "炉次实绩记录",
+            "title": "生产实绩",
             "icon": "mdi:file-document-outline",
             "hidden": false,
             "keepAlive": true,
@@ -104,7 +104,7 @@
           "name": "production-sales-sales-orders",
           "component": "/production-sales/sales-orders/index",
           "meta": {
-            "title": "销售订单协同",
+            "title": "订单协同",
             "icon": "mdi:table",
             "hidden": false,
             "keepAlive": true,
@@ -116,7 +116,7 @@
           "name": "production-sales-shipping",
           "component": "/production-sales/shipping/index",
           "meta": {
-            "title": "发运协同指挥台",
+            "title": "物流调度",
             "icon": "mdi:view-dashboard-outline",
             "hidden": false,
             "keepAlive": true,
@@ -129,7 +129,7 @@
           "component": "/production-sales/remote-workbench/index",
           "meta": {
             "icon": "mdi:cloud-sync-outline",
-            "title": "远程订单协同",
+            "title": "远程数据工作台",
             "hidden": false,
             "affix": false,
             "keepAlive": true,
@@ -142,7 +142,7 @@
           "component": "/production-sales/production-matrix/index",
           "meta": {
             "icon": "mdi:table-large",
-            "title": "生产检测矩阵",
+            "title": "质量检测矩阵",
             "hidden": false,
             "affix": false,
             "keepAlive": true,
@@ -150,11 +150,11 @@
           }
         },
         {
-          "path": "replica-demo",
-          "name": "production-sales-replica-demo",
-          "redirect": "/production-sales/replica-demo/ladle",
+          "path": "manufacturing",
+          "name": "production-sales-manufacturing",
+          "redirect": "/production-sales/manufacturing/ladle",
           "meta": {
-            "title": "复刻 Demo",
+            "title": "制造执行",
             "icon": "mdi:view-grid-outline",
             "hidden": false,
             "keepAlive": false
@@ -162,10 +162,10 @@
           "children": [
             {
               "path": "ladle",
-              "name": "production-sales-replica-ladle",
-              "component": "/production-sales/replica-demo/ladle/index",
+              "name": "production-sales-manufacturing-ladle",
+              "component": "/production-sales/manufacturing/ladle/index",
               "meta": {
-                "title": "钢包管理",
+                "title": "生产器具管理",
                 "icon": "mdi:table",
                 "hidden": false,
                 "keepAlive": true,
@@ -174,10 +174,10 @@
             },
             {
               "path": "dispatch",
-              "name": "production-sales-replica-dispatch",
-              "component": "/production-sales/replica-demo/dispatch/index",
+              "name": "production-sales-manufacturing-dispatch",
+              "component": "/production-sales/manufacturing/dispatch/index",
               "meta": {
-                "title": "炼钢计划调度管理",
+                "title": "作业计划调度",
                 "icon": "mdi:table-large",
                 "hidden": false,
                 "keepAlive": true,
@@ -186,10 +186,10 @@
             },
             {
               "path": "tracking",
-              "name": "production-sales-replica-tracking",
-              "component": "/production-sales/replica-demo/tracking/index",
+              "name": "production-sales-manufacturing-tracking",
+              "component": "/production-sales/manufacturing/tracking/index",
               "meta": {
-                "title": "生产作业进程跟踪",
+                "title": "工序进度跟踪",
                 "icon": "mdi:chart-timeline",
                 "hidden": false,
                 "keepAlive": true,
@@ -198,10 +198,10 @@
             },
             {
               "path": "heat-confirm",
-              "name": "production-sales-replica-heat-confirm",
-              "component": "/production-sales/replica-demo/heat-confirm/index",
+              "name": "production-sales-manufacturing-heat-confirm",
+              "component": "/production-sales/manufacturing/heat-confirm/index",
               "meta": {
-                "title": "炉次确认管理",
+                "title": "生产批次确认",
                 "icon": "mdi:clipboard-check-outline",
                 "hidden": false,
                 "keepAlive": true,
@@ -210,10 +210,10 @@
             },
             {
               "path": "transfer",
-              "name": "production-sales-replica-transfer",
-              "component": "/production-sales/replica-demo/transfer/index",
+              "name": "production-sales-manufacturing-transfer",
+              "component": "/production-sales/manufacturing/transfer/index",
               "meta": {
-                "title": "钢水转移实绩",
+                "title": "物料转移与分摊",
                 "icon": "mdi:swap-horizontal",
                 "hidden": false,
                 "keepAlive": true,
@@ -222,8 +222,8 @@
             },
             {
               "path": "base-data",
-              "name": "production-sales-replica-base-data",
-              "redirect": "/production-sales/replica-demo/base-data/base-master",
+              "name": "production-sales-manufacturing-base-data",
+              "redirect": "/production-sales/manufacturing/base-data/base-master",
               "meta": {
                 "title": "基础数据",
                 "icon": "mdi:database-outline",
@@ -233,10 +233,10 @@
               "children": [
                 {
                   "path": "base-master",
-                  "name": "production-sales-replica-base-master",
-                  "component": "/production-sales/replica-demo/base-master/index",
+                  "name": "production-sales-manufacturing-base-master",
+                  "component": "/production-sales/manufacturing/base-master/index",
                   "meta": {
-                    "title": "基础资料维护",
+                    "title": "物料档案",
                     "icon": "mdi:table",
                     "hidden": false,
                     "keepAlive": true,
@@ -245,10 +245,10 @@
                 },
                 {
                   "path": "material-source",
-                  "name": "production-sales-replica-material-source",
-                  "component": "/production-sales/replica-demo/material-source/index",
+                  "name": "production-sales-manufacturing-material-source",
+                  "component": "/production-sales/manufacturing/material-source/index",
                   "meta": {
-                    "title": "ID料源定义",
+                    "title": "物料来源",
                     "icon": "mdi:package-variant",
                     "hidden": false,
                     "keepAlive": true,
@@ -257,10 +257,10 @@
                 },
                 {
                   "path": "smelting-time",
-                  "name": "production-sales-replica-smelting-time",
-                  "component": "/production-sales/replica-demo/smelting-time/index",
+                  "name": "production-sales-manufacturing-smelting-time",
+                  "component": "/production-sales/manufacturing/smelting-time/index",
                   "meta": {
-                    "title": "冶炼时间维护",
+                    "title": "工艺工时维护",
                     "icon": "mdi:clock-outline",
                     "hidden": false,
                     "keepAlive": true,
@@ -331,7 +331,7 @@
           "name": "demo-steps",
           "component": "/demo/31-steps/index",
           "meta": {
-            "icon": "streamline-sharp:steps-number",
+            "icon": "mdi:format-list-numbered",
             "title": "步骤条",
             "hidden": false,
             "full": false,
@@ -496,6 +496,19 @@
                 "affix": false,
                 "keepAlive": false
               }
+            },
+            {
+              "path": "mach-report",
+              "name": "demo-mach-report",
+              "component": "/demo/59-mach-report/index",
+              "meta": {
+                "icon": "mdi:file-chart-outline",
+                "title": "MachReport",
+                "hidden": false,
+                "full": false,
+                "affix": false,
+                "keepAlive": false
+              }
             }
           ]
         },
@@ -648,7 +661,7 @@
           "name": "file-preview",
           "component": "/demo/32-file-preview/index",
           "meta": {
-            "icon": "material-symbols-light:preview-outline-sharp",
+            "icon": "mdi:file-eye-outline",
             "title": "文件预览",
             "hidden": false,
             "full": false,
@@ -661,7 +674,7 @@
           "name": "v-table-gantt",
           "component": "/demo/33-v-table-gantt/index",
           "meta": {
-            "icon": "fluent:gantt-chart-24-regular",
+            "icon": "mdi:chart-gantt",
             "title": "甘特图",
             "hidden": false,
             "full": false,
@@ -898,7 +911,7 @@
           "name": "work-flow",
           "component": "/demo/28-work-flow-editor/index",
           "meta": {
-            "icon": "streamline-freehand:business-workflow-merge-2",
+            "icon": "mdi:vector-polyline",
             "title": "工作流编辑器",
             "hidden": false,
             "full": false,
@@ -911,7 +924,7 @@
           "name": "antv-x6",
           "component": "/demo/29-antv-x6-editor/index",
           "meta": {
-            "icon": "simple-icons:antv",
+            "icon": "mdi:vector-square",
             "title": "图编辑引擎",
             "hidden": false,
             "full": false,
@@ -1263,7 +1276,7 @@
           "name": "sys-dictionary-manage",
           "component": "/sys-manage/dictionary-manage/index",
           "meta": {
-            "icon": "material-symbols:dictionary-outline-rounded",
+            "icon": "mdi:book-open-page-variant-outline",
             "title": "字典管理",
             "hidden": false,
             "full": false,
@@ -1289,7 +1302,7 @@
           "name": "sys-role-manage",
           "component": "/sys-manage/role-manage/index",
           "meta": {
-            "icon": "oui:app-users-roles",
+            "icon": "mdi:account-key-outline",
             "title": "角色管理",
             "hidden": false,
             "full": false,
@@ -1333,7 +1346,7 @@
           "meta": {
             "icon": "mdi:file-document-edit",
             "title": "内嵌文档",
-            "link": "https://www.tzagileteam.com/",
+            "link": "https://www.tzat.top/",
             "external": false,
             "hidden": false,
             "full": false,
@@ -1348,7 +1361,7 @@
           "meta": {
             "icon": "mdi:file-document-box-search",
             "title": "线上文档",
-            "link": "https://www.tzagileteam.com",
+            "link": "https://www.tzat.top/",
             "hidden": false,
             "full": false,
             "affix": false,
@@ -1477,7 +1490,7 @@
           "name": "about",
           "component": "/about/index",
           "meta": {
-            "icon": "ix:about-filled",
+            "icon": "mdi:information-outline",
             "title": "关于",
             "hidden": false,
             "affix": false,

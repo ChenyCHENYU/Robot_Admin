@@ -23,6 +23,11 @@
     height: 36px;
     object-fit: contain;
     border-radius: 8px;
+    background: radial-gradient(
+      ellipse,
+      rgb(109 177 255 / 32%),
+      transparent 74%
+    );
   }
 
   &__copy {

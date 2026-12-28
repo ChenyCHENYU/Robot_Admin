@@ -59,6 +59,7 @@ export const useMenuManagement = () => {
   const dialog = useDialog()
   const confirms = new Set<DialogReactive>()
   const confirmDeletion = (options: DialogOptions) => {
+    if (confirms.size) return
     const confirm = dialog.warning({
       ...options,
       onPositiveClick: event =>
@@ -532,6 +533,8 @@ export const useMenuManagement = () => {
     {
       key: 'delete',
       disabled: busy,
+      // 点击只打开确认框，取消后允许立即重试。实际删除由确认框和 busy 保护。
+      cooldownMs: 0,
       onClick: () => handleDeletePermission(permission),
     },
   ]

@@ -26,6 +26,7 @@ export default defineConfig({
       ignoreAttributes: [
         'placeholder',
         'fill',
+        'stroke',
         'opacity',
         'stroke-opacity',
         'font-size',

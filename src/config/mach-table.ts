@@ -15,7 +15,7 @@ const production = {
   defaultColDef: { minWidth: 88 },
 } as const
 
-const replica = {
+const manufacturing = {
   rowKey: 'id',
   rowHeight: 30,
   headerHeight: 32,
@@ -50,9 +50,9 @@ export default {
       },
     },
     'compact-pagination': { pagination: COMPACT_TABLE_PAGINATION },
-    replica: { ...replica, pagination: false },
-    'replica-paged': {
-      ...replica,
+    manufacturing: { ...manufacturing, pagination: false },
+    'manufacturing-paged': {
+      ...manufacturing,
       pagination: { ...productionPages, showTotal: true, showPageJump: true },
     },
   },

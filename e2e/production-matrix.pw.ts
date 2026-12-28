@@ -271,21 +271,12 @@ test('真实CSV/XLSX文件与完整打印报告保留同一检测值、时间及
         record.判定 === '未取样'
     )
   ).toBe(true)
-  await page.evaluate(() => {
-    const open = window.open.bind(window)
-    window.open = (...args) => {
-      const popup = open(...args)
-      if (popup) popup.print = () => undefined
-      return popup
-    }
-  })
-  const printed = page.waitForEvent('popup')
   await modal.getByRole('button', { name: '打印', exact: true }).click()
-  const popup = await printed
-  await expect(popup.locator('tbody tr')).toHaveCount(records.length)
-  await expect(popup.locator('tbody tr').nth(21)).toContainText('08:15')
-  expect(
-    await popup.locator('tbody tr').nth(21).locator('td').nth(7).innerText()
-  ).toBe('0')
-  await popup.close()
+  // MachReport 使用独立 iframe 打印全部页，屏幕预览仅挂载可见页。
+  const printed = page
+    .frameLocator('iframe[style*="visibility: hidden"]')
+    .locator('body')
+  await expect(printed).toContainText('08:15')
+  await expect(printed).toContainText('未取样')
+  await expect(printed).toContainText(String(records.at(-1)?.日期))
 })

@@ -114,7 +114,7 @@ export function useActualReview(context: {
         id: `REVIEW-${++sequence}`,
         heatId: current.value.id,
         heatNo: current.value.no,
-        reviewer: '陈雨',
+        reviewer: '复核员01',
         result: 'pass',
         note: '',
         time: '',

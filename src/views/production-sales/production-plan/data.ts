@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-29
  * @FilePath: /Robot_Admin/src/views/production-sales/production-plan/data.ts
- * @Description: 生产计划调度的字段、列、本地数据和纯计算
+ * @Description: 智能排产的字段、列、本地数据和纯计算
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import {

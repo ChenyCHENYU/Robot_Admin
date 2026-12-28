@@ -5,6 +5,7 @@
     "": {
       "name": "robot-admin",
       "dependencies": {
+        "@agile-team/mach-report": "2.30.3",
         "@agile-team/mach-table-vue": "0.42.18",
         "@antv/x6": "^2.19.2",
         "@iconify/vue": "^5.0.0",
@@ -16,7 +17,8 @@
         "@robot-admin/naive-ui-components": "0.43.10",
         "@robot-admin/request-core": "0.7.0",
         "@robot-admin/theme": "0.6.1",
-        "@splinetool/runtime": "^1.12.68",
+        "@splinetool/modelling-wasm": "1.12.98",
+        "@splinetool/runtime": "1.12.98",
         "@vercel/analytics": "^1.6.1",
         "@vercel/speed-insights": "^2.0.0",
         "@visactor/vtable-editors": "^1.26.7",
@@ -139,6 +141,8 @@
     "zod": "4.6.6",
   },
   "packages": {
+    "@agile-team/mach-report": ["@agile-team/mach-report@2.30.3", "", { "dependencies": { "@types/node": "^22.12.0" }, "peerDependencies": { "vue": "^3.2.47" }, "optionalPeers": ["vue"] }, "sha512-sBul5277zBNBPpZe0OdMZs9sYO42aG/M/cRuQRE24baTX3fjRbrSM+lFA/51mJqg6GtfIYkUcK8GlNZL4WpyZg=="],
+
     "@agile-team/mach-table": ["@agile-team/mach-table@0.42.18", "", {}, "sha512-BXIsO/vK1wi+PROaDxktydA2W0LfANMaX2cjz47ehtQxJt180+WnHAQT5dAbiI3aKCUMq6dvYNNxGnfStLvv+Q=="],
 
     "@agile-team/mach-table-vue": ["@agile-team/mach-table-vue@0.42.18", "", { "dependencies": { "@agile-team/mach-table": "0.42.18" }, "peerDependencies": { "vue": ">=3.2.0" } }, "sha512-+088YrZf3RCfbQ+DcEiwunGmyViGOvQ+1K4Nv95zDnizCJ7b2sGbbqqOIUIyAFTcSjqB8hTYVkEYmDokfVHZ2w=="],
@@ -836,6 +840,8 @@
     "@sindresorhus/base62": ["@sindresorhus/base62@1.0.0", "", {}, "sha512-TeheYy0ILzBEI/CO55CP6zJCSdSWeRtGnHy8U8dWSUH4I68iqTsy7HkMktR4xakThc9jotkPQUXT4ITdbV7cHA=="],
 
     "@sindresorhus/merge-streams": ["@sindresorhus/merge-streams@4.0.0", "", {}, "sha512-tlqY9xq5ukxTUZBmoOp+m61cqwQD5pHJtFY3Mn8CA8ps6yghLH/Hw8UPdqg4OLmFW3IFlcXnQNmo/dh8HzXYIQ=="],
+
+    "@splinetool/modelling-wasm": ["@splinetool/modelling-wasm@1.12.98", "", {}, "sha512-UOMd4fWOnoWnJb6XBiwKvk/Jxw+ScbkevcpviQea0Ssiz60m9+AVYNQutZYPpICV2LoReBoXD4hwNRaRfm6Qmw=="],
 
     "@splinetool/runtime": ["@splinetool/runtime@1.12.98", "", { "dependencies": { "on-change": "4.0.0", "semver-compare": "1.0.0" } }, "sha512-UWZH/+4XtNgMMgmDiWhZS55WOwUDGuTj4uH6fiZV6Jol3d3v3z1RRBObspx8GMio0HajOYGg7FJ8TZdyBdpW4A=="],
 

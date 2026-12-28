@@ -105,12 +105,46 @@
       </template>
     </C_LayoutContainer>
 
+    <!-- 快切只在正文中央跳动一次，慢导航交给 C_PageLoading。 -->
+    <svg
+      v-if="showRouteWave"
+      :key="route.path"
+      class="route-wave"
+      viewBox="0 0 56 56"
+      fill="none"
+      stroke="currentColor"
+      stroke-linecap="round"
+      aria-hidden="true"
+      focusable="false"
+      @animationend.self="showRouteWave = false"
+    >
+      <circle
+        cx="28"
+        cy="28"
+        r="24"
+        stroke-opacity=".15"
+      />
+      <circle
+        cx="28"
+        cy="28"
+        r="24"
+        stroke-dasharray="48 103"
+        stroke-width="2"
+      />
+      <path
+        d="M12 28h6l4-6 5 14 5-18 4 10h8"
+        stroke-width="2.5"
+        stroke-linejoin="round"
+      />
+    </svg>
+
     <!-- 全局设置抽屉 - 提升到布局切换之外，避免切换时被销毁 -->
     <C_Settings v-model:show="showSettings" />
   </div>
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import {
     C_LayoutContainer,
     normalizeLayoutMenus,
@@ -123,11 +157,13 @@
   import { s_settingsStore } from '@/stores/settings'
   import { translateRouteTitle } from '@/utils/plugins/i18n-route'
   import { prefetchRoute } from '@/router/routePrefetch'
+  import { pageLoading } from '@/router/pageLoading'
   import { createSidebarMenuTheme } from '@/config/theme/sidebar-menu'
   import { buildGroupedMenuData, getMenuGroupColor } from './data'
   import { SETTINGS_DRAWER_KEY } from './d_context'
 
   defineOptions({ name: 'C_Layout' })
+  addCollection(__WORKSPACE_ICONS__)
 
   // 创建并提供布局上下文（业务 Store → 包标准接口）
   useLayoutBridge()
@@ -144,6 +180,19 @@
   const settingsStore = s_settingsStore()
   const route = useRoute()
   const router = useRouter()
+  const showRouteWave = ref(false)
+  watch(
+    [() => route.path, pageLoading.visible],
+    ([path, loading], [previousPath]) => {
+      showRouteWave.value =
+        path !== previousPath &&
+        !loading &&
+        settingsStore.shouldEnableTransition &&
+        !matchMedia('(prefers-reduced-motion: reduce)').matches &&
+        // 加载结束后遮罩仍有离场过渡，连点时跳过这次心跳。
+        !document.querySelector('.c-page-loading')
+    }
+  )
 
   /** 菜单事件不向 Vue 返回导航 Promise；导航异常统一交给 router.onError。 */
   const navigateTo = (path: string): void => {

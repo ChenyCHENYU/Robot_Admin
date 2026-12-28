@@ -135,7 +135,69 @@
   min-width: 0;
 }
 
-// out-in 会等旧页离场才挂载新页。旧页保持到交接，动效只用于新页入场。
+// 跟随正文可视区，侧栏折叠、切换布局时无需重新测量。
+:deep(.n-layout-content:is(.app-content, .main-content)) {
+  anchor-name: --workspace-content;
+}
+
+// 表格的加载动画淡出后再让出位置，避免两个指示器重叠。
+:deep(.layout-container:has(.c-table-wrapper .c-loading) ~ .route-wave) {
+  visibility: hidden;
+}
+
+.route-wave {
+  position: fixed;
+  z-index: 1001;
+  top: 50%;
+  left: 50%;
+  position-anchor: --workspace-content;
+  top: anchor(center, 50%);
+  left: anchor(center, 50%);
+  translate: -50% -50%;
+  width: 56px;
+  border-radius: 50%;
+  pointer-events: none;
+  color: var(--app-primary);
+  background: var(--app-bg-content);
+  box-shadow:
+    0 4px 18px color-mix(in srgb, currentColor 18%, transparent),
+    0 1px 4px rgb(0 0 0 / 8%);
+  opacity: 0;
+  animation: route-wave 520ms ease-out;
+
+  circle[stroke-dasharray] {
+    transform-origin: center;
+    animation: route-orbit 520ms cubic-bezier(0.2, 0.65, 0.32, 1);
+  }
+}
+
+@keyframes route-wave {
+  0% {
+    opacity: 0;
+    transform: scale(0.8);
+  }
+  22% {
+    opacity: 1;
+    transform: scale(1.06);
+  }
+  42%,
+  55% {
+    opacity: 1;
+    transform: scale(1);
+  }
+  100% {
+    opacity: 0;
+    transform: scale(0.96);
+  }
+}
+
+@keyframes route-orbit {
+  to {
+    transform: rotate(1turn);
+  }
+}
+
+// 布局使用 out-in。旧页不等待离场，新页第一帧即可阅读和交互。
 @each $effect in fade-transform, fade-slide, fade-zoom {
   :deep(:is(.app-content, .main-content) .#{$effect}-leave-active) {
     transition: none;
@@ -143,15 +205,29 @@
     transform: none;
   }
 
-  :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
-    transition:
-      opacity 100ms ease-out,
-      transform 120ms ease-out;
+  :deep(:is(.app-content, .main-content) .#{$effect}-enter-from) {
+    opacity: 0.62;
+    transform: none;
   }
 
-  @media (prefers-reduced-motion: reduce) {
-    :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
+  :deep(:is(.app-content, .main-content) .#{$effect}-enter-active) {
+    transition:
+      opacity 180ms ease-out,
+      transform 220ms cubic-bezier(0.2, 0.75, 0.25, 1);
+
+    @media (prefers-reduced-motion: reduce) {
+      opacity: 1;
       transition: none;
     }
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  :deep(:is(.app-content, .main-content) .fade-slide-enter-from) {
+    transform: translateY(7px);
+  }
+
+  :deep(:is(.app-content, .main-content) .fade-zoom-enter-from) {
+    transform: scale(0.988);
   }
 }

@@ -268,8 +268,8 @@ test('历史快照非破坏升级，保留草稿偏好与已删消息，新审�
 }) => {
   const scope = notificationScopeKey({
     userId: 'mock-user:cheny',
-    tenantId: 'jiangsu-jinheng',
-    companyId: 'nanjing',
+    tenantId: 'demo-tech',
+    companyId: 'hq',
   })
   const key = `robot.notifications.v1:${scope}`
   const document = createNotificationDemoDocument(scope, new Date())

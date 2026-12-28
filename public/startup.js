@@ -21,9 +21,9 @@
       return null
     }
   }
-  const readSystemIsDark = () => {
+  const matchesMedia = query => {
     try {
-      return window.matchMedia('(prefers-color-scheme: dark)').matches
+      return window.matchMedia(query).matches
     } catch {
       return false
     }
@@ -41,7 +41,7 @@
   const designStyle = validStyles.has(savedStyle)
     ? savedStyle
     : 'glass-morphism'
-  const systemIsDark = readSystemIsDark()
+  const systemIsDark = matchesMedia('(prefers-color-scheme: dark)')
 
   let isDark = mode === 'dark' || (mode === 'system' && systemIsDark)
   if (designStyle === 'dark-tech' && !isDark) {
@@ -63,15 +63,25 @@
       return
     const { pathname, hash } = window.location
     const path = hash.startsWith('#/') ? hash.slice(1).split('?')[0] : pathname
-    if (path !== '/' && path !== '/login') return
-    for (const href of files.split(' ')) {
+    if (!['/', '/login'].includes(path)) return
+    const reduced = matchesMedia('(prefers-reduced-motion: reduce)')
+    files.split(' ').forEach(href => {
       const link = document.createElement('link')
       link.rel = 'preload'
-      link.as = href.endsWith('.css') ? 'style' : 'script'
-      link.crossOrigin = ''
+      if (/\.(splinecode|wasm)$/.test(href)) {
+        if (reduced) return
+        link.as = 'fetch'
+        link.crossOrigin = ''
+        link.fetchPriority = 'low'
+      } else if (/\.(png|webp)$/.test(href)) {
+        link.as = 'image'
+      } else {
+        link.as = href.endsWith('.css') ? 'style' : 'script'
+        link.crossOrigin = ''
+      }
       link.href = href
       document.head.append(link)
-    }
+    })
   }
   preloadLogin(document.currentScript?.dataset.login)
 })()

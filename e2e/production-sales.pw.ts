@@ -11,22 +11,22 @@ import type { Router } from 'vue-router'
 import { installMockAdminSession } from './auth-fixture'
 
 const pages = [
-  { path: 'production-plan', title: '生产计划调度', root: 'production-plan' },
+  { path: 'production-plan', title: '智能排产', root: 'production-plan' },
   {
     path: 'production-actual',
-    title: '炉次实绩记录',
+    title: '生产实绩',
     root: 'production-actual',
   },
-  { path: 'sales-orders', title: '销售订单协同', root: 'business-workbench' },
-  { path: 'shipping', title: '发运协同指挥台', root: 'shipping-workbench' },
+  { path: 'sales-orders', title: '订单协同', root: 'business-workbench' },
+  { path: 'shipping', title: '物流调度', root: 'shipping-workbench' },
   {
     path: 'remote-workbench',
-    title: '远程订单协同',
+    title: '远程数据工作台',
     root: 'remote-workbench',
   },
   {
     path: 'production-matrix',
-    title: '酸洗检测矩阵',
+    title: '质量检测矩阵',
     root: 'production-matrix',
   },
 ] as const

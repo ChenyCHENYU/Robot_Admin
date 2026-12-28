@@ -34,10 +34,24 @@
       </div>
     </div>
     <div
-      v-if="$slots.extra"
+      v-if="docsUrl || $slots.extra"
       class="v-title__actions"
-      ><slot name="extra"
-    /></div>
+    >
+      <NButton
+        v-if="docsUrl"
+        tag="a"
+        :href="docsUrl"
+        target="_blank"
+        rel="noopener noreferrer"
+        size="small"
+      >
+        <template #icon
+          ><C_Icon name="mdi:book-open-page-variant-outline"
+        /></template>
+        接入文档
+      </NButton>
+      <slot name="extra" />
+    </div>
   </div>
 </template>
 
@@ -50,6 +64,7 @@
       title: string
       description?: string
       icon?: string
+      docsUrl?: string
     }>(),
     {
       icon: 'mdi:file-document-outline',

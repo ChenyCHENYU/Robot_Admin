@@ -163,7 +163,7 @@
   font-size: 12px;
 }
 .matrix-report-grid {
-  height: 420px;
+  height: min(68dvh, 720px);
   max-height: calc(100dvh - 240px);
   min-height: 180px;
 }

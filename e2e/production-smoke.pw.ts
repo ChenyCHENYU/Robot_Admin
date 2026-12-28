@@ -20,7 +20,56 @@ const productionCsp =
     header => header.key === 'Content-Security-Policy'
   )?.value ?? ''
 
-test('生产 CSP 允许登录页所需的 WebAssembly 编译', async ({ page }) => {
+test('MachReport 从首页进入，按区域对账并按需导出 Excel 和中文 PDF', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  const fonts: string[] = []
+  page.on('request', request => {
+    if (
+      request.method() === 'GET' &&
+      request.url().endsWith('order-statement.otf')
+    )
+      fonts.push(request.url())
+  })
+  await page.goto('/#/home')
+  await page.locator('.home-entry[href*="mach-report"]').click()
+  const report = page.locator('.report-view')
+  await expect(report).toContainText('区域订单对账单')
+  const region = report.getByRole('combobox', { name: '订单区域' })
+  await region.selectOption({ label: '华东' })
+  const query = report.getByRole('button', { name: /查\s*询$/ })
+  await query.click()
+  await expect(report).toContainText('MT-2026-00001')
+  await expect(report).toContainText(/订单合计\s*138\s*383,960\.00/)
+
+  const exportReport = async (format: 'Excel' | 'PDF') => {
+    await report.getByRole('button', { name: '导出', exact: true }).click()
+    const pending = page.waitForEvent('download')
+    await report.getByRole('menuitem', { name: `导出 ${format}` }).click()
+    const file = await pending
+    expect(await file.failure()).toBeNull()
+    return readFileSync(await file.path())
+  }
+  const excel = await exportReport('Excel')
+  expect(excel.toString('ascii', 0, 2)).toBe('PK')
+  expect(fonts).toHaveLength(0)
+  const pdf = await exportReport('PDF')
+  expect(pdf.toString('ascii', 0, 5)).toBe('%PDF-')
+  expect(fonts).toHaveLength(1)
+  await report.getByRole('button', { name: /重\s*置$/ }).click()
+  await expect(region).toHaveValue('')
+  await query.click()
+  await expect(report).toContainText('华北区域')
+})
+
+test('生产 CSP 下屏蔽外站后，登录机器人仍能加载并在鼠标移动时渲染', async ({
+  page,
+  baseURL,
+}) => {
+  test.setTimeout(45_000)
+  const resources: string[] = []
+  await page.setViewportSize({ width: 1120, height: 700 })
   expect(productionCsp).toBeTruthy()
   expect(productionCsp).toContain("media-src 'self' data: blob: https:;")
 
@@ -40,6 +89,9 @@ test('生产 CSP 允许登录页所需的 WebAssembly 编译', async ({ page }) 
   `
 
   await page.route('**/*', async route => {
+    const url = new URL(route.request().url())
+    if (url.origin !== baseURL) return route.abort()
+    if (/\.(splinecode|wasm)$/.test(url.pathname)) resources.push(url.pathname)
     if (route.request().url().endsWith('/csp-probe.js')) {
       await route.fulfill({
         status: 200,
@@ -93,6 +145,64 @@ test('生产 CSP 允许登录页所需的 WebAssembly 编译', async ({ page }) 
       ).__cspProbe
   )
   expect(capabilities).toEqual({ jsEvalBlocked: true, wasmAvailable: true })
+  const canvas = page.locator('.spline-background canvas.is-ready')
+  await expect(canvas).toHaveCSS('opacity', '1', { timeout: 20_000 })
+  await expect(page.locator('.spline-poster')).toHaveCSS('opacity', '0')
+  expect(resources.filter(path => path.endsWith('.splinecode'))).toHaveLength(1)
+  expect(resources.filter(path => path.endsWith('/process.wasm'))).toHaveLength(
+    1
+  )
+  await page.mouse.move(510, 240)
+  const frame = await canvas.screenshot()
+  await page.mouse.move(1060, 240, { steps: 6 })
+  await expect
+    .poll(async () => (await canvas.screenshot()).equals(frame))
+    .toBe(false)
+})
+
+test('场景下载失败保留首帧和登录功能，网络恢复后可重新开启互动', async ({
+  page,
+}) => {
+  const icons: string[] = []
+  page.on('request', request => {
+    if (/api\.(iconify\.design|simplesvg\.com|unisvg\.com)/.test(request.url()))
+      icons.push(request.url())
+  })
+  await page.route('**/*.splinecode*', route => route.abort())
+  await page.goto('/#/login')
+  const poster = page.locator('.spline-poster')
+  await expect(
+    page.locator('link[rel="preload"][as="image"][href*="login-robot-"]')
+  ).toHaveCount(1)
+  await poster.evaluate(node => (node as HTMLImageElement).decode())
+  await expect(poster).toHaveCSS('opacity', '1')
+  await expect(page.locator('.login-logo')).toBeVisible()
+  await expect(page.locator('.c-login__input-icon svg').first()).toBeVisible()
+  const retry = page.getByRole('button', { name: '开启 3D 互动' })
+  await expect(retry).toBeVisible()
+  await expect(page.getByPlaceholder('请输入用户名')).toBeEditable()
+  expect(icons).toEqual([])
+  await page.unroute('**/*.splinecode*')
+  await retry.click()
+  await expect(page.locator('.spline-background canvas.is-ready')).toBeVisible({
+    timeout: 20_000,
+  })
+})
+
+test('窄屏减少动效时默认显示首帧，主动开启后才加载 3D', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.goto('/#/login')
+  await expect(page.locator('.spline-background canvas')).toHaveCount(0)
+  await expect(page.locator('link[rel="preload"][as="fetch"]')).toHaveCount(0)
+  const poster = await page.locator('.spline-poster').boundingBox()
+  const panel = await page.locator('.login-wrapper').boundingBox()
+  expect(poster!.y + poster!.height).toBeLessThanOrEqual(panel!.y)
+  await expect(page.locator('.c-login__submit-btn')).toBeInViewport()
+  await page.getByRole('button', { name: '开启 3D 互动' }).click()
+  await expect(page.locator('.spline-background canvas.is-ready')).toBeVisible({
+    timeout: 20_000,
+  })
 })
 
 test('未登录访问业务页会回到登录页，演示凭据保持可见', async ({ page }) => {

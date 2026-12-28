@@ -168,7 +168,7 @@ test('接口遵守取消，失败只消费一次，两个页面实例不会互�
     first.signal
   )
   expect((await second.api.getOrdersApi(params)).data.records[0].owner).toBe(
-    '陈雨'
+    '业务员01'
   )
 })
 

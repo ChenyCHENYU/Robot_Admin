@@ -6,7 +6,7 @@
 - `VITE_DEPLOYMENT_PROFILE=application` 表示真实业务部署，生产和预发必须使用 Remote 认证与数据源。
 - `VITE_DEPLOYMENT_PROFILE=demo` 只用于公开演示站，允许生产构建使用闭环 Mock；不能用于真实业务部署。
 - `VITE_DATA_MODE` 独立控制业务数据源，避免演示数据静默进入真实业务流程。
-- `VITE_ROUTE_IDLE_PREFETCH=true` 在登录后、浏览器空闲且网络与设备条件允许时，按可见菜单渐进预取入口与样式，重页面优先。开发期只预取重点页面，Vite 启动时预热应用入口与登录页。
+- `VITE_ROUTE_IDLE_PREFETCH=true` 在登录后按可见菜单空闲预取。生产构建优先下载分析页、统计页及其共享依赖，再逐个预取重页面、分批预取普通页面的入口与样式。开发期只预取仪表盘和重点页面的入口。后台标签页、弱网、省流量或低内存设备暂停空闲预取。菜单停留和键盘聚焦复用同一份下载记录。
 - `VITE_ERROR_REPORT_ENDPOINT` 仅允许配置同源绝对路径（如 `/api/client-errors`），留空即关闭错误上报。
 - `VITE_CAPTCHA_PROVIDER` 默认为兼容演示用的 `puzzle-captcha`；真实登录可切换为免费自托管的 `altcha`，但必须同时提供挑战和服务端验签接口。
 - 本机临时覆盖使用 Git 已忽略的 `envs/.env.local`，不要修改并提交共享环境文件中的密钥。
@@ -17,7 +17,7 @@
 | `VITE_DEPLOYMENT_PROFILE`      | `application`    | `application`     | `demo`           | 部署用途边界                                   |
 | `VITE_AUTH_MODE`               | `mock`           | `remote`          | `mock`           | 登录、刷新令牌和当前用户数据来源               |
 | `VITE_DATA_MODE`               | `mock`           | `remote`          | `mock`           | 账号及系统管理业务数据来源                     |
-| `VITE_ROUTE_IDLE_PREFETCH`     | `true`           | `true`            | `true`           | 登录后渐进预取授权菜单入口与样式               |
+| `VITE_ROUTE_IDLE_PREFETCH`     | 开发开，测试关   | `true`            | `true`           | 登录后按授权菜单空闲预取页面资源               |
 | `VITE_PORT`                    | `1988`           | 构建时不使用      | 构建时不使用     | 本地开发服务器端口                             |
 | `VITE_API_BASE`                | `/api`           | `/api` 或网关     | `/api`           | 建议使用同源反向代理                           |
 | `API_PROXY_TARGET`             | 可选             | —                 | —                | 仅开发服务端使用，配置真实后端地址；默认无代理 |

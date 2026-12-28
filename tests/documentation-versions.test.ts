@@ -22,6 +22,7 @@ test('两版 README 的精确技术栈版本匹配实际安装，与依赖声明
     UnoCSS: 'unocss',
     Vite: 'vite',
     MachTable: '@agile-team/mach-table-vue',
+    MachReport: '@agile-team/mach-report',
   }
   const files = ['README.md', 'README_EN.md']
   const texts = await Promise.all(

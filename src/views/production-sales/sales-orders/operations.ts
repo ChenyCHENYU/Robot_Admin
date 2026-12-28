@@ -212,7 +212,7 @@ export function useSalesOperations(context: {
       orderNo,
       customer: null,
       status: 0,
-      owner: '陈雨',
+      owner: '业务员01',
       note: null,
       contractNo: '',
       grade: 'Q355B',

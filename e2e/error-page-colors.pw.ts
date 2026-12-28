@@ -21,11 +21,11 @@ for (const error of errorPages) {
     await installMockAdminSession(page)
     /** 每次导航完成后检查真实浏览器配色，不依赖类名存在。 */
     const assertColors = async () => {
-      const code = page.locator('.min-h-screen h1')
+      const code = page.locator('.error-screen h1')
       await expect(code).toHaveText(error.code)
       const colors = await code.evaluate(element => {
         const style = getComputedStyle(element)
-        const wrapper = element.closest('.min-h-screen')!
+        const wrapper = element.closest('.error-screen')!
         const icon = wrapper.querySelector('[class*="text-6xl"]')!
         return {
           text: style.backgroundImage,
@@ -65,10 +65,44 @@ for (const error of errorPages) {
   })
 }
 
+for (const [height, action, target] of [
+  [720, '返回上页', '/dashboard/statistics'],
+  [600, '返回首页', '/home'],
+] as const) {
+  test(`从菜单进入 404，${height}px 高度下无需滚动即可${action}`, async ({
+    page,
+  }) => {
+    await installMockAdminSession(page)
+    await page.setViewportSize({ width: 1366, height })
+    await page.goto('/#/dashboard/statistics')
+    const menu = page.locator('#guide-menu')
+    await menu.getByText('异常页面', { exact: true }).click()
+    await menu.getByText('404', { exact: true }).click()
+    const button = page.getByRole('button', { name: action, exact: true })
+    // 自动点击会先滚动元素，须提前检查按钮是否已完整处于可视区。
+    await expect(button).toBeInViewport({ ratio: 1 })
+    await button.click()
+    await expect(page).toHaveURL(`/#${target}`)
+  })
+}
+
+test('直接打开 404 没有站内历史，返回上页回到首页', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/404')
+  await page.getByRole('button', { name: '返回上页' }).click()
+  await expect(page.locator('.enterprise-overview')).toBeVisible()
+})
+
+test('访客直接打开 404，返回上页按访问权限进入登录页', async ({ page }) => {
+  await page.goto('/#/404')
+  await page.getByRole('button', { name: '返回上页' }).click()
+  await expect(page).toHaveURL('/#/login')
+})
+
 for (const path of ['/401', '/404']) {
   test(`免登录 ${path} 入口同样保留配色`, async ({ page }) => {
     await page.goto(`/#${path}`)
-    const code = page.locator('.min-h-screen h1')
+    const code = page.locator('.error-screen h1')
     await expect(code).toHaveText(path === '/401' ? '401' : '404')
     await expect(code).toHaveCSS('background-image', /linear-gradient/)
   })

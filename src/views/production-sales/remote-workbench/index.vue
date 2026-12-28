@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-11-12
  * @FilePath: \Robot_Admin\src\views\production-sales\remote-workbench\index.vue
- * @Description: 远程订单协同：独立分页主从、字段方案与可恢复的本地异步接口
+ * @Description: 远程数据工作台：独立分页主从、字段方案与可恢复的本地异步接口
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
 <template>
@@ -17,9 +17,9 @@
   >
     <header class="business-page-heading">
       <div>
-        <p class="business-page-heading__eyebrow">产销业务 / 销售中心</p>
+        <p class="business-page-heading__eyebrow">业务实战 / 销售中心</p>
         <div class="business-page-heading__title">
-          <h1>远程订单协同</h1>
+          <h1>远程数据工作台</h1>
           <NTag
             size="small"
             :bordered="false"
