@@ -209,7 +209,7 @@ Pages bind public props to business data and reuse package types when extracting
 | ---------------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.10`      | 78 business components, subpath imports, auto-import Resolver and independent styles    | Forms, tables, menus, editors and shared feedback                 |
 | [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)             | `0.42.19`      | Virtual scrolling, editing, tree data and batch validation                              | Order management and high-density data entry                      |
-| [`@agile-team/mach-report`](https://www.npmjs.com/package/@agile-team/mach-report)                   | `2.30.3`       | Template layout, pagination and export                                                  | Report preview via the `/vue` entry point                         |
+| [`@agile-team/mach-report`](https://www.npmjs.com/package/@agile-team/mach-report)                   | `2.30.4`       | Template layout, pagination and export                                                  | Report preview via the `/vue` entry point                         |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`        | Static enums, resilient remote dictionaries, scoped cache and detail field bindings     | Shared translation for forms, search, details and both grids      |
 | [`@robot-admin/request-core`](https://www.npmjs.com/package/@robot-admin/request-core)               | `0.7.0`        | Instance-based request orchestration, auth recovery, cancellation and Headless CRUD     | Typed APIs, session consistency, list and editor state            |
 | [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.5.0`        | Core rules, composition, batch validation, Naive UI / Element Plus adapters             | Integrated into `C_Form`; configure rules directly                |
@@ -292,7 +292,7 @@ Exact versions reflect the current lockfile. Declared ranges and the full depend
 | UI           | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | Build        | **Vite 8.4.1** · **Bun 1.5.0** · Sass · Auto-import and component Resolver              |
 | Data grid    | **MachTable 0.42.19** · Vue adapter                                                     |
-| Reports      | **MachReport 2.30.3** · Vue preview component                                           |
+| Reports      | **MachReport 2.30.4** · Vue preview component                                           |
 | Verification | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text
