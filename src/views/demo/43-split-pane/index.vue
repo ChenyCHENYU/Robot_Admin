@@ -541,7 +541,7 @@
 </template>
 
 <script setup lang="ts">
-  defineOptions({ name: 'Demo43SplitPane' })
+  import { addCollection } from '@iconify/vue'
   import {
     SECTIONS,
     PANELS,
@@ -551,6 +551,8 @@
   } from './data'
   import { useSplitWorkbench } from './useSplitWorkbench'
 
+  defineOptions({ name: 'Demo43SplitPane' })
+  addCollection(__SPLIT_PANE_ICONS__)
   const { workbenchRef, workbenchSplitRef, workbench } = useSplitWorkbench()
 
   const message = useMessage()

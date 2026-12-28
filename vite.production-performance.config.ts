@@ -17,7 +17,7 @@ const fixture = normalizePath(
 const generators = [
   {
     id: '\0benchmark:production-plans',
-    caller: '/production-plan/useProductionPlan.ts',
+    caller: '/production-plan/index.vue',
     request: './data',
     module: 'production-plan/data.ts',
     original: 'createProductionPlans',
@@ -39,13 +39,22 @@ function scaleBenchmarkFixtures(): Plugin {
     name: 'robot-production-performance-fixtures',
     apply: 'build',
     enforce: 'pre',
-    /** 只拦截两个控制器对其现有数据模块的引用。 */
+    /** Vue 的脚本子模块带有查询串，只按源文件路径匹配。 */
     resolveId(source, importer) {
       if (!importer) return
       return generators.find(
         ({ caller, request }) =>
-          source === request && normalizePath(importer).endsWith(caller)
+          source === request &&
+          normalizePath(importer).split('?')[0].endsWith(caller)
       )?.id
+    },
+    /** 数据入口漂移时中断性能构建，避免使用小样本测量。 */
+    buildEnd(error) {
+      if (error) return
+      for (const { id, original, caller } of generators) {
+        if (!this.getModuleInfo(id))
+          this.error(`性能样本未注入 ${original}，请检查 ${caller} 的导入`)
+      }
     },
     /** 保留原模块导出，并用合成种子包装对应的数据工厂。 */
     load(id) {

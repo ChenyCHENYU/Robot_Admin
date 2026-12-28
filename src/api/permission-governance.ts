@@ -293,13 +293,21 @@ export const getTempAuthorizationsPageApi = async (
 
 /** 检索当前公司的完整历史审计，保持动作/目标事实与稳定分页。 */
 export const getPermissionAuditLogsPageApi = async (
-  query: { page: number; pageSize: number; action?: string; target?: string },
+  query: {
+    page: number
+    pageSize: number
+    action?: string
+    target?: string
+    targetType?: string
+  },
   signal?: AbortSignal
 ): Promise<ApiResponse<PageResult<AuditLogItem>>> => {
   if (isMockDataMode()) {
     const response = await getPermissionAuditLogsApi(signal)
     const rows = response.data.filter(
-      row => !query.action || row.action === query.action
+      row =>
+        (!query.action || row.action === query.action) &&
+        (!query.targetType || row.targetType === query.targetType)
     )
     return {
       ...response,

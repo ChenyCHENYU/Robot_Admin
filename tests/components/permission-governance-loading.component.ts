@@ -40,7 +40,12 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
       temporaryRoleGrant: { write: false },
     },
   })
-  getRoles.mockResolvedValue({ data: { list: [] } })
+  const roles = ['管理员', '审计员', '编辑员'].map(name => ({
+    id: name,
+    name,
+    permissionIds: [name],
+  }))
+  getRoles.mockResolvedValue({ data: { list: roles, total: roles.length } })
   const grant = deferred<{ data: { list: []; total: number } }>()
   api.getTempAuthorizationsPageApi
     .mockResolvedValueOnce({ data: { list: [], total: 25 } })
@@ -105,5 +110,19 @@ test('约束接口失败不丢弃其他区域，审计翻页也不取消授权�
   view.activeTab.value = 'comparison'
   await flushPromises()
   expect(getRoles).toHaveBeenCalledTimes(1)
+  const { comparison } = view
+  comparison.roleA = '管理员'
+  comparison.roleB = '审计员'
+  await flushPromises()
+  comparison.compare()
+  expect(comparison.result?.onlyB).toEqual(['审计员'])
+  comparison.roleB = '编辑员'
+  await flushPromises()
+  expect(comparison.result).toBeNull()
+  comparison.compare()
+  expect(comparison.result?.onlyB).toEqual(['编辑员'])
+  await view.handleRefresh()
+  await flushPromises()
+  expect(comparison.result).toBeNull()
   wrapper.unmount()
 })

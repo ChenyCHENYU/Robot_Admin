@@ -5,7 +5,20 @@
  * @Description: 报表工具栏跟随应用主题，打印纸张沿用模板配色
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { defineMachReportConfig } from '@agile-team/mach-report/vue/async'
+import type { Component } from 'vue'
+import {
+  defineMachReportConfig,
+  preloadMachReport,
+} from '@agile-team/mach-report/vue/async'
+
+/** 首次打开报表时并行加载预览和样式，二者就绪后再渲染。 */
+export const MachReportPreview = defineAsyncComponent(async () => {
+  const [preview] = await Promise.all([
+    preloadMachReport(),
+    import('@agile-team/mach-report/vue/style.css'),
+  ])
+  return preview as Component
+})
 
 export default defineMachReportConfig({
   defaults: {

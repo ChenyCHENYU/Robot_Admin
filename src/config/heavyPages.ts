@@ -59,6 +59,10 @@ export interface NetworkInformationLike {
   saveData?: boolean
 }
 
+export const browserNavigator = globalThis.navigator as
+  | (Navigator & { connection?: NetworkInformationLike; deviceMemory?: number })
+  | undefined
+
 /** 省流量、慢速网络或低内存下暂停重量级页面预取。 */
 export const shouldPrefetchHeavyRoutes = (
   connection?: NetworkInformationLike,

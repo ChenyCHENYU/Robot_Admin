@@ -121,7 +121,6 @@
   </NModal>
 </template>
 <script setup lang="ts">
-  import '@agile-team/mach-report/vue/style.css'
   import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
   import {
     defineTableColumns,

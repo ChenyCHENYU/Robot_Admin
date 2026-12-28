@@ -121,7 +121,8 @@ test('GitHub 限流不阻塞工作空间，未知数保留占位并可主动重�
   await expect(page.locator('.enterprise-overview')).toContainText(
     '小金科技（总部）'
   )
-  await expect(page.locator('.home-entry')).toHaveCount(8)
+  await expect(page.locator('.home-entry')).toHaveCount(9)
+  await expect(page.locator('.home-entry[href*="mach-report"]')).toBeVisible()
   await expect(page.locator('.home-repository__status')).toContainText(
     'GitHub 暂不可用'
   )

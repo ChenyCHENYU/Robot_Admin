@@ -25,7 +25,7 @@
       v-else
       class="menu-top__logo"
       :poster="logoPoster"
-      src="/menu-too-logo.webm"
+      src="/menu-logo.webm"
       width="36"
       height="36"
       autoplay

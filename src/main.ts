@@ -13,7 +13,6 @@ import './utils/plugins/i18n-route.ts' // 🌐 扩展路由翻译
 
 import './assets/css/main.css'
 import '@/styles/index.scss'
-import '@robot-admin/layout/naive/style' // Naive UI 布局完整样式
 import '@robot-admin/theme/naive/styles' // 三套设计风格，按 data-design-style 自动隔离
 import 'virtual:uno.css'
 // vue-flow 样式已移至使用页面按需加载（28-work-flow-editor）
@@ -29,7 +28,7 @@ import { setupObservability } from '@/plugins/observability'
 import { setupRequestCore } from '@/plugins/request-core'
 import { setupDictionaries } from '@/plugins/dictionary'
 import AsyncMachReportPlugin from '@agile-team/mach-report/vue/async'
-import machReportConfig from '@/config/mach-report'
+import machReportConfig, { MachReportPreview } from '@/config/mach-report'
 import { setupMachTable } from '@/plugins/mach-table'
 import { setupLayoutSystem } from '@/plugins/layout'
 import { setupThemeSystem } from '@/plugins/theme'
@@ -66,7 +65,11 @@ async function bootstrap() {
   setupThemeSystem(app) // 初始化主题 Store、DOM 属性和生命周期
   setupNaiveUI(app)
   setupMachTable(app)
-  app.use(AsyncMachReportPlugin, { config: machReportConfig })
+  app.use(AsyncMachReportPlugin, {
+    config: machReportConfig,
+    globalComponent: false,
+  })
+  app.component('MachReportPreview', MachReportPreview)
   setupHighlight(app)
   app.use(
     createDirectives({

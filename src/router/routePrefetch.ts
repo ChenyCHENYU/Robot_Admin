@@ -10,18 +10,13 @@ import type { Router } from 'vue-router'
 import {
   HEAVY_PAGES,
   shouldPrefetchHeavyRoutes,
-  type NetworkInformationLike,
+  browserNavigator,
 } from '@/config/heavyPages'
 import { s_permissionStore } from '@/stores/permission'
 import { getWorkspacePages } from '@/utils/d_route'
 import { getRegisteredView, isDynamicRouterReady } from './dynamicRouter'
 import { isPreviewPath } from './previewRouter'
 import { normalizeAbsoluteRoutePath } from './d_routeRecords'
-
-interface NavigatorWithConnection extends Navigator {
-  connection?: NetworkInformationLike
-  deviceMemory?: number
-}
 
 // 两个仪表盘页面共用图表和表格依赖，首次空闲合并下载，不提前挂载。
 const dashboardPaths = ['/dashboard/analysis', '/dashboard/statistics']
@@ -31,25 +26,35 @@ const priorityPaths = [...HEAVY_PAGES]
   .sort((left, right) => left.priority - right.priority)
   .map(page => page.routePath)
 
-const client = globalThis.navigator as NavigatorWithConnection | undefined
 const canPrefetchHeavyRoutes = () =>
-  shouldPrefetchHeavyRoutes(client?.connection, client?.deviceMemory)
+  shouldPrefetchHeavyRoutes(
+    browserNavigator?.connection,
+    browserNavigator?.deviceMemory
+  )
 
 interface RouteAssets {
   files: string[]
+  sizes: number[]
   views: Record<string, number[]>
 }
 
-type PrefetchMode = 'entry' | 'full'
+type PrefetchMode = 'entry' | 'full' | 'intent'
+
+// 预算按文档累计。切回标签页或切换公司不会重复获得配额，主动访问不受限制。
+const idleBudget = { bytes: 2 * 1024 * 1024, files: 96 }
 
 /** 预热清单缺失或损坏时直接跳过，导航本身不依赖清单。 */
 const readAssets = (): RouteAssets => {
-  const empty = { files: [], views: {} }
+  const empty = { files: [], sizes: [], views: {} }
   try {
     const manifest = JSON.parse(
       document.getElementById('route-assets')?.textContent || 'null'
     )
-    return Array.isArray(manifest?.files) && manifest.views ? manifest : empty
+    return Array.isArray(manifest?.files) &&
+      Array.isArray(manifest.sizes) &&
+      manifest.views
+      ? manifest
+      : empty
   } catch {
     return empty
   }
@@ -74,20 +79,36 @@ const download = (file: string) => {
   return pending
 }
 
+/** 以一页为单位预留剩余资源，预算不足时不单独下载它的样式。 */
+function reserveIdleBudget(targets: number[], sizes: number[]) {
+  const bytes = targets.reduce((sum, index) => sum + sizes[index], 0)
+  if (
+    !Number.isSafeInteger(bytes) ||
+    bytes <= 0 ||
+    bytes > idleBudget.bytes ||
+    targets.length > idleBudget.files
+  )
+    return false
+  idleBudget.bytes -= bytes
+  idleBudget.files -= targets.length
+  return true
+}
+
 /** 普通空闲任务只取入口和样式，重点页面和主动访问意图补齐依赖。 */
-const prefetchView = (view: string, mode: PrefetchMode = 'full') => {
+const prefetchView = (view: string, mode: PrefetchMode = 'intent') => {
   if (!canPrefetchHeavyRoutes()) return
   if (import.meta.env.DEV) return download(view.slice(1))
   assets ??= readAssets()
-  const { files, views } = assets
+  const { files, sizes, views } = assets
   const indexes = views[view]
   if (!Array.isArray(indexes)) return
-  const targets =
-    mode === 'entry'
-      ? indexes.filter(
-          (index, position) => !position || files[index]?.endsWith('.css')
-        )
-      : indexes
+  const targets = indexes.filter(
+    (index, position) =>
+      files[index] &&
+      !downloads.has(files[index]) &&
+      (mode !== 'entry' || !position || files[index].endsWith('.css'))
+  )
+  if (mode !== 'intent' && !reserveIdleBudget(targets, sizes)) return
   return Promise.all(targets.map(index => download(files[index])))
 }
 
@@ -112,7 +133,7 @@ const warmRoute = (path: string, mode: PrefetchMode) => {
 
 // 展开、滚动菜单时多项会从指针下滑过，只预热最终停留的目标。
 export const prefetchRoute = useDebounceFn(
-  (path: string) => warmRoute(path, 'full'),
+  (path: string) => warmRoute(path, 'intent'),
   75
 )
 
@@ -198,7 +219,13 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
           .filter(target => target !== router.currentRoute.value.path)
           .map(target => warmRoute(target, batch.mode))
       )
-      if (!isCurrent() || !batches.length) return
+      if (
+        !isCurrent() ||
+        !batches.length ||
+        !idleBudget.files ||
+        !idleBudget.bytes
+      )
+        return
       const timer = window.setTimeout(() => {
         cancelTask = scheduleIdleTask(runBatch)
       }, PREFETCH_GAP)

@@ -92,10 +92,8 @@ export function usePermissionManagement() {
   const loadedTabs = new Set<string>()
   const exportLoading = ref(false)
   const showPermissionDetail = ref(false)
-  const detailLoading = ref(false)
   const { editor: permissionEditor, open: openPermission } =
     useFormModalEditor(handleSavePermission)
-  const tableRef = ref()
   const currentPermission = ref<PermissionData | null>(null)
 
   const searchForm = reactive<SearchForm>({
@@ -114,6 +112,7 @@ export function usePermissionManagement() {
       resources: [...permission.resources],
     }))
   )
+  const tableColumns = getTableColumns()
   const table = useNaiveTableCrud({
     source: mockMode
       ? {
@@ -132,7 +131,7 @@ export function usePermissionManagement() {
             return { items: response.data, total: response.data.length }
           },
         },
-    columns: getTableColumns(),
+    columns: tableColumns,
     autoLoad: 'mounted',
   })
   const { data: tableData, loading, refresh } = table
@@ -234,7 +233,6 @@ export function usePermissionManagement() {
       : `共 ${tableData.value.length} 个权限`
   )
 
-  const tableColumns = getTableColumns()
   const getDataPermissionRowKey = (row: DataPermissionRule) => row.id
   const getTempAuthorizationRowKey = (row: TempAuthorization) => row.id
 
@@ -292,16 +290,6 @@ export function usePermissionManagement() {
     constraintList.value.filter(c => c.type === 'inheritance')
   )
 
-  const filteredAuditLogs = computed(() => {
-    if (!mockMode) return auditLogs.value
-    let logs = [...auditLogs.value]
-    if (auditFilter.action)
-      logs = logs.filter(l => l.action === auditFilter.action)
-    if (auditFilter.targetType)
-      logs = logs.filter(l => l.targetType === auditFilter.targetType)
-    return logs
-  })
-
   const compareRoleOptions = computed(() =>
     roleList.value.map(r => ({ label: r.name, value: r.id }))
   )
@@ -314,7 +302,6 @@ export function usePermissionManagement() {
     ([value, config]) => ({ label: config.text, value })
   )
 
-  // ============ 数据权限表格列配置 ============
   // ============ 详情配置 ============
   const detailConfig: DetailConfig = {
     sections: [
@@ -445,11 +432,11 @@ export function usePermissionManagement() {
   // ============ 表格操作配置 ============
   const tableActions = computed(() =>
     !mockMode
-      ? { detail: (row: PermissionData) => loadPermissionDetail(row) }
+      ? { detail: loadPermissionDetail }
       : {
           edit: (row: PermissionData) => openPermissionModal(row),
           delete: (row: PermissionData) => removePermissionRecord(row.id),
-          detail: (row: PermissionData) => loadPermissionDetail(row),
+          detail: loadPermissionDetail,
           custom: [
             {
               key: 'copy',
@@ -564,16 +551,10 @@ export function usePermissionManagement() {
     await refresh()
   }
 
-  const handleViewDetail = async (row: PermissionData) => {
-    try {
-      detailLoading.value = true
-      currentPermission.value = await loadPermissionDetail(row)
-      showPermissionDetail.value = true
-    } catch {
-      message.error('获取详情失败')
-    } finally {
-      detailLoading.value = false
-    }
+  /** C_Table 已完成详情读取，直接展示返回的快照。 */
+  const handleViewDetail = (detail: PermissionData) => {
+    currentPermission.value = detail
+    showPermissionDetail.value = true
   }
 
   const handleDetailClose = () => {
@@ -786,7 +767,11 @@ export function usePermissionManagement() {
     })
   }
 
-  // ============ 权限对比事件处理 ============
+  // 保留手动对比。切换任一角色或刷新角色目录后，上次结果即失效。
+  watch([compareRoleA, compareRoleB, roleList], () => {
+    comparisonResult.value = null
+  })
+
   const handleCompare = () => {
     if (!compareRoleA.value || !compareRoleB.value) return
     const roleA = roleList.value.find(r => r.id === compareRoleA.value)
@@ -886,7 +871,9 @@ export function usePermissionManagement() {
             page: auditPage.value,
             pageSize: 20,
             action: auditFilter.action || undefined,
-            target: auditTarget.value || undefined,
+            ...(mockMode
+              ? { targetType: auditFilter.targetType || undefined }
+              : { target: auditTarget.value || undefined }),
           },
           signal
         )
@@ -1112,7 +1099,6 @@ export function usePermissionManagement() {
     activeTab,
     handleRefresh,
     permissionImport,
-    tableRef,
     resources: proxyRefs({
       exportLoading,
       searchForm,
@@ -1141,7 +1127,6 @@ export function usePermissionManagement() {
     }),
     resourceDetail: proxyRefs({
       visible: showPermissionDetail,
-      loading: detailLoading,
       current: currentPermission,
       config: detailConfig,
       open: handleViewDetail,
@@ -1183,7 +1168,7 @@ export function usePermissionManagement() {
       total: auditTotal,
       target: auditTarget,
       applyFilter: applyAuditFilter,
-      rows: filteredAuditLogs,
+      rows: auditLogs,
       actionOptions: auditActionOptions,
       targetOptions: auditTargetOptions,
     }),

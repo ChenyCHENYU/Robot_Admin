@@ -144,6 +144,7 @@
 </template>
 
 <script setup lang="ts">
+  import '@robot-admin/layout/naive/style'
   import { addCollection } from '@iconify/vue'
   import {
     C_LayoutContainer,

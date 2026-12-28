@@ -113,7 +113,10 @@ for (const theme of ['light', 'dark'] as const) {
     await directory.click()
     await expect(directory).toHaveAttribute('aria-expanded', 'true')
     await expect(panel(page).getByRole('heading')).toHaveText('表格模块')
-    await expect(panel(page)).toContainText(/4\s*个页面/)
+    await expect(panel(page)).toContainText(/5\s*个页面/)
+    await expect(
+      panel(page).getByRole('treeitem', { name: 'MachReport', exact: true })
+    ).toBeVisible()
     const selectedPage = panel(page).locator('[aria-current="page"]')
     await expect(selectedPage).toHaveCount(1)
     await expect(selectedPage).toContainText('超级表格')
