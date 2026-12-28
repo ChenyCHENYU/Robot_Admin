@@ -53,7 +53,7 @@ async function importLayoutSettings(
   await expect(page.locator('.n-drawer')).toBeHidden()
 }
 
-test('首次停留菜单预热页面脚本、样式和图表依赖，点击前不挂载页面', async ({
+test('首次空闲预热仪表盘和图表，菜单停留复用下载，点击前不挂载页面', async ({
   page,
 }) => {
   await installMockAdminSession(page)
@@ -63,48 +63,92 @@ test('首次停留菜单预热页面脚本、样式和图表依赖，点击前�
     })
     Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
   })
-  const requests = new Set<string>()
+  const requests: string[] = []
   page.on('request', request => {
     if (request.resourceType() === 'fetch')
-      requests.add(new URL(request.url()).pathname)
+      requests.push(new URL(request.url()).pathname)
   })
   await page.goto('/#/home')
   await expect(page.locator('.project-homepage')).toBeVisible()
   await expect(
-    page.locator('link[rel="preload"][href*="/js/login-"]')
+    page.locator('link[rel="preload"][href*="/login-"]')
   ).toHaveCount(0)
-  const menu = page.locator('#guide-menu')
-  const analysis = menuItem(menu, '分析页')
-  if (!(await analysis.isVisible())) await menuItem(menu, '仪表盘').click()
-  await analysis.hover()
   await expect
-    .poll(() => [...requests])
+    .poll(() => requests)
     .toEqual(
       expect.arrayContaining([
         expect.stringMatching(/\/js\/analysis-.*\.js$/),
+        expect.stringMatching(/\/js\/statistics-.*\.js$/),
         expect.stringMatching(/\/assets\/analysis-.*\.css$/),
         expect.stringMatching(/\/js\/echarts-vendor-.*\.js$/),
       ])
     )
+  const menu = page.locator('#guide-menu')
+  const analysis = menuItem(menu, '分析页')
+  if (!(await analysis.isVisible())) await menuItem(menu, '仪表盘').click()
+  await analysis.hover()
   await expect(page).toHaveURL(/#\/home$/)
   await expect(page.locator('.project-analysis')).toHaveCount(0)
+  await page.locator('.home-entry').filter({ hasText: '角色管理' }).focus()
+  await expect
+    .poll(() => requests.some(path => path.includes('/js/role-manage-')))
+    .toBe(true)
+  expect(
+    requests.filter(path => path.includes('/js/echarts-vendor-'))
+  ).toHaveLength(1)
   await analysis.click()
   await expect(
     page.locator('.project-analysis .obs-table-wrap tbody tr').first()
   ).toBeVisible()
 })
 
-test('直达复刻页不恢复产销目录或全局搜索快捷入口', async ({ page }) => {
+test('减少动效时只取静态品牌，头像不可用时仍可从键盘打开账户', async ({
+  page,
+}) => {
   await installMockAdminSession(page)
-  await page.goto('/#/production-sales/replica-demo/dispatch')
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await page.route('**/robot-avatar.png', route => route.abort())
+  const videoRequests: string[] = []
+  page.on('request', request => {
+    if (request.url().endsWith('/menu-too-logo.webm'))
+      videoRequests.push(request.url())
+  })
+  await page.goto('/#/home')
+  const logo = page.locator('img.menu-top__logo')
+  await expect(logo).toBeVisible()
+  await expect
+    .poll(() => logo.evaluate(img => (img as HTMLImageElement).naturalWidth))
+    .toBeGreaterThan(0)
+  expect(videoRequests).toEqual([])
+  await expect(page.locator('.home-intro__heading img')).toHaveAttribute(
+    'src',
+    '/menu-logo-poster.png'
+  )
+  const account = page.getByRole('button', { name: /CHENY.*账户菜单/ })
+  await expect(account.locator('.user-avatar')).toHaveText('C')
+  await account.press('Enter')
+  await expect(account).toHaveAttribute('aria-expanded', 'true')
+  await expect(page.locator('.user-panel__header .user-avatar')).toHaveText('C')
+  await account.press('Space')
+  await expect(account).toHaveAttribute('aria-expanded', 'false')
+})
+
+test('旧收藏保留查询参数，业务实战可从菜单和全局搜索进入', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.goto('/#/production-sales/replica-demo/dispatch?source=bookmark')
   await expect(page.locator('.dispatch-page')).toBeVisible()
+  await expect(page).toHaveURL(/manufacturing\/dispatch\?source=bookmark$/)
   const menu = page.locator('#guide-menu')
   await expect(menuItem(menu, '仪表盘')).toBeVisible()
-  await expect(menu).not.toContainText(/产销业务|复刻 Demo|炼钢计划调度管理/)
+  await expect(menuItem(menu, '业务实战')).toBeVisible()
+  await expect(menuItem(menu, '制造执行')).toBeVisible()
+  await expect(menuItem(menu, '作业计划调度')).toBeVisible()
   await page.keyboard.press('Control+k')
   const search = page.locator('.robot-search-input')
-  await search.fill('发运协同指挥台')
-  await expect(page.getByText(/未找到.*发运协同指挥台/)).toBeVisible()
+  await search.fill('物流调度')
+  await expect(
+    page.getByRole('option', { name: /物流调度/ }).first()
+  ).toBeVisible()
   await search.fill('查看待我审批')
   await expect(page.getByRole('option', { name: /查看待我审批/ })).toBeVisible()
 })
@@ -139,6 +183,7 @@ for (const variant of [
     })
     const selected = menuItem(navigation, '分析页')
     await expect(selected).toHaveClass(/--selected/)
+    await expect(page.locator('.avatar-wrapper img')).toBeVisible()
     const sidebar = await navigation.evaluate(element => {
       const logo = document.querySelector('.menu-top')!
       const surface = element.parentElement!
@@ -394,7 +439,17 @@ for (const mode of ['light', 'dark'] as const) {
     await expect(
       page.locator('.responsive-menu .n-menu--horizontal')
     ).toBeVisible()
-    await expect(page.locator('.responsive-menu')).not.toContainText('产销业务')
+    // 默认桌面宽度下，第三个一级目录收在“更多”弹层内。
+    await page.locator('.responsive-menu__more-btn').hover()
+    const business = page
+      .locator('.n-dropdown-menu:visible')
+      .getByText('业务实战', { exact: true })
+    await business.hover()
+    await expect(
+      page
+        .locator('.n-dropdown-menu:visible')
+        .getByText('物流调度', { exact: true })
+    ).toBeVisible()
     await expect(page.locator('[data-ra-sidebar-menu]')).toHaveCount(0)
     const topItem = page
       .locator('.responsive-menu .n-menu-item-content')
@@ -409,7 +464,7 @@ for (const mode of ['light', 'dark'] as const) {
       menuExpandMode: 'panel',
     })
     await expect(page.locator('#guide-menu .mg')).toBeVisible()
-    await expect(page.locator('#guide-menu .mg')).not.toContainText('产销业务')
+    await expect(page.locator('#guide-menu .mg')).toContainText('业务实战')
     await expect(page.locator('[data-ra-sidebar-menu]')).toHaveCount(0)
     await page
       .locator('#guide-menu')

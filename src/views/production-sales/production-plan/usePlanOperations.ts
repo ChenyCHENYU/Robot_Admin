@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-12-04 14:22:14
  * @FilePath: /Robot_Admin/src/views/production-sales/production-plan/usePlanOperations.ts
- * @Description: 生产计划调度的编制、复制与下达确认
+ * @Description: 智能排产的编制、复制与下达确认
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import type { Ref } from 'vue'

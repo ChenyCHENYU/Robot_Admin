@@ -7,7 +7,7 @@
 -->
 <template>
   <div
-    class="error-screen min-h-screen flex items-center justify-center relative overflow-hidden"
+    class="error-screen min-h-full flex items-center justify-center relative overflow-hidden py-4"
     :class="`error-screen--${code}`"
   >
     <!-- 背景动画粒子 -->
@@ -167,13 +167,15 @@
   )
   const goHome = () => {
     stop()
-    return router.push(HOME_URL)
+    return router.replace(HOME_URL)
   }
   const goLogin = () => {
     stop()
     return router.push(LOGIN_URL)
   }
   const goBack = () => {
+    // 直达异常页时，浏览器历史可能只有空白页或外站。
+    if (!router.options.history.state.back) return goHome()
     stop()
     router.back()
   }

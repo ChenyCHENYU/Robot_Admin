@@ -3,13 +3,14 @@
 ![Robot Admin — A composable foundation for enterprise web applications](docs/assets/robot-admin-banner.png)
 
 <div align="center">
-  <p><strong>One foundation for business, components and multiple architectures.</strong></p>
+  <p><strong>Edit orders with <a href="./src/views/demo/57-mach-table/">MachTable</a> and generate regional account statements with <a href="./src/views/demo/59-mach-report/">MachReport</a>.</strong></p>
   <p>Vue 3 · TypeScript · Vite · Naive UI · UnoCSS · Bun</p>
   <p>
     <a href="https://robotadmin.cn">Live demo</a> ·
-    <a href="https://www.tzagileteam.com">Component docs</a> ·
+    <a href="https://www.tzat.top"><strong>Agile Team docs</strong></a> ·
     <a href="#quick-start">Quick start</a> ·
     <a href="#scene-experiences">Scenarios</a> ·
+    <a href="#enterprise-workflows">Workflows</a> ·
     <a href="#architecture-options">Architectures</a> ·
     <a href="#package-ecosystem">Packages</a> ·
     <a href="./README.md">中文</a>
@@ -18,7 +19,7 @@
     <a href="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml"><img src="https://github.com/ChenyCHENYU/Robot_Admin/actions/workflows/ci.yml/badge.svg" alt="CI"></a>
     <a href="./package.json"><img src="https://img.shields.io/badge/bun-1.4.5-8FB6FF?style=flat-square&amp;logo=bun&amp;logoColor=white" alt="Bun 1.4.5"></a>
     <a href="./LICENSE"><img src="https://img.shields.io/badge/license-MIT-8FB6FF?style=flat-square" alt="MIT License"></a>
-    <a href="#capability-map"><img src="https://img.shields.io/badge/demos-58-orange?style=flat-square" alt="58 demo pages"></a>
+    <a href="#capability-map"><img src="https://img.shields.io/badge/demos-59-orange?style=flat-square" alt="59 demo pages"></a>
     <a href="https://github.com/ChenyCHENYU/Robot_Admin"><img src="https://img.shields.io/github/stars/ChenyCHENYU/Robot_Admin?style=flat-square&amp;label=Star" alt="GitHub Stars"></a>
   </p>
 </div>
@@ -32,8 +33,10 @@ The SPA mainline **v2.7.0** includes company-context authentication, system gove
 | Area        | Available today                                                                                      |
 | ----------- | ---------------------------------------------------------------------------------------------------- |
 | Ecosystem   | 78 business components, 11 directives; 8 runtime `@robot-admin/*` packages and 1 Git tooling package |
-| Examples    | 58 demo pages covering forms, search, selection, grids, trees, workflows, files and media            |
+| Examples    | 59 demo pages covering forms, search, selection, grids, reports, trees, workflows, files and media   |
 | Engineering | Types, dual lint, logic/component tests, bundle budgets, browser regression and build identity       |
+
+**[Agile Team docs](https://www.tzat.top)** (Chinese) · [UI components](https://www.tzat.top/robot/components/preface) · [MachTable for Vue](https://www.tzat.top/mach/table-vue) · [MachReport for Vue](https://www.tzat.top/mach/report-vue) · [Report exports](https://www.tzat.top/mach/report-export)
 
 ## Quick start
 
@@ -65,10 +68,11 @@ Development enables Mock by default. The public demo uses an explicit `demo` dep
 | ----------------------- | ---------------------------------------------------------------------------------------------------------------------------------------------------------------------------- | ------------------------------------------------------------------ |
 | Forms and dialogs       | Dynamic fields/rules, dependencies, grid/step/dynamic layouts; async validation, submission locks, cancellation and draft protection; compact density with complete feedback | [Form configuration](./docs/README.md#表单配置)                    |
 | Search                  | Configurable 3/4-column tracks, container adaptation, expand/collapse, history, field settings, fixed conditions and a shared search/reset query callback                    | [Search and selection](./docs/README.md#搜索与选择) (Chinese)      |
-| Dates and options       | Dates, times, ranges, dependent constraints, remote options and free-text suggestions; multiple tags, long-label overflow and explicit clearing                              | [Demo entries](#component-and-grid-entries)                        |
+| Dates and options       | Dates, times, ranges, dependent constraints, remote options and free-text suggestions; multiple tags, long-label overflow and explicit clearing                              | [Demo entries](#demo-routes)                                       |
 | Entity selection        | Find customers by code, name or region. Tabs share the query and keep separate page numbers.                                                                                 | [Customer selection](./src/views/demo/09-form-search/index.vue)    |
 | Business tables         | `C_Table`: configured columns, CRUD editors, tree/expanded rows, native paging, row numbers, status tags, content sizing and row actions                                     | [Choosing a grid](#choosing-a-grid)                                |
 | Dense data grids        | MachTable: virtualization, pinning, editing, merges, selection, paste, row ordering, import validation and complete snapshot output                                          | [MachTable scenarios](./docs/README.md#machtable-场景) (Chinese)   |
+| Paginated reports       | MachReport groups orders by region, calculates subtotals and totals, and supports page previews, printing and Excel or PDF export.                                           | [Report example](./src/views/demo/59-mach-report/index.vue)        |
 | Dictionaries and enums  | Remote loading, deduplicated cache, typed values, distinct empty/error states and local retries; shared labels across forms, search, tables and details                      | [Dictionary integration](./docs/README.md#字典接入)                |
 | Editing and workflows   | Code, Markdown, rich text, Cron previews, formula evaluation, diagrams and configurable workflow nodes                                                                       | [Workflow example](./src/views/demo/28-work-flow-editor/index.vue) |
 | Files and visualization | Excel/CSV/ZIP, upload/download, previews, printing, signatures, crop, audio/video, calendars, timelines, Gantt and charts                                                    | [Live demo](https://robotadmin.cn)                                 |
@@ -87,7 +91,7 @@ Company switching clears old permissions, routes, tabs and cached pages. Identit
 
 ## Scene experiences
 
-### Component and grid entries
+### Demo routes
 
 | Scenario        | Route                                                          | What to inspect                                                                                                       |
 | --------------- | -------------------------------------------------------------- | --------------------------------------------------------------------------------------------------------------------- |
@@ -97,15 +101,22 @@ Company switching clears old permissions, routes, tabs and cached pages. Identit
 | List reordering | `/#/preview/draggable`                                         | Pointer dragging, keyboard reordering, locked rows, and model updates                                                 |
 | Super Table     | `/#/demo/table-manage/table`                                   | Modal/row/cell/mixed editing, density, paging, row numbers and enum labels                                            |
 | MachTable       | `/#/demo/table-manage/mach-table`                              | CRUD, cell/row editing, data workbench, tree rows, ordering, import validation and a logical ten-million-row viewport |
+| MachReport      | `/#/demo/table-manage/mach-report`                             | Region filters, subtotals, grand total, selection totals, progress bars, printing and Excel or PDF export             |
 | Workflow        | `/#/editor/work-flow-editor`                                   | Nodes, approval modes, conditions, read-only preview, local drafts and export                                         |
 
-The demo directory contains **58 demo pages + 8 form layouts + 4 embedded components (70 index.vue files)**. See the [current integration guide](./docs/README.md#组件接入) (Chinese) for further entries and composition examples.
+The demo directory contains **59 demo pages + 8 form layouts + 4 embedded components (71 index.vue files)**. See the [current integration guide](./docs/README.md#组件接入) (Chinese) for further entries and composition examples.
 
 MachTable ordering supports multi-item drag, keyboard movement, undo/redo and simulated save failure/version conflicts. Import validation previews normalized values and row problems before committing. The large-data viewport generates logical data in blocks of 200 rows and caches at most 8 blocks; it does not allocate a ten-million-row array.
 
 In the MachTable demo's default CRUD view, hover over or focus the order amount and fulfillment progress headers to see their descriptions.
 
+In the MachReport [regional statement](./src/views/demo/59-mach-report/index.vue), filter by region and select a few order amounts to check their sum. Then print or export to Excel or PDF. Both demos start with the same [sample orders](./src/views/demo/57-mach-table/data.ts). Edits in MachTable leave the report unchanged. See the [report template](./src/views/demo/59-mach-report/data.ts) for its fields and layout.
+
 ### Page previews
+
+|                          [MachTable · Order ledger](https://www.tzat.top/mach/table-vue)                          |                         [MachReport · Regional statement](https://www.tzat.top/mach/report-vue)                          |
+| :---------------------------------------------------------------------------------------------------------------: | :----------------------------------------------------------------------------------------------------------------------: |
+| [![Order editing, filtering and pagination in MachTable](docs/assets/mach-table.png)](docs/assets/mach-table.png) | [![Region groups, subtotals and order progress in MachReport](docs/assets/mach-report.png)](docs/assets/mach-report.png) |
 
 <details>
 <summary>Home and dark engineering analysis</summary>
@@ -116,7 +127,20 @@ In the MachTable demo's default CRUD view, hover over or focus the order amount 
 
 </details>
 
-Screenshots use the current mainline's local Mock data. The online site's functionality follows its deployed version.
+Screenshots show a local demo build. Features on the live site depend on the deployed version.
+
+## Enterprise workflows
+
+Sign in and open **Business workflows** to explore [six workspaces](./src/views/production-sales/) and [eight manufacturing examples](./src/views/production-sales/manufacturing/). The examples use fictional companies, plants and shipping details. Click a screenshot to try a local data preview without signing in.
+
+- **Trace a production run.** Select a released plan, open the corresponding heat record, and check the process timeline.
+- **Print the data you reviewed.** In the shipping summary, choose grouping fields, inspect the underlying tasks, and preview the report. The inspection matrix uses the same snapshot for paginated printing and Excel and CSV downloads, preserving the distinction between a zero and a missing sample.
+
+|                                                         Production scheduling                                                          |                                                                Order management                                                                |
+| :------------------------------------------------------------------------------------------------------------------------------------: | :--------------------------------------------------------------------------------------------------------------------------------------------: |
+| [![Production scheduling](docs/assets/business-production-plan.png)](https://robotadmin.cn/#/preview/production-sales/production-plan) |          [![Order management](docs/assets/business-sales-orders.png)](https://robotadmin.cn/#/preview/production-sales/sales-orders)           |
+|                                                        **Shipment scheduling**                                                         |                                                         **Quality inspection matrix**                                                          |
+|         [![Shipment scheduling](docs/assets/business-shipping.png)](https://robotadmin.cn/#/preview/production-sales/shipping)         | [![Quality inspection matrix](docs/assets/business-production-matrix.png)](https://robotadmin.cn/#/preview/production-sales/production-matrix) |
 
 ## Choosing a grid
 
@@ -171,6 +195,7 @@ flowchart TB
     App[Robot Admin · Pages and domain controllers]
     App --> UI[Business UI · Forms / Search / Selection / Editors]
     App --> Grid[MachTable · Grid and Vue adapter]
+    App --> Report[MachReport · Templates and paginated output]
     App --> Dictionary[Independent dictionaries · Enums / Loading / Cache / Labels]
     App --> Runtime[Requests / Layout / Theme / Directives / Files]
     UI --> Validation[Validation core and framework adapters]
@@ -183,6 +208,8 @@ Pages bind public props to business data and reuse package types when extracting
 | Package                                                                                              | Pinned version | Core capabilities                                                                       | Application responsibility                                        |
 | ---------------------------------------------------------------------------------------------------- | -------------- | --------------------------------------------------------------------------------------- | ----------------------------------------------------------------- |
 | [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.10`      | 78 business components, subpath imports, auto-import Resolver and independent styles    | Forms, tables, menus, editors and shared feedback                 |
+| [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)             | `0.42.18`      | Virtual scrolling, editing, tree data and batch validation                              | Order management and high-density data entry                      |
+| [`@agile-team/mach-report`](https://www.npmjs.com/package/@agile-team/mach-report)                   | `2.30.3`       | Template layout, pagination and export                                                  | Report preview via the `/vue` entry point                         |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`        | Static enums, resilient remote dictionaries, scoped cache and detail field bindings     | Shared translation for forms, search, details and both grids      |
 | [`@robot-admin/request-core`](https://www.npmjs.com/package/@robot-admin/request-core)               | `0.7.0`        | Instance-based request orchestration, auth recovery, cancellation and Headless CRUD     | Typed APIs, session consistency, list and editor state            |
 | [`@robot-admin/form-validate`](https://www.npmjs.com/package/@robot-admin/form-validate)             | `3.5.0`        | Core rules, composition, batch validation, Naive UI / Element Plus adapters             | Integrated into `C_Form`; configure rules directly                |
@@ -192,7 +219,7 @@ Pages bind public props to business data and reuse package types when extracting
 | [`@robot-admin/file-utils`](https://www.npmjs.com/package/@robot-admin/file-utils)                   | `3.1.1`        | Isolated instances, Excel / CSV / ZIP, cancellable chunks and file processing           | Reusable file scenarios with heavy dependencies loaded on demand  |
 | [`@robot-admin/git-standards`](https://www.npmjs.com/package/@robot-admin/git-standards)             | `1.0.5`        | Configuration protection and Git engineering standards                                  | Development-time commit conventions and initialization            |
 
-The grid integration uses **MachTable 0.42.18** · [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue). Robot Admin currently integrates Vue. See [MachTable](https://github.com/ChenyCHENYU/MachTable) for Core, React, XLSX and other optional capabilities; [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components) and [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages) host the component and runtime sources.
+See [MachTable](https://github.com/ChenyCHENYU/MachTable) and [MachReport](https://github.com/ChenyCHENYU/MachReport) for the engine sources. The business components and runtime packages live in [naive-ui-components](https://github.com/ChenyCHENYU/naive-ui-components) and [robot-admin-packages](https://github.com/ChenyCHENYU/robot-admin-packages).
 
 ## Engineering and verification
 
@@ -265,6 +292,7 @@ Exact versions reflect the current lockfile. Declared ranges and the full depend
 | UI           | **Naive UI 2.45.3** · **UnoCSS 66.9.1** · **VueUse 14.4.0**                             |
 | Build        | **Vite 8.4.1** · **Bun 1.4.5** · Sass · Auto-import and component Resolver              |
 | Data grid    | **MachTable 0.42.18** · Vue adapter                                                     |
+| Reports      | **MachReport 2.30.3** · Vue preview component                                           |
 | Verification | Oxlint / ESLint · vue-tsc · Bun Test · Vitest / Vue Test Utils / happy-dom · Playwright |
 
 ```text
@@ -318,7 +346,7 @@ One brand spans several delivery platforms, with each project retaining the comp
 | [**Robot UniApp**](https://github.com/ChenyCHENYU/Robot_uniApp)   | uni-app for H5, WeChat mini programs and App                          | Cross-platform pages and native integrations           |
 | [**Robot H5 Core**](https://github.com/ChenyCHENYU/Robot_H5_Core) | Mobile device capabilities and platform adapters                      | Browser and host boundaries used by Robot H5           |
 | [**Robot CLI**](https://github.com/ChenyCHENYU/robot-cli)         | Project scaffolding                                                   | Template creation and initialization                   |
-| [**AgileTeam Doc**](https://www.tzagileteam.com)                  | Team engineering and component documentation                          | Component APIs, practices and standalone previews      |
+| [**Agile Team docs**](https://www.tzat.top)                       | Component, plugin and engineering guides                              | API references and interactive examples                |
 
 The cover uses Robot H5's blue-violet R / robot mark, navy grid and typography. Its SVG source and high-resolution PNG are stored locally for GitHub, Gitee and offline reading.
 
@@ -338,4 +366,4 @@ The cover uses Robot H5's blue-violet R / robot mark, navy grid and typography. 
 
 Include the route, reproduction steps, browser version and build identity when reporting [GitHub Issues](https://github.com/ChenyCHENYU/Robot_Admin/issues). Author: [CHENY](https://github.com/ChenyCHENYU) · [ycyplus@gmail.com](mailto:ycyplus@gmail.com).
 
-**MIT License**. Commercial use and modification are permitted while retaining license and copyright notices. Dependencies follow their own licenses. Thanks to Vue, Vite, Naive UI, UnoCSS, Bun and ecosystem maintainers.
+Robot Admin uses the [MIT License](./LICENSE). Dependencies carry their own licenses. See the licensing terms for [MachTable](https://github.com/ChenyCHENYU/MachTable/blob/main/LICENSING.md) and [MachReport](https://github.com/ChenyCHENYU/MachReport/blob/main/LICENSING.md). Thanks to the maintainers of Vue, Vite, Naive UI, UnoCSS, Bun and the wider ecosystem.

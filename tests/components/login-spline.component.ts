@@ -50,8 +50,17 @@ test('快速切回浏览器标签时复用画布和场景，显式暂停不会�
 
   try {
     await flushPromises()
-    expect(runtime.load).toHaveBeenCalledExactlyOnceWith('/login.splinecode')
+    expect(runtime.load).toHaveBeenCalledExactlyOnceWith(
+      '/login.splinecode',
+      undefined,
+      { signal: expect.any(AbortSignal) }
+    )
     expect(onLoad).toHaveBeenCalledTimes(1)
+    expect(canvas.classList.contains('is-ready')).toBe(true)
+    await wrapper.get('canvas').trigger('webglcontextlost')
+    expect(canvas.classList.contains('is-ready')).toBe(false)
+    await wrapper.get('canvas').trigger('webglcontextrestored')
+    expect(canvas.classList.contains('is-ready')).toBe(true)
 
     switchTab(true)
     switchTab(false)
@@ -75,4 +84,16 @@ test('快速切回浏览器标签时复用画布和场景，显式暂停不会�
     wrapper.unmount()
   }
   expect(runtime.dispose).toHaveBeenCalledTimes(1)
+})
+
+test('场景下载失败时保留本地首帧，不通知页面切换到画布', async () => {
+  runtime.load
+    .mockRejectedValueOnce(new Error('failed'))
+    .mockRejectedValueOnce(new Error('retry failed'))
+  const wrapper = mount(Spline, { props: { scene: '/login.splinecode' } })
+  await flushPromises()
+  expect(wrapper.emitted('error')).toHaveLength(1)
+  expect(wrapper.emitted('load')).toBeUndefined()
+  expect(wrapper.get('canvas').classes()).not.toContain('is-ready')
+  wrapper.unmount()
 })

@@ -243,7 +243,7 @@ test.each(['角色', '用户'])(
 )
 
 test('用户保存失败保留公司归属草稿，切换公司后拒绝继续写入', async () => {
-  activeCompanyId = 'jinheng-nanjing'
+  activeCompanyId = 'demo-hq'
   const { controller, wrapper } = mountController(useUserManagement)
   try {
     await flushPromises()
@@ -265,7 +265,7 @@ test('用户保存失败保留公司归属草稿，切换公司后拒绝继续�
     expect(state.model.value?.memberships).toEqual(memberships)
     expect(state.visible.value).toBe(true)
 
-    activeCompanyId = 'jinheng-xian'
+    activeCompanyId = 'demo-ops'
     await expect(state.submit()).resolves.toBe(false)
     expect(createUserApi).toHaveBeenCalledTimes(1)
   } finally {

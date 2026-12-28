@@ -33,6 +33,7 @@ const visualPackages = new Set([
   '@iconify-json/ri',
   'highlight.js',
   '@agile-team/mach-table-vue',
+  '@agile-team/mach-report',
 ])
 const corePackages = new Set([
   'vue',
@@ -110,8 +111,8 @@ export const createCapabilityNodes = (
     {
       key: 'business',
       label: '业务与账户',
-      note: '产销、组织、权限与个人工作区',
-      names: ['产销业务', '系统管理', '账户中心'],
+      note: '业务实战、组织、权限与个人工作区',
+      names: ['业务实战', '系统管理', '账户中心'],
     },
     {
       key: 'engineering',

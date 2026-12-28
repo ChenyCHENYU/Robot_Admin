@@ -13,9 +13,9 @@
     <C_Density density="compact">
       <header class="business-page-heading">
         <div>
-          <p class="business-page-heading__eyebrow">产销业务 / 销售物流</p>
+          <p class="business-page-heading__eyebrow">业务实战 / 销售物流</p>
           <div class="business-page-heading__title">
-            <h1>发运协同指挥台</h1>
+            <h1>物流调度</h1>
             <NTag
               size="small"
               :bordered="false"

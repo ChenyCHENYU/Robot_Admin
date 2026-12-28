@@ -85,11 +85,17 @@ export const routeAssetsPlugin = {
     }
     const names = [...files.keys()]
     const login = views['/src/views/login/index.vue'] ?? []
+    // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
+    const loginAssets = Object.keys(bundle).filter(file =>
+      /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(
+        file
+      )
+    )
     return {
-      html: inlineStartup(
-        html,
-        login.map(index => names[index])
-      ),
+      html: inlineStartup(html, [
+        ...login.map(index => names[index]),
+        ...loginAssets,
+      ]),
       tags: [
         {
           tag: 'script',
@@ -215,6 +221,9 @@ const buildConfig: BuildOptions = {
       entryFileNames: 'js/[name]-[hash].js',
       assetFileNames: (assetInfo: { name?: string }) => {
         const name = assetInfo.name || ''
+
+        // Spline 按名称请求 WASM，将内容哈希放在目录上。
+        if (name === 'process.wasm') return 'assets/spline/[hash]/[name].[ext]'
 
         // 按文件类型分目录
         if (/\.(png|jpe?g|gif|svg|webp|avif)$/i.test(name)) {

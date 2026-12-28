@@ -15,10 +15,11 @@
         <div class="home-intro__topline">
           <div class="home-intro__heading">
             <img
-              src="/robot-avatar.png"
-              alt="Robot Admin"
+              :src="brandImage"
+              alt=""
               width="64"
               height="64"
+              @error="brandImage = '/menu-logo-poster.png'"
             />
             <div
               ><p class="home-eyebrow">BUILD WITH ROBOT ADMIN</p
@@ -101,6 +102,8 @@
             v-if="aboutPage"
             :to="{ name: aboutPage.name }"
             class="home-secondary-link"
+            @pointerenter="aboutPage.path && prefetchRoute(aboutPage.path)"
+            @focus="aboutPage.path && prefetchRoute(aboutPage.path)"
             >探索技术档案 <span aria-hidden="true">→</span></RouterLink
           >
         </div>
@@ -217,6 +220,8 @@
               :key="entry.name"
               :to="{ name: entry.name }"
               class="home-entry"
+              @pointerenter="prefetchRoute(entry.path)"
+              @focus="prefetchRoute(entry.path)"
             >
               <span class="home-entry__icon"
                 ><span
@@ -261,6 +266,8 @@
               :to="link.path"
               :data-demo-guide="link.id"
               class="home-secondary-link"
+              @pointerenter="prefetchRoute(link.path)"
+              @focus="prefetchRoute(link.path)"
               @click="demoGuide?.stopGuide()"
               >{{ link.link }} <span aria-hidden="true">→</span></RouterLink
             >
@@ -385,6 +392,7 @@
     GuideStep,
   } from '@robot-admin/naive-ui-components/C_Guide'
   import { recordTelemetry } from '@/utils/d_telemetry'
+  import { prefetchRoute } from '@/router/routePrefetch'
   import { s_userStore } from '@/stores/user'
   import { s_permissionStore } from '@/stores/permission'
   import { getWorkspacePages } from '@/utils/d_route'
@@ -403,6 +411,7 @@
   import { translateRouteTitle } from '@/utils/plugins/i18n-route'
 
   defineOptions({ name: 'HomePage' })
+  const brandImage = ref('/robot-avatar.png')
   const { stats, loading, failed, statusText, refresh } = useRepositoryStats()
   const userStore = s_userStore()
   const permissionStore = s_permissionStore()
@@ -477,10 +486,11 @@
   const quickEntries = computed(() =>
     workspaceEntryConfig.flatMap(entry => {
       const page = workspacePages.value.find(item => item.name === entry.name)
-      return page
+      return page?.path
         ? [
             {
               ...entry,
+              path: page.path,
               title: translateRouteTitle(page.meta?.title || entry.name),
             },
           ]

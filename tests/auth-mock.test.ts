@@ -69,7 +69,7 @@ describe('认证 Mock 闭环', () => {
     })
     const session = activateMockAuthContext({
       loginTicket: login.data.loginTicket as string,
-      contextId: 'jinheng-nanjing',
+      contextId: 'demo-hq',
     })
     const refreshed = await createMockRefreshResponse(
       session.data.refreshToken as string
@@ -91,19 +91,19 @@ describe('认证 Mock 闭环', () => {
     expect(identity.data.availableContexts).toHaveLength(3)
     expect(
       getPrimaryAuthContext(identity.data.availableContexts ?? []).id
-    ).toBe('jinheng-nanjing')
+    ).toBe('demo-hq')
     expect(identity.data.activeContext).toBeUndefined()
 
     const session = activateMockAuthContext({
       loginTicket: identity.data.loginTicket as string,
-      contextId: 'jinheng-xian',
+      contextId: 'demo-ops',
     })
-    expect(session.data.token).toStartWith('mock-access.jinheng-xian.')
+    expect(session.data.token).toStartWith('mock-access.demo-ops.')
     expect(session.data.activeContext?.roles[0].id).toBe('operations-manager')
     expect(() =>
       activateMockAuthContext({
         loginTicket: identity.data.loginTicket as string,
-        contextId: 'jinheng-nanjing',
+        contextId: 'demo-hq',
       })
     ).toThrow('已过期')
   })
@@ -115,14 +115,14 @@ describe('认证 Mock 闭环', () => {
       password: 'demo',
     })
     expect(identity.data.availableContexts).toHaveLength(1)
-    expect(identity.data.activeContext?.id).toBe('tianzhi-xian')
+    expect(identity.data.activeContext?.id).toBe('demo-plant')
     expect(identity.data.loginTicket).toBeUndefined()
     const session = identity
     expect(() =>
       switchMockAuthContext(
         'STAFF',
         session.data.refreshToken as string,
-        'jinheng-nanjing'
+        'demo-hq'
       )
     ).toThrow('无权进入')
   })
@@ -143,11 +143,11 @@ describe('认证 Mock 闭环', () => {
     expect(() =>
       validateMockMemberships([
         {
-          contextId: 'jinheng-nanjing',
+          contextId: 'demo-hq',
           isPrimary: true,
           roleId: 'platform-admin',
         },
-        { contextId: 'jinheng-nanjing', isPrimary: false, roleId: 'auditor' },
+        { contextId: 'demo-hq', isPrimary: false, roleId: 'auditor' },
       ])
     ).toThrow('不可重复')
   })
@@ -162,13 +162,13 @@ describe('认证 Mock 闭环', () => {
 
     const switched = switchMockAuthContext(
       'CHENY',
-      'mock-refresh.jinheng-nanjing.test',
-      'tianzhi-xian'
+      'mock-refresh.demo-hq.test',
+      'demo-plant'
     )
     const refreshed = createMockRefreshResponse(
       switched.data.refreshToken as string
     )
-    expect(refreshed.data.token).toStartWith('mock-access.tianzhi-xian.')
+    expect(refreshed.data.token).toStartWith('mock-access.demo-plant.')
   })
 })
 
@@ -189,17 +189,17 @@ test('凭据公司发现不返回角色与令牌，登录后重新校验所选�
       .data.companies
   ).toEqual([])
   const contexts = getMockAuthContexts('CHENY')
-  expect(resolveLoginAuthContext(contexts, 'jinheng-xian').roles[0].id).toBe(
+  expect(resolveLoginAuthContext(contexts, 'demo-ops').roles[0].id).toBe(
     'operations-manager'
   )
-  expect(resolveLoginAuthContext(contexts).id).toBe('jinheng-nanjing')
+  expect(resolveLoginAuthContext(contexts).id).toBe('demo-hq')
   expect(() => resolveLoginAuthContext(contexts, 'removed-company')).toThrow(
     '所选公司已不可用'
   )
   expect(() =>
     resolveLoginAuthContext(
-      contexts.filter(item => item.id !== 'jinheng-xian'),
-      'jinheng-xian'
+      contexts.filter(item => item.id !== 'demo-ops'),
+      'demo-ops'
     )
   ).toThrow('所选公司已不可用')
 })

@@ -100,13 +100,13 @@ test('字典跨表单、搜索、详情与两种表格共享一次请求，保�
   await openSales(page)
   const panel = await openExperience(page)
   const form = panel.getByTestId('dictionary-form')
-  await expect(field(form, '交付仓库')).toContainText('南京工厂 · 成品仓')
+  await expect(field(form, '交付仓库')).toContainText('星辰一厂 · 成品仓')
   await choose(
     page,
     panel.getByTestId('dictionary-search').locator('.n-base-selection'),
-    '南京工厂 · 成品仓'
+    '星辰一厂 · 成品仓'
   )
-  await expectWarehouse(panel, '南京工厂')
+  await expectWarehouse(panel, '星辰一厂')
   await expectRequests(panel, 1)
   await page.screenshot({
     path: info.outputPath('dictionary-shared-light.png'),
@@ -193,7 +193,7 @@ test('字典跨表单、搜索、详情与两种表格共享一次请求，保�
   await panel.getByRole('button', { name: '模拟加载失败', exact: true }).click()
   await expect(panel.getByTestId('dictionary-error')).toBeVisible()
   await expectRequests(panel, 2)
-  await expectWarehouse(panel, '南京工厂')
+  await expectWarehouse(panel, '星辰一厂')
   await expect(panel.getByTestId('dictionary-empty')).toHaveCount(0)
   await expectNoGlobalError(page)
   await panel.getByRole('button', { name: '重试仓库字典', exact: true }).click()
@@ -203,13 +203,13 @@ test('字典跨表单、搜索、详情与两种表格共享一次请求，保�
     panel.getByRole('button', { name: '模拟加载失败', exact: true })
   ).toBeEnabled()
   await expect(panel.getByTestId('dictionary-error')).toHaveCount(0)
-  await expectWarehouse(panel, '南京工厂')
+  await expectWarehouse(panel, '星辰一厂')
   await expect.poll(() => readModel(panel)).toEqual(model)
 
   await panel.getByRole('button', { name: '切换体验工厂', exact: true }).click()
-  await expectWarehouse(panel, '上海工厂')
+  await expectWarehouse(panel, '星辰二厂')
   await expectRequests(panel, 4)
-  await expect(panel).not.toContainText('南京工厂 ·')
+  await expect(panel).not.toContainText('星辰一厂 ·')
   await expect.poll(() => readModel(panel)).toEqual(model)
   await expectNoGlobalError(page)
   expect(errors).toEqual([])
@@ -221,7 +221,7 @@ test('合法空字典提供独立提示且能重新加载，关闭重开会重�
   await openSales(page)
   const panel = await openExperience(page)
   const warehouse = field(panel.getByTestId('dictionary-form'), '交付仓库')
-  await expect(warehouse).toContainText('南京工厂 · 成品仓')
+  await expect(warehouse).toContainText('星辰一厂 · 成品仓')
   await expectRequests(panel, 1)
   const model = await readModel(panel)
 
@@ -243,7 +243,7 @@ test('合法空字典提供独立提示且能重新加载，关闭重开会重�
   await expectNoGlobalError(page)
 
   await panel.getByRole('button', { name: '重新加载字典', exact: true }).click()
-  await expect(warehouse).toContainText('南京工厂 · 成品仓')
+  await expect(warehouse).toContainText('星辰一厂 · 成品仓')
   await expect(panel.getByTestId('dictionary-empty')).toHaveCount(0)
   await expectRequests(panel, 3)
   await page.getByRole('button', { name: '关闭体验', exact: true }).click()
@@ -252,7 +252,7 @@ test('合法空字典提供独立提示且能重新加载，关闭重开会重�
   const reopened = await openExperience(page)
   await expect(
     field(reopened.getByTestId('dictionary-form'), '交付仓库')
-  ).toContainText('南京工厂 · 成品仓')
+  ).toContainText('星辰一厂 · 成品仓')
   await expectRequests(reopened, 1)
   await expect(reopened.getByTestId('dictionary-empty')).toHaveCount(0)
   await expect(reopened.getByTestId('dictionary-error')).toHaveCount(0)
@@ -342,7 +342,7 @@ test('通过直链进入销售页后打开体验，后退和 tags 返回不会�
     .click()
   await expect(page.getByTestId('business-workbench')).toBeVisible()
   await expect(
-    page.getByRole('heading', { name: '销售订单协同', exact: true })
+    page.getByRole('heading', { name: '订单协同', exact: true })
   ).toBeVisible()
   await expect(panel).toHaveCount(0)
   await expect(page.locator('.n-modal-mask:visible')).toHaveCount(0)

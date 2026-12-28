@@ -25,7 +25,7 @@ import {
   createReport,
   type MatrixRow,
 } from '@/views/production-sales/production-matrix/model'
-import { printReport } from '@/views/production-sales/production-matrix/report'
+import { qualityReport } from '@/views/production-sales/production-matrix/report'
 import { useProductionMatrix } from '@/views/production-sales/production-matrix/data'
 
 const active: GridApi<MatrixRow>[] = []
@@ -419,33 +419,24 @@ describe('复合矩阵真实表格交互', () => {
     expect(rows[0].samples[slots[1].id]).toBe(second)
     expect(host.querySelectorAll('.matrix-reading').length).toBeLessThan(400)
   })
-  test('打印读取完整报表快照而非虚拟窗口，零值/空值/时间与导出字段对应', () => {
+  test('分页打印完整快照，保留所有记录的日期、零值、空值与时间', async () => {
     const slots = createSlots(28)
     const report = createReport(createMatrixRows(slots), slots)
-    const doc = document.implementation.createHTMLDocument('report')
-    const print = vi.fn()
-    vi.spyOn(window, 'open').mockReturnValue({
-      document: doc,
-      print,
-      focus: vi.fn(),
-      opener: window,
-    } as unknown as Window)
-    expect(printReport(report)).toBe(true)
-    const printed = doc.querySelectorAll<HTMLTableRowElement>('tbody tr')
-    const fields = Object.keys(report[0])
-    expect(printed).toHaveLength(report.length)
-    expect(doc.querySelectorAll('thead th')).toHaveLength(fields.length)
-    const zero = report.findIndex(record => record.检测值 === 0)
-    const empty = report.findIndex(record => record.检测值 === null)
-    expect(printed[zero].cells[fields.indexOf('检测值')].textContent).toBe('0')
-    expect(printed[zero].cells[fields.indexOf('取样时间')].textContent).toBe(
-      report[zero].取样时间
+    const plan = await qualityReport(report)({
+      reportIds: ['quality'],
+      params: {},
+    })
+    expect(plan.pages.length).toBeGreaterThan(1)
+    const printed = plan.pages.flatMap(page =>
+      page.components.flatMap(item =>
+        item.kind === 'rect' && item.table?.role === 'body' && item.grid
+          ? [item.grid.cells[0].map(cell => cell?.text)]
+          : []
+      )
     )
-    expect(printed[empty].cells[fields.indexOf('检测值')].textContent).toBe('—')
-    expect(
-      printed[report.length - 1].cells[fields.indexOf('日期')].textContent
-    ).toBe(report.at(-1)!.日期)
-    expect(print).toHaveBeenCalledOnce()
+    expect(printed).toEqual(
+      report.map(row => Object.values(row).map(value => String(value ?? '—')))
+    )
   })
   test('隐藏日期不丢失修改、dirty及撤销历史，Delete清空两个字段后可整体撤销', async () => {
     const { api, rows, slots, host } = matrix(28)

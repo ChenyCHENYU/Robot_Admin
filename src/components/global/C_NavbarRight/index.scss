@@ -107,17 +107,40 @@
   gap: 8px;
   cursor: pointer;
   padding: 4px 8px;
+  border: 0;
   border-radius: 8px;
+  background: transparent;
+  font: inherit;
+  text-align: left;
   transition: background-color 0.2s ease;
 
-  &:hover {
-    background-color: var(--app-bg-surface);
+  &:hover,
+  &[aria-expanded='true'] {
+    background-color: var(--app-hover-bg);
+  }
+
+  &:focus-visible {
+    outline: 2px solid var(--app-primary);
+    outline-offset: 2px;
+  }
+
+  &[aria-expanded='true'] .dropdown-arrow {
+    transform: rotate(180deg);
   }
 }
 
 .avatar-wrapper {
   position: relative;
+  display: flex;
   flex-shrink: 0;
+}
+
+.user-avatar {
+  align-items: center;
+  justify-content: center;
+  flex-shrink: 0;
+  background-color: var(--app-primary);
+  font-weight: 600;
 }
 
 .status-dot {
@@ -186,10 +209,6 @@
   .dropdown-arrow {
     font-size: 16px;
     transition: transform 0.3s cubic-bezier(0.4, 0, 0.2, 1);
-  }
-
-  &:hover .dropdown-arrow {
-    transform: rotate(180deg);
   }
 }
 

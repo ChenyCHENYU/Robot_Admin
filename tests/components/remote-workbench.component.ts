@@ -427,7 +427,7 @@ test('保存从异步校验起锁住上下文，不让切单穿过校验写错�
   await advance(220)
   await saving
   expect(view.editor.order?.owner).toBe('校验后的业务人员')
-  expect(view.ledger.query.rows.value[1].owner).toBe('林珊')
+  expect(view.ledger.query.rows.value[1].owner).toBe('业务员02')
   expect(view.editor.busy).toBe(false)
 })
 

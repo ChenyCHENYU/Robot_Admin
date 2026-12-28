@@ -123,6 +123,16 @@ $palettes: (
     );
   }
 }
+// 矮窗口优先给操作区留空间，避免按钮落在后台页脚下方。
+@media (max-height: 680px) {
+  .error-screen__code,
+  .error-screen__glow {
+    font-size: 4rem;
+  }
+  .error-screen__icon {
+    font-size: 2.25rem;
+  }
+}
 @media (prefers-reduced-motion: reduce) {
   .error-screen,
   .error-screen * {

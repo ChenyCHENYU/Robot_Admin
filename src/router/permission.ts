@@ -19,8 +19,12 @@ import {
   isDynamicRouterReady,
 } from '@/router/dynamicRouter'
 import { s_permissionStore } from '@/stores/permission'
+import type { AuthContext } from '@/api/auth.contract'
 import { getAuthMode } from '@/api/auth'
-import { getMockAuthContexts } from '@/api/auth.mock-directory'
+import {
+  getMockAuthContexts,
+  resolveMockContextId,
+} from '@/api/auth.mock-directory'
 import { preloadAuthenticatedLayout } from './routePrefetch'
 import { message } from '@/plugins/discrete'
 import { markErrorHandled } from '@/utils/errorHandler'
@@ -96,6 +100,32 @@ const handleLoginPageRedirect = (): string => {
     : '/home'
 }
 
+const syncMockContext = (
+  active: AuthContext,
+  authorized: AuthContext,
+  contexts: AuthContext[]
+) => {
+  const userStore = s_userStore()
+  // 演示公司更名后，用当前目录刷新旧会话的展示信息，保留已选公司。
+  if (active.id !== authorized.id) {
+    const previous = `.${active.id}.`
+    const next = `.${authorized.id}.`
+    userStore.setToken(userStore.token.replace(previous, next))
+    userStore.setRefreshToken(userStore.refreshToken.replace(previous, next))
+  }
+  if (
+    active.id !== authorized.id ||
+    active.companyName !== authorized.companyName ||
+    active.tenantName !== authorized.tenantName
+  )
+    userStore.setAuthContexts(contexts, authorized)
+}
+
+const sameMembership = (active: AuthContext, current: AuthContext) =>
+  active.isPrimary === current.isPrimary &&
+  active.roles.map(role => role.id).join('|') ===
+    current.roles.map(role => role.id).join('|')
+
 /** 旧公司 ID、撤销的成员关系或过期的角色不得继承上一公司权限。 */
 const handleMissingMockContext = (
   to: RouteLocationNormalized
@@ -104,20 +134,10 @@ const handleMissingMockContext = (
   if (getAuthMode() !== 'mock') return undefined
   const active = userStore.activeContext
   const contexts = getMockAuthContexts(userStore.userInfo.username || '')
-  const authorized = contexts.find(context => context.id === active?.id)
-  if (
-    active &&
-    authorized &&
-    active.isPrimary === authorized.isPrimary &&
-    active.roles.map(role => role.id).join('|') ===
-      authorized.roles.map(role => role.id).join('|')
-  ) {
-    // 演示公司更名后，用当前目录刷新旧会话的展示信息，保留已选公司。
-    if (
-      active.companyName !== authorized.companyName ||
-      active.tenantName !== authorized.tenantName
-    )
-      userStore.setAuthContexts(contexts, authorized)
+  const contextId = active && resolveMockContextId(active.id)
+  const authorized = contexts.find(context => context.id === contextId)
+  if (active && authorized && sameMembership(active, authorized)) {
+    syncMockContext(active, authorized, contexts)
     return undefined
   }
   userStore.clearSession()

@@ -27,31 +27,49 @@ export interface MockDirectoryUser {
 const STORAGE_KEY = 'robot-admin:mock-enterprise-directory:v2'
 const LEGACY_STORAGE_KEY = 'robot-admin:mock-enterprise-directory:v1'
 const LEGACY_CONTEXT_IDS: Record<string, string> = {
-  'starlab-shanghai': 'jinheng-nanjing',
-  'starlab-suzhou': 'jinheng-xian',
-  'northstar-hangzhou': 'tianzhi-xian',
+  'starlab-shanghai': 'demo-hq',
+  'starlab-suzhou': 'demo-ops',
+  'northstar-hangzhou': 'demo-plant',
+}
+
+// v2 曾使用机构名作标识。仅在迁移本地模拟数据时匹配长度和 FNV-1a 校验值，
+// 避免把旧机构名继续带入发布产物。所属公司和角色仍由模拟目录独立核对。
+const V2_CONTEXT_IDS = new Map([
+  ['15:757510632', 'demo-hq'],
+  ['12:2924767869', 'demo-ops'],
+  ['12:3844543097', 'demo-plant'],
+])
+
+/** 将本地旧标识转换为当前公司 ID，未知标识交由目录校验拒绝。 */
+export function resolveMockContextId(id: string): string {
+  if (typeof id !== 'string' || id.startsWith('demo-')) return id
+  if (Object.prototype.hasOwnProperty.call(LEGACY_CONTEXT_IDS, id))
+    return LEGACY_CONTEXT_IDS[id]
+  let hash = 2166136261
+  for (const char of id) hash = Math.imul(hash ^ char.charCodeAt(0), 16777619)
+  return V2_CONTEXT_IDS.get(`${id.length}:${hash >>> 0}`) ?? id
 }
 
 const COMPANY_CATALOG = [
   {
-    id: 'jinheng-nanjing',
-    tenantId: 'jiangsu-jinheng',
+    id: 'demo-hq',
+    tenantId: 'demo-tech',
     tenantName: '小金科技',
-    companyId: 'nanjing',
+    companyId: 'hq',
     companyName: '小金科技（总部）',
   },
   {
-    id: 'jinheng-xian',
-    tenantId: 'jiangsu-jinheng',
+    id: 'demo-ops',
+    tenantId: 'demo-tech',
     tenantName: '小金科技',
-    companyId: 'xian',
+    companyId: 'ops',
     companyName: '小金科技（运营中心）',
   },
   {
-    id: 'tianzhi-xian',
-    tenantId: 'xian-tianzhi',
+    id: 'demo-plant',
+    tenantId: 'demo-industry',
     tenantName: '小金智造',
-    companyId: 'xian',
+    companyId: 'plant',
     companyName: '小金智造',
   },
 ] as const
@@ -68,23 +86,23 @@ const seedUsers: MockDirectoryUser[] = [
     enabled: true,
     memberships: [
       {
-        contextId: 'jinheng-nanjing',
+        contextId: 'demo-hq',
         isPrimary: true,
         roleId: 'platform-admin',
       },
       {
-        contextId: 'jinheng-xian',
+        contextId: 'demo-ops',
         isPrimary: false,
         roleId: 'operations-manager',
       },
-      { contextId: 'tianzhi-xian', isPrimary: false, roleId: 'auditor' },
+      { contextId: 'demo-plant', isPrimary: false, roleId: 'auditor' },
     ],
   },
   {
     username: 'STAFF',
     enabled: true,
     memberships: [
-      { contextId: 'tianzhi-xian', isPrimary: true, roleId: 'auditor' },
+      { contextId: 'demo-plant', isPrimary: true, roleId: 'auditor' },
     ],
   },
   {
@@ -92,7 +110,7 @@ const seedUsers: MockDirectoryUser[] = [
     enabled: true,
     memberships: [
       {
-        contextId: 'jinheng-nanjing',
+        contextId: 'demo-hq',
         isPrimary: true,
         roleId: 'platform-admin',
       },
@@ -103,12 +121,12 @@ const seedUsers: MockDirectoryUser[] = [
     enabled: true,
     memberships: [
       {
-        contextId: 'jinheng-nanjing',
+        contextId: 'demo-hq',
         isPrimary: true,
         roleId: 'operations-manager',
       },
       {
-        contextId: 'jinheng-xian',
+        contextId: 'demo-ops',
         isPrimary: false,
         roleId: 'operations-manager',
       },
@@ -119,7 +137,7 @@ const seedUsers: MockDirectoryUser[] = [
     enabled: false,
     memberships: [
       {
-        contextId: 'jinheng-nanjing',
+        contextId: 'demo-hq',
         isPrimary: true,
         roleId: 'operations-manager',
       },
@@ -129,14 +147,14 @@ const seedUsers: MockDirectoryUser[] = [
     username: 'wangwu',
     enabled: true,
     memberships: [
-      { contextId: 'tianzhi-xian', isPrimary: true, roleId: 'auditor' },
+      { contextId: 'demo-plant', isPrimary: true, roleId: 'auditor' },
     ],
   },
   {
     username: 'customer001',
     enabled: true,
     memberships: [
-      { contextId: 'tianzhi-xian', isPrimary: true, roleId: 'auditor' },
+      { contextId: 'demo-plant', isPrimary: true, roleId: 'auditor' },
     ],
   },
 ]
@@ -183,7 +201,7 @@ const parseStoredUsers = (raw: string | null): MockDirectoryUser[] | null => {
       memberships: Array.isArray(user.memberships)
         ? user.memberships.map(item => ({
             ...item,
-            contextId: LEGACY_CONTEXT_IDS[item.contextId] ?? item.contextId,
+            contextId: resolveMockContextId(item?.contextId),
           }))
         : user.memberships,
     }
@@ -195,18 +213,20 @@ const parseStoredUsers = (raw: string | null): MockDirectoryUser[] | null => {
 const readDirectory = (): MockDirectoryUser[] => {
   if (typeof localStorage === 'undefined') return seedUsers.map(cloneUser)
   try {
-    const current = parseStoredUsers(localStorage.getItem(STORAGE_KEY))
-    if (current) return current
-    const previous = parseStoredUsers(localStorage.getItem(LEGACY_STORAGE_KEY))
-    if (previous) {
+    const raw = localStorage.getItem(STORAGE_KEY)
+    const users =
+      parseStoredUsers(raw) ??
+      parseStoredUsers(localStorage.getItem(LEGACY_STORAGE_KEY))
+    if (!users) return seedUsers.map(cloneUser)
+    const updated = JSON.stringify(users)
+    if (updated !== raw) {
       try {
-        localStorage.setItem(STORAGE_KEY, JSON.stringify(previous))
+        localStorage.setItem(STORAGE_KEY, updated)
       } catch {
         // 私密浏览等场景可能禁止写入，仍保留本次读取到的旧目录。
       }
-      return previous
     }
-    return seedUsers.map(cloneUser)
+    return users
   } catch {
     return seedUsers.map(cloneUser)
   }

@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-10-29
  * @FilePath: /Robot_Admin/src/views/production-sales/production-plan/index.vue
- * @Description: 生产计划调度 — 产线树、排产台账、炉次明细与产能协同
+ * @Description: 智能排产 — 产线树、排产台账、炉次明细与产能协同
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
 <template>
@@ -13,9 +13,9 @@
     <C_Density density="compact">
       <header class="business-page-heading">
         <div>
-          <p class="business-page-heading__eyebrow">产销业务 / 生产中心</p>
+          <p class="business-page-heading__eyebrow">业务实战 / 生产中心</p>
           <div class="business-page-heading__title">
-            <h1>生产计划调度</h1>
+            <h1>智能排产</h1>
             <NTag
               size="small"
               :bordered="false"
@@ -148,7 +148,7 @@
           <div class="plan-shift"
             ><span class="plan-live-dot"></span><strong>白班调度</strong
             ><p>2026-10-29 · 08:00 — 20:00</p
-            ><div><span>调度员</span><b>陈雨</b></div
+            ><div><span>调度员</span><b>调度员01</b></div
             ><div><span>计划窗口</span><b>未来 24 小时</b></div></div
           >
         </aside>

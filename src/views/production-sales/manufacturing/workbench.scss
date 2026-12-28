@@ -1,0 +1,107 @@
+/**
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-02 16:02:24
+ * @LastEditors: ChenYu ycyplus@gmail.com
+ * @LastEditTime: 2026-12-02 18:08:38
+ * @FilePath: \Robot_Admin\src\views\production-sales\manufacturing\workbench.scss
+ * @Description: 制造执行页面共用的紧凑查询区、结果面板和表格尺寸
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+.manufacturing-page {
+  --manufacturing-bg: #f7f8fa;
+  --manufacturing-surface: #fff;
+  --manufacturing-border: #ebeef5;
+  --manufacturing-text: #303133;
+  --manufacturing-secondary: #606266;
+  --manufacturing-blue: #409eff;
+
+  display: flex;
+  flex-direction: column;
+  gap: 10px;
+  box-sizing: border-box;
+  min-width: 0;
+  height: 100%;
+  min-height: 480px;
+  padding: 10px;
+  color: var(--manufacturing-text);
+  background: var(--manufacturing-bg);
+  color-scheme: light;
+
+  &.is-dark {
+    --manufacturing-bg: #15171b;
+    --manufacturing-surface: #1e2228;
+    --manufacturing-border: #333943;
+    --manufacturing-text: #e3e6ea;
+    --manufacturing-secondary: #b2b9c3;
+
+    color-scheme: dark;
+  }
+}
+
+.manufacturing-page--split {
+  min-height: 0;
+}
+
+.manufacturing-split-scroll {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden auto;
+  overscroll-behavior-y: contain;
+
+  // 分栏贴合工作区，窄窗在各面板内滚动。为工具栏、分页和完整数据行预留空间。
+  .manufacturing-panel {
+    box-sizing: border-box;
+    height: 100%;
+    min-height: 14rem;
+  }
+}
+
+.manufacturing-panel {
+  display: flex;
+  flex: 1;
+  flex-direction: column;
+  min-width: 0;
+  padding: 10px 14px 8px;
+  border: 1px solid var(--manufacturing-border);
+  border-radius: 8px;
+  background: var(--manufacturing-surface);
+  box-shadow: 0 2px 8px rgb(15 23 42 / 5%);
+}
+
+.manufacturing-search {
+  flex: none;
+  min-width: 0;
+}
+
+.manufacturing-actions,
+.manufacturing-toolbar {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 8px;
+  align-items: center;
+}
+
+.manufacturing-actions {
+  justify-content: flex-end;
+  margin-top: 10px;
+}
+
+.manufacturing-toolbar {
+  margin-bottom: 6px;
+}
+
+.manufacturing-heading {
+  margin: 0 0 8px;
+  padding-bottom: 6px;
+  border-bottom: 1px solid var(--manufacturing-border);
+  font-size: 14px;
+  font-weight: 650;
+  line-height: 22px;
+}
+
+.manufacturing-grid {
+  flex: 1;
+  min-width: 0;
+  min-height: 0;
+  overflow: hidden;
+}

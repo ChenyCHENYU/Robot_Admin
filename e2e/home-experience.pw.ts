@@ -63,7 +63,10 @@ for (const width of [1440, 3440]) {
     await page.emulateMedia({ colorScheme: 'dark' })
     await installMockAdminSession(page)
     await page.goto('/#/home')
-    await expect(page.locator('.home-entry')).toHaveCount(8)
+    await expect(page.locator('.home-entry')).toHaveCount(9)
+    await expect(page.locator('.home-entry[href*="mach-report"]')).toHaveText(
+      /MachReport/
+    )
     await expect(
       page.locator('.home-package').filter({ hasText: 'naive-ui-components' })
     ).toContainText(componentVersion)
@@ -152,7 +155,7 @@ test('390px 首页收为单列，展开或收起侧栏都无内容横向溢出',
 test('切换到审计公司后首页入口和页面统计随授权刷新', async ({ page }) => {
   await installMockAdminSession(page)
   await page.goto('/#/home')
-  await expect(page.locator('.home-entry')).toHaveCount(8)
+  await expect(page.locator('.home-entry')).toHaveCount(9)
   const before = Number(
     await page
       .locator('.enterprise-overview__metrics strong')

@@ -14,9 +14,9 @@
     <C_Density density="compact">
       <header class="business-page-heading">
         <div>
-          <p class="business-page-heading__eyebrow">产销业务 / 生产中心</p>
+          <p class="business-page-heading__eyebrow">业务实战 / 生产中心</p>
           <div class="business-page-heading__title">
-            <h1>炉次实绩记录</h1>
+            <h1>生产实绩</h1>
             <NTag
               size="small"
               :bordered="false"

@@ -5,7 +5,8 @@
  * @Description: 发运报表的分组维度与重量汇总
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import type { Shipment } from '../../data'
+import type { ReportFetcher } from '@agile-team/mach-report'
+import { SHIPMENT_STATES, type Shipment } from '../../data'
 
 export const REPORT_DIMENSIONS = [
   { key: 'destination', label: '目的地' },
@@ -65,4 +66,51 @@ export const summarizeShipments = (
     addShipment(totals, shipment)
   }
   return { totals, groups: [...groups.values()] }
+}
+
+/** 汇总、下钻与打印共享同一批分组，不再按页面可见行二次统计。 */
+export function shippingReport(
+  groups: ShipmentGroup[],
+  dimensions: readonly (typeof REPORT_DIMENSIONS)[number][]
+): ReportFetcher {
+  return async input => {
+    const { createReportSource, createTableTemplate } =
+      await import('@agile-team/mach-report')
+    const format = { kind: 'number', digits: 3 } as const
+    const template = createTableTemplate({
+      title: '发运汇总表',
+      landscape: true,
+      columns: [
+        ...dimensions.map(({ key, label }) => ({ field: key, header: label })),
+        { field: 'count', header: '发运任务' },
+        { field: 'departedCount', header: '已出厂任务' },
+        { field: 'planned', header: '计划重量 (t)', format },
+        { field: 'departed', header: '已出厂重量 (t)', format },
+      ],
+      listOptions: {
+        align: 'center',
+        headerStyle: { backgroundColor: '#e7f0fc', color: '#234669' },
+      },
+    })
+    const detail = groups.map(group => ({
+      ...Object.fromEntries(
+        dimensions.map(({ key }, index) => {
+          const value = group.dimensions[index]
+          return [
+            key,
+            key === 'status'
+              ? SHIPMENT_STATES[value as Shipment['status']].label
+              : value,
+          ]
+        })
+      ),
+      count: group.count,
+      departedCount: group.departedCount,
+      planned: group.plannedKg / 1000,
+      departed: group.departedKg / 1000,
+    }))
+    return createReportSource({ shipping: { template, datasets: { detail } } })(
+      input
+    )
+  }
 }

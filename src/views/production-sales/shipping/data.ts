@@ -94,7 +94,7 @@ export function getShippingBooking(row: Shipment) {
       key: row.id,
       label: row.no,
       resourceKey:
-        row.vehicle?.gate || (row.destination === '南通港' ? 'A-02' : 'A-01'),
+        row.vehicle?.gate || (row.destination === '云帆港' ? 'A-02' : 'A-01'),
       start,
       end,
       shipment: row,
@@ -179,16 +179,17 @@ export const shipmentTimeline = (
   },
 ]
 
+export const DESTINATION_OPTIONS = ['星辰港', '晨光仓', '云帆港'].map(
+  value => ({ label: value, value })
+)
+
 export const SHIPPING_FIELDS: SearchFormItem<ShippingQuery>[] = [
   { prop: 'keyword', label: '发运单 / 客户', type: 'input' },
   {
     prop: 'destination',
     label: '目的地',
     type: 'select',
-    list: ['南京港', '无锡库', '南通港'].map(value => ({
-      label: value,
-      value,
-    })),
+    list: DESTINATION_OPTIONS,
   },
   {
     prop: 'status',
@@ -273,10 +274,11 @@ export function createShipments(): Shipment[] {
       no: `DN-261029-${String(index + 1).padStart(3, '0')}`,
       customer: ['星海科技', '华东建设', '云帆智造', '远川能源'][index % 4],
       grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],
-      destination: ['南京港', '无锡库', '南通港'][index % 3],
+      destination:
+        DESTINATION_OPTIONS[index % DESTINATION_OPTIONS.length].value,
       weightKg: 22800 + index * 850,
       window: `${9 + Math.floor(index / 2)}:00 — ${10 + Math.floor(index / 2)}:00`,
-      plate: index < 6 ? '' : `苏A·K${3510 + index}`,
+      plate: index < 6 ? '' : `样车-${3510 + index}`,
       status: index < 6 ? 'waiting' : index < 9 ? 'loading' : 'departed',
     }
     if (row.status !== 'waiting') row.cargoLots = createCargoLots(row)

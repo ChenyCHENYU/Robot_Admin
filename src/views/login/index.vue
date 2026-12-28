@@ -12,86 +12,40 @@
 -->
 <template>
   <div class="login-container">
-    <!-- Spline 3D 背景 -->
-    <div class="spline-background">
+    <img
+      class="login-logo"
+      src="@/assets/images/login-logo.png"
+      alt="Agile Team"
+    />
+    <div
+      class="spline-background"
+      aria-hidden="true"
+    >
       <Spline
-        scene="https://prod.spline.design/kZDDjO5HuC9GJUM2/scene.splinecode"
-        :paused="loading || captchaVisible"
-        :on-load="handleRobotLoad"
+        v-if="robotEnabled"
+        :scene="robotScene"
+        :paused="loading || captchaVisible || page.companyLoading"
+        @error="robotEnabled = false"
+      />
+      <img
+        class="spline-poster"
+        src="@/assets/images/login-robot.webp"
+        fetchpriority="high"
+        alt=""
       />
     </div>
-
-    <section
-      v-if="!robotReady"
-      class="workspace-visual"
-      aria-label="多公司工作空间"
+    <NButton
+      v-if="!robotEnabled"
+      class="robot-toggle"
+      size="small"
+      round
+      ghost
+      color="#c1d7ff"
+      @click="robotEnabled = true"
     >
-      <div class="workspace-visual__eyebrow"
-        >ONE IDENTITY · MULTIPLE WORKSPACES</div
-      >
-      <h2>一个账号，<br /><em>连接每个工作空间。</em></h2>
-      <p
-        >验证账号后选择公司，在已授权的公司间从容切换。<br />角色、权限与业务数据始终跟随当前公司。</p
-      >
-      <div
-        v-if="authMode === 'mock'"
-        class="workspace-visual__map"
-      >
-        <div class="workspace-visual__identity"
-          ><span
-            class="i-mdi-account-outline"
-            aria-hidden="true"
-          />
-          {{ loginDefaults.username }} <small>统一身份</small></div
-        >
-        <div class="workspace-visual__companies">
-          <div
-            v-for="company in demoCompanies"
-            :key="company.id"
-            class="workspace-visual__company"
-            :class="{ 'workspace-visual__company--primary': company.isPrimary }"
-          >
-            <span class="workspace-visual__mark">{{
-              getCompanyInitial(company.companyName)
-            }}</span>
-            <div>
-              <strong>{{ company.companyName }}</strong>
-              <small
-                >{{ company.isPrimary ? '主公司' : '兼任' }} ·
-                {{ company.roles[0]?.name }}</small
-              >
-            </div>
-            <b v-if="company.isPrimary">当前</b>
-          </div>
-        </div>
-      </div>
-      <div
-        v-else
-        class="workspace-visual__map workspace-visual__map--remote"
-      >
-        <div class="workspace-visual__identity"
-          ><span
-            class="i-mdi-shield-check-outline"
-            aria-hidden="true"
-          />
-          企业身份验证</div
-        >
-        <div class="workspace-visual__company"
-          ><span class="workspace-visual__mark">01</span
-          ><div
-            ><strong>验证账号后选择公司</strong
-            ><small>密码验证成功后显示已关联公司</small></div
-          ></div
-        >
-        <div class="workspace-visual__company"
-          ><span class="workspace-visual__mark">02</span
-          ><div
-            ><strong>切换已关联公司</strong
-            ><small>权限和数据跟随当前公司</small></div
-          ></div
-        >
-      </div>
-    </section>
+      <template #icon><span class="i-mdi-play-circle" /></template>
+      开启 3D 互动
+    </NButton>
 
     <!-- 登录面板 -->
     <div class="login-wrapper">
@@ -141,6 +95,16 @@
         </template>
       </C_Login>
       <section
+        v-else-if="singleCompany && page.companyLoading"
+        class="company-entry login-workspace"
+        role="status"
+      >
+        <span class="company-entry__verified">
+          <NSpin :size="16" />
+          正在进入 {{ singleCompany.companyName }}…
+        </span>
+      </section>
+      <section
         v-else
         class="company-entry login-workspace"
         aria-labelledby="company-entry-title"
@@ -153,8 +117,13 @@
               aria-hidden="true"
             />账号已验证</span
           >
-          <h1 id="company-entry-title">选择工作公司</h1>
-          <p>{{ page.username }}，欢迎回来。<br />选择您要进入的工作空间。</p>
+          <h1
+            id="company-entry-title"
+            ref="companyTitle"
+            tabindex="-1"
+            >{{ singleCompany ? '进入工作台' : '选择工作公司' }}</h1
+          >
+          <p>{{ page.username }}，欢迎回来。</p>
         </header>
         <div class="company-entry__list">
           <button
@@ -216,6 +185,8 @@
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
+  import { useMediaQuery } from '@vueuse/core'
   import { getAuthorizedLandingPath } from '@/router/d_routeRecords'
   import { s_permissionStore } from '@/stores/permission'
   import { recordTelemetry } from '@/utils/d_telemetry'
@@ -229,7 +200,6 @@
     type LoginResponse,
   } from '@/api/auth'
   import { resolveLoginAuthContext } from '@/api/auth.contract'
-  import { getMockAdminExample } from '@/api/auth.mock-directory'
   import { useLoginWorkspace } from '@/composables/useLoginWorkspace'
   import { getCompanyInitial } from '@/utils/d_avatar'
   import { applyAuthSession } from '@/utils/d_authSession'
@@ -243,26 +213,32 @@
     LOGIN_REQUIRE_CAPTCHA_SERVER_VERIFICATION,
   } from './captcha'
   import Spline from './components/Spline.vue'
+  import robotScene from '@/assets/images/login-robot.splinecode?url'
   import { translateText } from '@/utils/d_i18n'
 
   defineOptions({ name: 'LoginPage' })
+  addCollection(__LOGIN_ICONS__)
 
   const router = useRouter()
   const userStore = s_userStore()
-  const authMode = getAuthMode()
-  const loginDefaults = resolveLoginDefaults(authMode)
-  const demoCompanies = authMode === 'mock' ? getMockAdminExample() : []
+  const loginDefaults = resolveLoginDefaults(getAuthMode())
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  // 默认直接播放。系统要求减少动效时，保留用户主动开启互动的入口。
+  const robotEnabled = ref(!reduceMotion.value)
+  watch(reduceMotion, reduced => {
+    robotEnabled.value = !reduced
+  })
 
   const controller = useLoginWorkspace()
   const page = proxyRefs(controller)
+  const companyTitle = useTemplateRef<HTMLElement>('companyTitle')
+  const singleCompany = computed(() =>
+    page.companies.length === 1 ? page.companies[0] : undefined
+  )
   const loginFormGeneration = ref(0)
   let loginRequestId = 0
 
   const captchaVisible = ref(false)
-  const robotReady = ref(false)
-  const handleRobotLoad = () => {
-    robotReady.value = true
-  }
 
   // 登录页稳定呈现后再空闲预热认证壳层。用户完成人机验证期间即可完成加载，
   // 不把布局模块的开发态转换/解析成本留到点击登录之后。
@@ -308,8 +284,12 @@
       controller.acceptPendingLogin(response, formData.username, loginRequestId)
       // 通过公开key/default props更新实例，清除组件持有的旧密码，不读取私有表单。
       loginFormGeneration.value++
-      if (controller.companies.value.length === 1)
-        await activatePendingCompany(controller.companies.value[0].id)
+      if (singleCompany.value) {
+        await activatePendingCompany(singleCompany.value.id)
+        return
+      }
+      await nextTick()
+      companyTitle.value?.focus({ preventScroll: true })
     },
 
     onError: () => {

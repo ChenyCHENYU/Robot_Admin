@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-11-12
  * @FilePath: \Robot_Admin\src\views\production-sales\production-matrix\index.vue
- * @Description: 酸洗检测矩阵：日期班次、复合结果录入与检测报表
+ * @Description: 质量检测矩阵：日期班次、复合结果录入与检测报表
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
 -->
 <template>
@@ -14,9 +14,9 @@
     <C_Density density="compact">
       <header class="business-page-heading">
         <div>
-          <p class="business-page-heading__eyebrow">产销业务 / 质量中心</p>
+          <p class="business-page-heading__eyebrow">业务实战 / 质量中心</p>
           <div class="business-page-heading__title">
-            <h1>酸洗检测矩阵</h1>
+            <h1>质量检测矩阵</h1>
             <NTag
               size="small"
               :bordered="false"
@@ -140,15 +140,15 @@
           >{{ view.days }} 天 · {{ view.report.rows.length }} 条记录 ·
           包含未取样项，数值与取样时间分别列示</p
         >
-        <div class="matrix-report-grid"
-          ><MachTable
-            preset="detail"
-            :pagination="{ ...TABLE_PAGINATION, pageSize: 20 }"
-            :row-data="view.report.rows"
-            :column-defs="REPORT_COLUMNS"
-            :row-height="30"
-            grid-aria-label="检测报表明细"
-        /></div>
+        <div class="matrix-report-grid">
+          <MachReportPreview
+            v-if="view.report.visible"
+            report-id="quality"
+            preset="business"
+            :fetcher="view.report.fetcher"
+            height="100%"
+          />
+        </div>
         <template #footer>
           <C_ActionBar
             :actions="reportActions"
@@ -163,8 +163,8 @@
   import '@agile-team/mach-table-vue/styles.css'
   import { defineActions } from '@robot-admin/naive-ui-components/C_ActionBar'
   import { MachTable } from '@agile-team/mach-table-vue'
-  import { TABLE_PAGINATION } from '@/config/table-pagination'
-  import { RANGE_OPTIONS, REPORT_COLUMNS, useProductionMatrix } from './data'
+  import '@agile-team/mach-report/vue/style.css'
+  import { RANGE_OPTIONS, useProductionMatrix } from './data'
 
   defineOptions({ name: 'ProductionMatrixWorkbench' })
   const route = useRoute()
@@ -225,12 +225,6 @@
       onClick: () => {
         view.report.visible = false
       },
-    },
-    {
-      key: 'print',
-      label: '打印',
-      icon: 'mdi:printer',
-      onClick: view.report.print,
     },
     {
       key: 'export-csv',

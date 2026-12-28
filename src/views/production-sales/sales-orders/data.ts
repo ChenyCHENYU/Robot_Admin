@@ -128,7 +128,7 @@ export function createBusinessOrders(): BusinessOrder[] {
         orderNo: `SO-2026-${String(index + 1).padStart(3, '0')}`,
         customer: customer.id,
         status,
-        owner: '陈雨',
+        owner: '业务员01',
         note: null,
         contractNo: `HT-2610-${String(index + 101)}`,
         grade: ['Q355B', 'Q235B', 'HRB400E'][index % 3],

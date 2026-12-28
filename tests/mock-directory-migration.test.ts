@@ -63,15 +63,15 @@ test('旧公司 ID 迁移后保留用户设置的主公司与角色', () => {
     ])
     const user = getMockDirectoryUser('CHENY')
     expect(user?.memberships).toEqual([
-      { contextId: 'jinheng-xian', isPrimary: true, roleId: 'auditor' },
+      { contextId: 'demo-ops', isPrimary: true, roleId: 'auditor' },
       {
-        contextId: 'tianzhi-xian',
+        contextId: 'demo-plant',
         isPrimary: false,
         roleId: 'operations-manager',
       },
     ])
     expect(values.get('robot-admin:mock-enterprise-directory:v2')).toContain(
-      'jinheng-xian'
+      'demo-ops'
     )
     expect(
       getMockAuthContexts('CHENY').map(context => context.companyName)

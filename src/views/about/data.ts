@@ -23,6 +23,8 @@ const descriptions: Record<string, [string, string, string]> = {
   'naive-ui': ['Naive UI', 'N', '主题化基础组件'],
   unocss: ['UnoCSS', 'U', '按需原子样式与图标'],
   '@agile-team/mach-table-vue': ['MachTable Vue', 'M', '企业级虚拟化数据表格'],
+  '@agile-team/mach-report': ['MachReport', 'MR', '报表排版、分页预览与导出'],
+  '@robot-admin/dictionary': ['业务字典', 'D', '字典选项、缓存与标签映射'],
   '@robot-admin/naive-ui-components': [
     '业务组件库',
     'UI',

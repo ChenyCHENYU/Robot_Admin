@@ -23,7 +23,8 @@ interface NavigatorWithConnection extends Navigator {
   deviceMemory?: number
 }
 
-const PREFETCH_START_DELAY = 900
+// 两个仪表盘页面共用图表和表格依赖，首次空闲合并下载，不提前挂载。
+const dashboardPaths = ['/dashboard/analysis', '/dashboard/statistics']
 const PREFETCH_GAP = 450
 
 const priorityPaths = [...HEAVY_PAGES]
@@ -39,7 +40,7 @@ interface RouteAssets {
   views: Record<string, number[]>
 }
 
-type PrefetchSource = 'idle' | 'intent'
+type PrefetchMode = 'entry' | 'full'
 
 /** 预热清单缺失或损坏时直接跳过，导航本身不依赖清单。 */
 const readAssets = (): RouteAssets => {
@@ -73,8 +74,8 @@ const download = (file: string) => {
   return pending
 }
 
-/** 空闲时只取入口和样式。登录和主动指向菜单时再补齐依赖。 */
-const prefetchView = (view: string, source: PrefetchSource = 'intent') => {
+/** 普通空闲任务只取入口和样式，重点页面和主动访问意图补齐依赖。 */
+const prefetchView = (view: string, mode: PrefetchMode = 'full') => {
   if (!canPrefetchHeavyRoutes()) return
   if (import.meta.env.DEV) return download(view.slice(1))
   assets ??= readAssets()
@@ -82,7 +83,7 @@ const prefetchView = (view: string, source: PrefetchSource = 'intent') => {
   const indexes = views[view]
   if (!Array.isArray(indexes)) return
   const targets =
-    source === 'idle'
+    mode === 'entry'
       ? indexes.filter(
           (index, position) => !position || files[index]?.endsWith('.css')
         )
@@ -102,16 +103,16 @@ export const preloadAuthenticatedShell = () =>
   ])
 
 /** 请求发出前重新检查权限、网络状态和页面可见性。 */
-const warmRoute = (path: string, source: PrefetchSource) => {
+const warmRoute = (path: string, mode: PrefetchMode) => {
   if (document.hidden) return
   const normalizedPath = normalizeAbsoluteRoutePath(path.split(/[?#]/, 1)[0])
   const view = getRegisteredView(normalizedPath)
-  if (view) return prefetchView(view, source)
+  if (view) return prefetchView(view, mode)
 }
 
 // 展开、滚动菜单时多项会从指针下滑过，只预热最终停留的目标。
 export const prefetchRoute = useDebounceFn(
-  (path: string) => warmRoute(path, 'intent'),
+  (path: string) => warmRoute(path, 'full'),
   75
 )
 
@@ -121,13 +122,30 @@ const scheduleIdleTask = (callback: () => void): (() => void) => {
     return () => window.cancelIdleCallback(handle)
   }
 
-  const handle = window.setTimeout(callback, PREFETCH_GAP)
+  const handle = window.setTimeout(callback, 0)
   return () => window.clearTimeout(handle)
 }
 
-/**
- * 登录后按可见菜单逐项预热，重页面优先。开发时只预热重点页面，避免后台编译整个项目。
- */
+/** 仪表盘共享首批依赖，重页面逐个预热，普通入口每批最多三个。 */
+function routeBatches(visible: string[]) {
+  const pending = new Set(visible)
+  const batches: { paths: string[]; mode: PrefetchMode }[] = []
+  const dashboard = dashboardPaths.filter(path => pending.delete(path))
+  if (dashboard.length) batches.push({ paths: dashboard, mode: 'full' })
+  for (const path of priorityPaths) {
+    if (pending.delete(path)) batches.push({ paths: [path], mode: 'entry' })
+  }
+  // 开发时避免后台编译整个项目。
+  if (import.meta.env.PROD) {
+    const rest = [...pending]
+    for (let i = 0; i < rest.length; i += 3) {
+      batches.push({ paths: rest.slice(i, i + 3), mode: 'entry' })
+    }
+  }
+  return batches
+}
+
+/** 当前授权会话只启动一条低优先级队列。 */
 export const setupRoutePrefetch = (router: Router): (() => void) => {
   // 直接点击交给导航加载，不再并发发起相同资源的低优先级请求。
   const removeBeforeEach = router.beforeEach(() => {
@@ -160,33 +178,30 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
     const visible = getWorkspacePages(permission.showMenuListGet)
       .map(menu => menu.path)
       .filter((item): item is string => !!item && item !== path)
-    const priority = priorityPaths.filter(item => visible.includes(item))
-    const idlePaths = import.meta.env.DEV
-      ? priority
-      : [...new Set([...priority, ...visible])]
+    const batches = routeBatches(visible)
 
     let stopped = false
     let cancelTask: (() => void) | undefined
-    let next = 0
     const isCurrent = () =>
       !stopped && generation === permission.requestGeneration
 
-    const scheduleNext = (delay: number) => {
-      if (!isCurrent() || next >= idlePaths.length) return
+    const runBatch = async () => {
+      if (!isCurrent()) return
+      if (document.hidden || !canPrefetchHeavyRoutes()) {
+        queuedGeneration = undefined
+        return
+      }
+      const batch = batches.shift()
+      if (!batch) return
+      await Promise.all(
+        batch.paths
+          .filter(target => target !== router.currentRoute.value.path)
+          .map(target => warmRoute(target, batch.mode))
+      )
+      if (!isCurrent() || !batches.length) return
       const timer = window.setTimeout(() => {
-        cancelTask = scheduleIdleTask(async () => {
-          if (!isCurrent()) return
-          // 不在后台或弱网中轮询。重新可见或下次导航时再检查。
-          if (document.hidden || !canPrefetchHeavyRoutes()) {
-            queuedGeneration = undefined
-            return
-          }
-          const target = idlePaths[next++]
-          if (target && target !== router.currentRoute.value.path)
-            await warmRoute(target, 'idle')
-          scheduleNext(PREFETCH_GAP)
-        })
-      }, delay)
+        cancelTask = scheduleIdleTask(runBatch)
+      }, PREFETCH_GAP)
       cancelTask = () => window.clearTimeout(timer)
     }
 
@@ -194,7 +209,7 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
       stopped = true
       cancelTask?.()
     }
-    scheduleNext(PREFETCH_START_DELAY)
+    cancelTask = scheduleIdleTask(runBatch)
   }
 
   const removeAfterEach = router.afterEach(startWhenAuthenticated)

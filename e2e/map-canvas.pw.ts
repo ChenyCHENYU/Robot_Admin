@@ -62,7 +62,7 @@ for (const keepAlive of [false, true]) {
     await page.setViewportSize({ width: 1700, height: 835 })
     await page.addInitScript(cached => {
       localStorage.setItem(
-        'robot-admin:menu-cache:v1:jinheng-nanjing',
+        'robot-admin:menu-cache:v1:demo-hq',
         JSON.stringify({ 'demo-map': cached })
       )
     }, keepAlive)

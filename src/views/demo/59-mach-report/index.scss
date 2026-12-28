@@ -1,0 +1,32 @@
+/*
+ * @Author: ChenYu ycyplus@gmail.com
+ * @Date: 2026-12-25 16:55:00
+ * @FilePath: \Robot_Admin\src\views\demo\59-mach-report\index.scss
+ * @Description: 报表视口填满工作区，纸张滚动由预览组件管理
+ * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
+ */
+.mach-report-demo {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  min-height: 580px;
+  min-width: 0;
+  container-type: inline-size;
+  box-sizing: border-box;
+}
+
+.report-view {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  border: 1px solid var(--app-border-default);
+  border-radius: 12px;
+}
+
+// 工具栏在窄栏换行时，给纸张留出可滚动的预览区。
+@container (max-width: 700px) {
+  .report-view {
+    flex: none;
+    height: max(700px, 85dvh);
+  }
+}

@@ -10,7 +10,6 @@
 
 $panel-min-width: 354px;
 $panel-max-width: 396px;
-$transition-duration: 0.25s;
 
 .login-container {
   position: relative;
@@ -28,23 +27,51 @@ $transition-duration: 0.25s;
     transparent 34%
   );
 
+  // 留出登录表单宽度，画布与本地首帧共用显示中心。
   .spline-background {
     position: absolute;
-    inset: 0;
-    z-index: 0;
+    bottom: 0;
+    left: max(68%, calc(50% + 212px));
+    transform: translateX(-50%);
+    height: min(100%, 85vw);
+    width: min(136vw, 160vh);
+    background: radial-gradient(
+      ellipse 40% 50% at 50% 50%,
+      #314668,
+      transparent
+    );
 
-    &::after {
-      content: '';
+    canvas,
+    .spline-poster {
       position: absolute;
       inset: 0;
-      pointer-events: none;
-      background: linear-gradient(
-        90deg,
-        rgba(7, 12, 22, 0.34) 0%,
-        rgba(7, 12, 22, 0.12) 32%,
-        transparent 54%
-      );
+      width: 100%;
+      height: 100%;
+      transition: opacity 180ms ease;
     }
+
+    canvas {
+      opacity: 0;
+    }
+
+    .spline-poster {
+      object-fit: cover;
+      pointer-events: none;
+    }
+
+    canvas.is-ready {
+      opacity: 1;
+
+      + .spline-poster {
+        opacity: 0;
+      }
+    }
+  }
+
+  .robot-toggle {
+    position: absolute;
+    top: 24px;
+    right: clamp(16px, 3vw, 56px);
   }
 
   .login-wrapper {
@@ -91,25 +118,10 @@ $transition-duration: 0.25s;
 
   .login-logo {
     position: absolute;
-    top: 20px;
-    left: 20px;
-    z-index: 3;
-    width: 320px;
-    height: 80px;
-    cursor: pointer;
-    transition: opacity $transition-duration ease;
-
-    &:hover {
-      opacity: 0.85;
-    }
-
-    &::after {
-      content: '';
-      position: absolute;
-      inset: 0;
-      background: url('@/assets/images/login-logo.png?v=20260305') center / 100%
-        auto no-repeat;
-    }
+    top: 4px;
+    left: clamp(20px, 3vw, 56px);
+    width: clamp(154px, 14vw, 214px);
+    height: auto;
   }
 
   .c-login-panel {
@@ -209,152 +221,14 @@ $transition-duration: 0.25s;
     color: #fff !important;
   }
 
-  .workspace-visual {
-    position: absolute;
-    z-index: 1;
-    top: 50%;
-    left: min(56vw, 760px);
-    width: min(500px, 38vw);
-    transform: translateY(-50%);
-    color: #eaf1ff;
-    pointer-events: none;
-
-    &__eyebrow {
-      color: #79a9ff;
-      font-size: 10px;
-      font-weight: 700;
-      letter-spacing: 0.2em;
-    }
-
-    h2 {
-      margin: 18px 0 12px;
-      font-size: clamp(29px, 3vw, 43px);
-      font-weight: 680;
-      line-height: 1.22;
-      letter-spacing: -0.03em;
-
-      em {
-        color: #8bb3ff;
-        font-style: normal;
-      }
-    }
-
-    > p {
-      margin: 0 0 28px;
-      color: #a9bad7;
-      font-size: 13px;
-      line-height: 1.8;
-    }
-
-    &__map {
-      position: relative;
-      display: grid;
-      gap: 16px;
-      padding-left: 26px;
-      border-left: 1px solid rgba(111, 157, 243, 0.35);
-    }
-
-    &__identity {
-      display: inline-flex;
-      align-items: center;
-      width: fit-content;
-      gap: 9px;
-      padding: 9px 14px;
-      border: 1px solid rgba(115, 156, 233, 0.38);
-      border-radius: 10px;
-      background: rgba(35, 65, 112, 0.45);
-      font-size: 12px;
-      font-weight: 650;
-
-      small {
-        margin-left: 10px;
-        color: #9bb5e0;
-        font-size: 10px;
-        font-weight: 400;
-      }
-    }
-
-    &__companies {
-      display: grid;
-      gap: 8px;
-    }
-
-    &__company {
-      display: flex;
-      align-items: center;
-      gap: 12px;
-      min-height: 57px;
-      padding: 8px 13px;
-      border: 1px solid rgba(131, 160, 212, 0.2);
-      border-radius: 12px;
-      background: linear-gradient(
-        110deg,
-        rgba(34, 52, 79, 0.72),
-        rgba(20, 35, 60, 0.62)
-      );
-      box-shadow: 0 12px 28px rgba(0, 0, 0, 0.09);
-
-      div {
-        display: grid;
-        gap: 3px;
-      }
-      strong {
-        font-size: 12px;
-        font-weight: 600;
-      }
-      small {
-        color: #a9b9d2;
-        font-size: 10px;
-      }
-      b {
-        margin-left: auto;
-        color: #8db6ff;
-        font-size: 10px;
-        font-weight: 500;
-      }
-    }
-
-    &__company--primary {
-      border-color: rgba(114, 158, 244, 0.47);
-      background: linear-gradient(
-        110deg,
-        rgba(43, 75, 132, 0.8),
-        rgba(24, 47, 84, 0.76)
-      );
-    }
-    &__mark {
-      display: grid;
-      flex: 0 0 30px;
-      height: 30px;
-      place-items: center;
-      border-radius: 9px;
-      background: rgba(105, 150, 231, 0.18);
-      color: #b5d0ff;
-      font-size: 12px;
-      font-weight: 700;
-    }
-  }
-
   @media (max-width: 1080px) {
     padding-inline: clamp(28px, 7vw, 72px);
-
-    .spline-background::after {
-      background: linear-gradient(
-        90deg,
-        rgba(12, 13, 15, 0.5) 0%,
-        rgba(12, 13, 15, 0.18) 48%,
-        transparent 78%
-      );
-    }
-
-    .workspace-visual {
-      display: none;
-    }
   }
 
   @media (max-width: 768px) {
     justify-content: center;
-    padding: 72px 16px 24px;
+    --scene-height: clamp(176px, 27svh, 240px);
+    padding: var(--scene-height) 16px 24px;
 
     .login-wrapper {
       width: min(100%, 368px);
@@ -367,20 +241,31 @@ $transition-duration: 0.25s;
       --cl-panel-radius: 18px;
     }
 
-    .spline-background::after {
-      background: rgba(9, 10, 12, 0.42);
+    .spline-background {
+      top: 0;
+      left: 50%;
+      width: 100%;
+      height: var(--scene-height);
+      mask-image: linear-gradient(black 75%, transparent);
+
+      .spline-poster {
+        object-fit: contain;
+      }
     }
 
     .login-logo {
-      top: 10px;
-      left: 10px;
-      width: 200px;
-      height: 50px;
+      top: 0;
+      left: 8px;
+      width: min(32vw, 148px);
     }
   }
 
   @media (max-height: 760px) and (min-width: 769px) {
-    padding-block: 44px 20px;
+    padding-block: 68px 20px;
+
+    .login-logo {
+      width: 148px;
+    }
 
     .login-wrapper {
       transform: none;

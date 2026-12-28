@@ -9,7 +9,7 @@ import { readFileSync } from 'node:fs'
 import { expect, test, type BrowserContext, type Page } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 
-const docsOrigin = 'https://www.tzagileteam.com'
+const docsOrigin = 'https://www.tzat.top'
 const vercelConfig = JSON.parse(
   readFileSync(new URL('../vercel.json', import.meta.url), 'utf8')
 ) as {
@@ -95,6 +95,32 @@ test('生产策略下文档模块与存储可用，导航后继续正常显示',
   await expect(docs.locator('#runtime')).toHaveText('模块与存储就绪：2')
   expect(errors).toEqual([])
   await expect(page.locator('#guide-menu')).toBeVisible()
+})
+
+test('线上文档和顶栏使用文档分别打开首页与指南，保留当前页面', async ({
+  page,
+  context,
+}) => {
+  await installMockAdminSession(page)
+  await installDocumentFixture(context, "'self' http://127.0.0.1:*")
+  await page.goto('/#/iframe/embedded-docs')
+  const menu = page.locator('#guide-menu')
+  const [docs] = await Promise.all([
+    page.waitForEvent('popup'),
+    menu.getByText('线上文档', { exact: true }).click(),
+  ])
+  await expect(docs).toHaveURL(`${docsOrigin}/`)
+  await docs.close()
+  await expect(page).toHaveURL('/#/iframe/embedded-docs')
+
+  await page.locator('.navbar-right .user-info').click()
+  const [guide] = await Promise.all([
+    page.waitForEvent('popup'),
+    page.getByText('使用文档', { exact: true }).click(),
+  ])
+  await expect(guide).toHaveURL(`${docsOrigin}/robot/guide/overview`)
+  expect(await guide.evaluate(() => window.opener)).toBeNull()
+  await guide.close()
 })
 
 test('文档站拒绝父来源时不绕过策略，仍可在新窗口阅读', async ({

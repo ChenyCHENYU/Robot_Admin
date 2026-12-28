@@ -209,7 +209,7 @@ test('拖动分割手柄保留页面滚动位置，标题与完整搜索区域�
   await expect(separator).not.toHaveAttribute('aria-valuenow', originalSize!)
   await expect.poll(scrollPositions).toEqual(before)
   await expect(
-    page.getByRole('heading', { name: '销售订单协同', exact: true })
+    page.getByRole('heading', { name: '订单协同', exact: true })
   ).toBeInViewport()
   await expect(page.locator('.form-search-card')).toBeInViewport({ ratio: 1 })
 })
