@@ -6,16 +6,17 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import type {
-  ActivateAuthContextRequest,
-  AuthContext,
-  LoginRequest,
-  LoginResponse,
-  LoginCompaniesResponse,
-  LoginCompaniesRequest,
-  RefreshTokenResponse,
-} from './auth.contract'
 import { MOCK_READ_DELAY } from '../config/dataMode'
+import {
+  readLoginCredentials,
+  type ActivateAuthContextRequest,
+  type AuthContext,
+  type LoginRequest,
+  type LoginResponse,
+  type LoginCompaniesResponse,
+  type LoginCompaniesRequest,
+  type RefreshTokenResponse,
+} from './auth.contract'
 import { getMockAuthContexts } from './auth.mock-directory'
 export { getMockAuthContexts } from './auth.mock-directory'
 
@@ -26,12 +27,18 @@ const pendingTickets = new Map<
   string,
   { username: string; expiresAt: number }
 >()
-const MOCK_REFRESH_TOKEN_RE = /^mock-refresh\.[a-z0-9-]+\.[^.]+$/
 
-/** 创建无敏感信息的 Mock Token */
+/** 只解析三段式演示令牌，避免把数组等非字符串隐式转换为令牌。 */
+const getRefreshContextId = (token: unknown) =>
+  typeof token === 'string'
+    ? /^mock-refresh\.([a-z0-9-]+)\.[^.]+$/.exec(token)?.[1]
+    : undefined
+
+/** 降级生成的标识也不能含有分段符号「.」。 */
 const createMockToken = (prefix: string, contextId = 'unscoped'): string => {
   const id =
-    globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random()}`
+    globalThis.crypto?.randomUUID?.() ??
+    `${Date.now()}-${Math.random().toString(36).slice(2)}`
   return `${prefix}.${contextId}.${id}`
 }
 
@@ -68,10 +75,8 @@ const selectMockLoginContext = (
 export const createMockLoginResponse = (
   request: LoginRequest
 ): LoginResponse => {
-  const username = request.username?.trim()
-  if (!username || !request.password?.trim()) {
-    throw new Error('请输入用户名和密码')
-  }
+  const username = readLoginCredentials(request)?.username
+  if (!username) throw new Error('请输入用户名和密码')
 
   const contexts = getMockAuthContexts(username)
   if (!contexts.length) throw new Error('当前账号未关联可用公司')
@@ -100,15 +105,16 @@ export const createMockLoginResponse = (
 export const activateMockAuthContext = (
   request: ActivateAuthContextRequest
 ): LoginResponse => {
-  const pending = pendingTickets.get(request.loginTicket)
+  const ticket = request?.loginTicket
+  const pending = pendingTickets.get(ticket)
   if (!pending || pending.expiresAt <= Date.now()) {
-    pendingTickets.delete(request.loginTicket)
+    pendingTickets.delete(ticket)
     throw new Error('登录验证已过期，请重新登录')
   }
   const contexts = getMockAuthContexts(pending.username)
   const activeContext = contexts.find(item => item.id === request.contextId)
   if (!activeContext) throw new Error('无权进入所选公司')
-  pendingTickets.delete(request.loginTicket)
+  pendingTickets.delete(ticket)
   return createMockContextSession(pending.username, activeContext, contexts)
 }
 
@@ -118,11 +124,10 @@ export const switchMockAuthContext = (
   refreshToken: string,
   contextId: string
 ): LoginResponse => {
-  if (!MOCK_REFRESH_TOKEN_RE.test(refreshToken)) {
+  const previousContextId = getRefreshContextId(refreshToken)
+  if (!previousContextId || typeof username !== 'string')
     throw new Error('当前会话无效，请重新登录')
-  }
   const contexts = getMockAuthContexts(username)
-  const previousContextId = refreshToken.split('.')[1]
   if (!contexts.some(item => item.id === previousContextId)) {
     throw new Error('当前会话所属公司已失效，请重新登录')
   }
@@ -170,15 +175,14 @@ export const isMockRouteAllowed = (
 export const createMockRefreshResponse = (
   refreshToken: string
 ): RefreshTokenResponse => {
-  if (!MOCK_REFRESH_TOKEN_RE.test(refreshToken)) {
-    throw new Error('Mock refresh token 无效或已过期')
-  }
+  const contextId = getRefreshContextId(refreshToken)
+  if (!contextId) throw new Error('Mock refresh token 无效或已过期')
 
   return {
     code: '0',
     data: {
-      token: createMockToken('mock-access', refreshToken.split('.')[1]),
-      refreshToken: createMockToken('mock-refresh', refreshToken.split('.')[1]),
+      token: createMockToken('mock-access', contextId),
+      refreshToken: createMockToken('mock-refresh', contextId),
       expiresIn: MOCK_EXPIRES_IN,
     },
     msg: 'success',
@@ -222,12 +226,12 @@ export const getLoginCompaniesMockApi = (
   request: LoginCompaniesRequest
 ): Promise<LoginCompaniesResponse> =>
   withMockLatency(() => {
-    if (!request.username.trim() || !request.password.trim())
-      throw new Error('账号或密码错误')
+    const username = readLoginCredentials(request)?.username
+    if (!username) throw new Error('账号或密码错误')
     return {
       code: '0',
       data: {
-        companies: getMockAuthContexts(request.username).map(
+        companies: getMockAuthContexts(username).map(
           ({ id, isPrimary, tenantName, companyName }) => ({
             id,
             isPrimary,
