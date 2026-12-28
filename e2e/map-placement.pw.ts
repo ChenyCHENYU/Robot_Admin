@@ -168,7 +168,7 @@ test('缓存页面离开时清理草稿，返回后仍可重新选点且不重�
 }) => {
   await page.addInitScript(() =>
     localStorage.setItem(
-      'robot-admin:menu-cache:v1:jinheng-nanjing',
+      'robot-admin:menu-cache:v1:demo-hq',
       JSON.stringify({ 'demo-map': true })
     )
   )

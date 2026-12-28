@@ -13,8 +13,18 @@
       'menu-top--standard': !isSignature,
     }"
   >
-    <video
+    <img
+      v-if="reduceMotion || videoFailed"
       class="menu-top__logo"
+      :src="logoPoster"
+      width="36"
+      height="36"
+      alt=""
+    />
+    <video
+      v-else
+      class="menu-top__logo"
+      :poster="logoPoster"
       src="/menu-too-logo.webm"
       width="36"
       height="36"
@@ -23,6 +33,7 @@
       muted
       playsinline
       aria-hidden="true"
+      @error="videoFailed = true"
     ></video>
     <div
       v-if="!collapsed"
@@ -40,6 +51,7 @@
 </template>
 
 <script setup lang="ts">
+  import { useMediaQuery } from '@vueuse/core'
   import { s_themeStore } from '@/stores/theme'
 
   defineOptions({ name: 'C_MenuTop' })
@@ -47,6 +59,9 @@
 
   const themeStore = s_themeStore()
   const isSignature = computed(() => themeStore.menuTheme === 'signature')
+  const logoPoster = '/menu-logo-poster.png'
+  const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
+  const videoFailed = ref(false)
 </script>
 
 <style scoped lang="scss">

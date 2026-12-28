@@ -46,8 +46,9 @@ const pending = (name: string): LoginResponse => ({
 })
 const Harness = defineComponent({
   name: 'LoginWorkspaceHarness',
+  emits: ['activate'],
   /** 挂载真实生命周期与表单消费方。 */
-  setup(_, { expose }) {
+  setup(_, { expose, emit }) {
     const workspace = useLoginWorkspace()
     expose(workspace)
     return () =>
@@ -58,21 +59,17 @@ const Harness = defineComponent({
             workspace.username.value = (event.target as HTMLInputElement).value
           },
         }),
-        h(
-          'select',
-          {
-            value: workspace.selectedCompanyId.value,
-            onChange: (event: Event) => {
-              workspace.selectedCompanyId.value = (
-                event.target as HTMLSelectElement
-              ).value
+        ...workspace.companies.value.map(company =>
+          h(
+            'button',
+            {
+              disabled: !workspace.companyReady.value,
+              onClick: () =>
+                emit('activate', workspace.beginActivation(company.id)),
             },
-          },
-          workspace.companyOptions.value.map(option =>
-            h('option', { value: option.value }, option.label)
+            company.companyName
           )
         ),
-        h('button', { disabled: !workspace.companyReady.value }, '确认公司'),
         h('p', workspace.companyHint.value),
       ])
   },
@@ -101,14 +98,22 @@ describe('验证后的公司选择', () => {
     const wrapper = mount(Harness)
     await wrapper.get('input').setValue(' A ')
     expect(getLoginCompaniesApi).not.toHaveBeenCalled()
-    expect(wrapper.get('button').attributes('disabled')).toBeDefined()
+    expect(wrapper.find('button').exists()).toBe(false)
     const workspace = state(wrapper)
     const requestId = workspace.beginLogin(' A ')
+    expect(workspace.companyHint).toBe('正在验证账号…')
     workspace.acceptPendingLogin(pending('A'), 'A', requestId)
     await wrapper.vm.$nextTick()
-    expect(wrapper.get('select').element.value).toBe('A-primary')
-    await wrapper.get('select').setValue('A-second')
-    expect(workspace.beginActivation()).toEqual({
+    expect(workspace.selectedCompanyId).toBe('A-primary')
+    const companies = wrapper.findAll('button')
+    expect(companies.map(button => button.text())).toEqual([
+      'A主公司',
+      'A兼任公司',
+    ])
+    await companies[1].trigger('click')
+    expect(workspace.companyHint).toBe('正在进入工作台…')
+    expect(companies[0].attributes('disabled')).toBeDefined()
+    expect(wrapper.emitted('activate')?.[0][0]).toEqual({
       requestId,
       username: 'A',
       request: { loginTicket: 'ticket-A', contextId: 'A-second' },

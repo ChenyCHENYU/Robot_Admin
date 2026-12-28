@@ -23,15 +23,21 @@ export const workspaceEntryConfig = [
     category: '系统管理',
   },
   {
-    name: 'demo-form',
-    description: '查看配置化表单与字段联动',
-    icon: 'i-mdi:form-select',
-    category: '组件示例',
-  },
-  {
     name: 'demo-mach-table',
     description: '体验虚拟化表格与数据编辑',
     icon: 'i-mdi:table-large',
+    category: '组件示例',
+  },
+  {
+    name: 'demo-mach-report',
+    description: '按区域核对订单、打印与导出报表',
+    icon: 'i-mdi:chart-box-outline',
+    category: '组件示例',
+  },
+  {
+    name: 'demo-form',
+    description: '查看配置化表单与字段联动',
+    icon: 'i-mdi:form-select',
     category: '组件示例',
   },
   {
@@ -64,7 +70,7 @@ export const capabilities = [
   {
     title: '公司与权限',
     description:
-      '登录前选择工作公司；进入后切换公司，角色、菜单与页面状态同步更新。',
+      '账号验证后，多公司用户可选择工作公司。切换公司时同步更新角色、菜单和页面状态。',
     icon: 'i-mdi:shield-check-outline',
   },
   {
@@ -91,6 +97,7 @@ const ecosystemDescriptions: Record<string, string> = {
   '@robot-admin/layout': '导航布局、页签与布局设置',
   '@robot-admin/theme': '主题核心与 Naive UI 主题适配',
   '@robot-admin/directives': '权限、复制、水印等 Vue 指令',
+  '@robot-admin/dictionary': '业务字典、选项缓存和标签映射',
   '@robot-admin/form-validate': '校验规则、组合校验与表单适配',
   '@robot-admin/file-utils': '文件导出、下载与分片处理',
   '@robot-admin/git-standards': '提交规范与 Git 工程配置',
@@ -184,7 +191,7 @@ export const projectResources = [
   {
     title: '项目文档',
     description: '安装、配置与开发说明',
-    url: 'https://github.com/ChenyCHENYU/Robot_Admin#readme',
+    url: 'https://www.tzat.top/robot/guide/overview',
     icon: 'i-mdi:book-open-page-variant-outline',
   },
   {

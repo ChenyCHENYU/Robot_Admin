@@ -68,7 +68,7 @@ test('接口字典失败局部可见且无重复消息，重试恢复并跨弹�
             path: '/production-sales/sales-orders',
             name: 'dictionary-contract-sales',
             component: '/production-sales/sales-orders/index',
-            meta: { title: '销售订单协同', keepAlive: true },
+            meta: { title: '订单协同', keepAlive: true },
           },
         ]
       : path.endsWith('/auth/button-list')

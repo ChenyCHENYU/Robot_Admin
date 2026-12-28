@@ -23,6 +23,11 @@ const hiddenPageMeta = {
 export const publicRoutes: RouteRecordRaw[] = [
   // 组件预览路由（免登录，文档站 iframe 嵌入用）
   previewRoutes,
+  // 旧收藏仅重定向，目标页面仍经过登录和动态菜单权限校验。
+  {
+    path: '/production-sales/replica-demo/:rest(.*)*',
+    redirect: to => to.path.replace('/replica-demo', '/manufacturing'),
+  },
   {
     path: '/login',
     name: 'login',

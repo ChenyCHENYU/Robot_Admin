@@ -21,13 +21,14 @@ function collectRedirects(routes: RouteWithRedirect[]): string[] {
 }
 
 describe('dynamic route data', () => {
-  test('产销业务及复刻 Demo 隐藏菜单，保留原有直达路由', () => {
+  test('业务实战展示六个工作台和制造执行目录', () => {
     const menu = getShowMenuList(routeData.data)
-    expect(menu.some(item => item.path === '/production-sales')).toBe(false)
+    const business = menu.find(item => item.path === '/production-sales')
+    expect(business?.children).toHaveLength(7)
     expect(menu.some(item => item.path === '/dashboard')).toBe(true)
     const paths = collectRoutePaths(routeData.data)
     expect(paths).toContain('/production-sales/production-plan')
-    expect(paths).toContain('/production-sales/replica-demo/dispatch')
+    expect(paths).toContain('/production-sales/manufacturing/dispatch')
   })
 
   test('every redirect points to an existing route', () => {

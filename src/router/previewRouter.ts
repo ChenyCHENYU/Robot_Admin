@@ -40,26 +40,26 @@ export const previewRoutes: RouteRecordRaw = {
       name: 'preview-production-plan',
       component: () =>
         import('_views/production-sales/production-plan/index.vue'),
-      meta: { title: '生产计划调度' },
+      meta: { title: '智能排产' },
     },
     {
       path: 'production-sales/production-actual',
       name: 'preview-production-actual',
       component: () =>
         import('_views/production-sales/production-actual/index.vue'),
-      meta: { title: '炉次实绩记录' },
+      meta: { title: '生产实绩' },
     },
     {
       path: 'production-sales/sales-orders',
       name: 'preview-sales-orders',
       component: loadSalesOrders,
-      meta: { title: '销售订单协同' },
+      meta: { title: '订单协同' },
     },
     {
       path: 'production-sales/shipping',
       name: 'preview-shipping',
       component: () => import('_views/production-sales/shipping/index.vue'),
-      meta: { title: '发运协同指挥台' },
+      meta: { title: '物流调度' },
     },
 
     {
@@ -67,14 +67,14 @@ export const previewRoutes: RouteRecordRaw = {
       name: 'preview-remote-workbench',
       component: () =>
         import('_views/production-sales/remote-workbench/index.vue'),
-      meta: { title: '远程订单协同' },
+      meta: { title: '远程数据工作台' },
     },
     {
       path: 'production-sales/production-matrix',
       name: 'preview-production-matrix',
       component: () =>
         import('_views/production-sales/production-matrix/index.vue'),
-      meta: { title: '生产检测矩阵' },
+      meta: { title: '质量检测矩阵' },
     },
 
     // ==================== 基础组件 ====================

@@ -10,6 +10,7 @@
     <c_vTitle
       title="Mach Table 场景示例"
       icon="mdi:table-large"
+      docs-url="https://www.tzat.top/mach/table-vue"
       :description="`CRUD、行内编辑、树形与顺序调整，体验 v${machTableVersion} 的导入校验和千万行视口`"
     />
 

@@ -40,3 +40,16 @@ test('品牌明暗外观跟随唯一菜单主题状态', async () => {
   expect(wrapper.get('video').attributes('aria-hidden')).toBe('true')
   wrapper.unmount()
 })
+
+test('视频首帧到达前有海报，解码失败后同一位置保留静态品牌', async () => {
+  const wrapper = mount(MenuBrand)
+  const video = wrapper.get('video')
+  expect(video.attributes('poster')).toBe('/menu-logo-poster.png')
+  await video.trigger('error')
+  expect(wrapper.find('video').exists()).toBe(false)
+  const logo = wrapper.get('img.menu-top__logo')
+  expect(logo.attributes('src')).toBe('/menu-logo-poster.png')
+  expect(logo.attributes('width')).toBe('36')
+  expect(logo.attributes('height')).toBe('36')
+  wrapper.unmount()
+})

@@ -20,16 +20,18 @@ test('验证身份后点击主公司直接进入，欢迎与退出通知完整�
   await expect(page.locator('.c-login__social-row')).toHaveCount(0)
   await expect(page.locator('.c-login__captcha-wrap')).toBeVisible()
   await expect(page.locator('.login-workspace')).toContainText(
-    '账号验证成功后才能选择工作公司'
+    '验证后选择工作公司，只有一家时自动进入'
   )
-  await expect(page.locator('.login-workspace')).not.toContainText(
-    '小金科技（总部）'
-  )
+  await expect(page.locator('body')).not.toContainText('小金科技（总部）')
+  await expect(page.locator('.company-entry')).toHaveCount(0)
   await solveDemoCaptcha(page)
   await page.locator('.c-login__submit-btn').click()
   await expect(page.locator('.login-workspace')).toContainText(
     '选择一家公司即可进入'
   )
+  await expect(
+    page.getByRole('heading', { name: '选择工作公司' })
+  ).toBeFocused()
   await expect(page.getByPlaceholder('请输入密码')).toHaveCount(0)
   await page
     .getByRole('button', { name: '进入小金科技（总部）', exact: true })
@@ -86,6 +88,15 @@ test('旧演示会话刷新后，当前公司和可切换公司同步使用新�
       company.companyName = '旧公司'
       company.tenantName = '旧租户'
     }
+    contexts[0].id = 'starlab-shanghai'
+    localStorage.setItem(
+      'token',
+      JSON.stringify('mock-access.starlab-shanghai.session')
+    )
+    localStorage.setItem(
+      'refresh_token',
+      JSON.stringify('mock-refresh.starlab-shanghai.session')
+    )
     localStorage.setItem('authContexts', JSON.stringify(contexts))
     localStorage.setItem('activeAuthContext', JSON.stringify(contexts[0]))
   })
@@ -96,11 +107,15 @@ test('旧演示会话刷新后，当前公司和可切换公司同步使用新�
   const cache = await page.evaluate(() => [
     localStorage.getItem('activeAuthContext'),
     localStorage.getItem('authContexts'),
+    localStorage.getItem('token'),
+    localStorage.getItem('refresh_token'),
   ])
   expect(cache[0]).toContain('小金科技（总部）')
   expect(cache[1]).toContain('小金科技（运营中心）')
   expect(cache[1]).toContain('小金智造')
   expect(cache.join()).not.toContain('旧租户')
+  expect(cache[2]).toContain('mock-access.demo-hq.session')
+  expect(cache[3]).toContain('mock-refresh.demo-hq.session')
 })
 
 test('切换公司后会话和菜单按新角色重建', async ({ page }) => {
@@ -125,7 +140,7 @@ test('切换公司后会话和菜单按新角色重建', async ({ page }) => {
   await expect(page.locator('.enterprise-overview')).toContainText('运营经理')
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('token') || '""'))
-  ).toMatch(/^mock-access\.jinheng-xian\./)
+  ).toMatch(/^mock-access\.demo-ops\./)
 
   await page.goto('/#/sys-manage/menu-manage')
   await expect(page).toHaveURL(/#\/401$/)
@@ -158,7 +173,7 @@ test('用户管理变更主/兼任公司后，下次登录进入新主公司', a
   expect(
     zhangsan.memberships.find((item: { isPrimary: boolean }) => item.isPrimary)
       ?.contextId
-  ).toBe('jinheng-xian')
+  ).toBe('demo-ops')
 
   await page.evaluate(() => {
     for (const key of [
@@ -201,7 +216,7 @@ test('验证后选择兼任公司，进入后的菜单与切换公司保持一�
   await expect(page.locator('.enterprise-overview')).toContainText('运营经理')
   expect(
     await page.evaluate(() => JSON.parse(localStorage.getItem('token') || '""'))
-  ).toMatch(/^mock-access\.jinheng-xian\./)
+  ).toMatch(/^mock-access\.demo-ops\./)
   await page.goto('/#/sys-manage/menu-manage')
   await expect(page).toHaveURL(/#\/401$/)
   await page.locator('.navbar-right .user-info').click()
@@ -234,7 +249,7 @@ test('返回账号登录立即清空已验证公司和票据，不能携带旧�
   ).toHaveCount(0)
   await page.getByPlaceholder('请输入用户名').clear()
   await expect(page.locator('.login-workspace')).toContainText(
-    '账号验证成功后才能选择工作公司'
+    '验证后选择工作公司，只有一家时自动进入'
   )
   await expect(page.locator('.c-login__submit-btn')).toBeDisabled()
   await page.getByPlaceholder('请输入密码').first().press('Enter')
@@ -245,7 +260,7 @@ test('返回账号登录立即清空已验证公司和票据，不能携带旧�
 test('回车不能绕过登录人机验证', async ({ page }) => {
   await page.goto('/#/login', { waitUntil: 'domcontentloaded' })
   await expect(page.locator('.login-workspace')).toContainText(
-    '账号验证成功后才能选择工作公司'
+    '验证后选择工作公司，只有一家时自动进入'
   )
   await page.getByPlaceholder('请输入密码').first().press('Enter')
   await expect(page).toHaveURL(/#\/login$/)
@@ -289,6 +304,12 @@ for (const layout of [
       .locator('.n-notification')
       .filter({ hasText: '欢迎回来' })
     await expect(welcome).toBeVisible()
+    if (layout.mode === 'dark') {
+      await expect(welcome).not.toHaveCSS(
+        'background-color',
+        'rgb(255, 255, 255)'
+      )
+    }
     await welcome.hover()
     const noticeBounds = (await welcome.boundingBox())!
     const accountBounds = (await page

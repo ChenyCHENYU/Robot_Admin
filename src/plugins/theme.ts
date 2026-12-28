@@ -9,6 +9,7 @@
 import type { App } from 'vue'
 import type { GlobalThemeOverrides } from '@robot-admin/theme/naive'
 import { s_themeStore } from '@/stores/theme'
+import { discreteTheme } from './discrete'
 
 // 应用页面只消费 --app-*；组件包的 --c-* 留给实例覆盖，避免两套主题相互遮蔽。
 const APP_THEME_FIELDS = {
@@ -83,8 +84,16 @@ export function setupThemeSystem(app: App): void {
   const themeStore = s_themeStore()
   themeStore.init()
   const restoreAppTheme = bindAppThemeVariables(themeStore)
+  const stopFeedbackTheme = watchEffect(() => {
+    discreteTheme.value = {
+      theme: themeStore.currentTheme,
+      themeOverrides: themeStore.themeOverrides,
+    }
+  })
 
   app.onUnmount(() => {
+    stopFeedbackTheme()
+    discreteTheme.value = {}
     restoreAppTheme()
     themeStore.destroy()
   })

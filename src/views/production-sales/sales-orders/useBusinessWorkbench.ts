@@ -103,7 +103,7 @@ export function useBusinessWorkbench() {
     typeof window !== 'undefined' &&
       window.matchMedia('(max-height: 900px)').matches
       ? 45
-      : 52
+      : 49
   )
   const pendingOrder = ref<string | null>(null)
   let afterOrderSwitch: (() => void) | undefined

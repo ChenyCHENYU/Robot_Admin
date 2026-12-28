@@ -14,9 +14,17 @@
     style="--ps-detail-width: 1000px"
     v-model:show="visible"
     title="发运汇总"
-    @after-leave="activeKey = null"
+    @after-leave="resetReport"
   >
+    <MachReportPreview
+      v-if="preview"
+      report-id="shipping"
+      preset="business"
+      :fetcher="reportSource"
+      height="min(62dvh, 580px)"
+    />
     <div
+      v-else
       class="shipping-report"
       data-testid="shipping-report"
     >
@@ -98,6 +106,13 @@
     <template #footer>
       <C_ActionBar
         :actions="[
+          {
+            key: 'preview',
+            label: preview ? '返回汇总' : '报表预览',
+            icon: preview ? 'mdi:arrow-left' : 'mdi:file-chart-outline',
+            disabled: !!activeGroup || !groups.length,
+            onClick: () => (preview = !preview),
+          },
           { key: 'close', label: '关闭汇总', onClick: () => (visible = false) },
         ]"
         :config="{ size: 'small', align: 'right' }"
@@ -106,6 +121,7 @@
   </NModal>
 </template>
 <script setup lang="ts">
+  import '@agile-team/mach-report/vue/style.css'
   import { C_Icon } from '@robot-admin/naive-ui-components/C_Icon'
   import {
     defineTableColumns,
@@ -120,6 +136,7 @@
 
   import {
     REPORT_DIMENSIONS,
+    shippingReport,
     summarizeShipments,
     type ReportDimension,
     type ShipmentGroup,
@@ -143,6 +160,14 @@
   )
   const totals = computed(() => summary.value.totals)
   const groups = computed(() => summary.value.groups)
+  const preview = ref(false)
+  const resetReport = () => {
+    activeKey.value = null
+    preview.value = false
+  }
+  const reportSource = computed(() =>
+    shippingReport(groups.value, dimensions.value)
+  )
   const activeGroup = computed(() =>
     activeKey.value === null
       ? undefined

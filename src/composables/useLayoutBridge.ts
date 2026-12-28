@@ -38,6 +38,7 @@ export function useLayoutBridge(): LayoutContext {
   const permissionStore = s_permissionStore()
   const themeStore = s_themeStore()
   const settingsStore = s_settingsStore()
+  const staticLogo = useMediaQuery('(prefers-reduced-motion: reduce)')
 
   // 包负责桥接标准设置字段，宿主只提供业务数据和品牌能力。
   const context = createLayoutContext({
@@ -47,8 +48,16 @@ export function useLayoutBridge(): LayoutContext {
     brand: {
       name: 'Robot Admin',
       subtitle: '机器人管理系统',
-      logoSrc: '/menu-too-logo.webm',
-      logoType: 'video',
+      /** 减少动画时，其他布局与侧栏共用静态首帧。 */
+      get logoSrc() {
+        return staticLogo.value
+          ? '/menu-logo-poster.png'
+          : '/menu-too-logo.webm'
+      },
+      /** 让布局包按资源类型渲染对应元素。 */
+      get logoType(): 'image' | 'video' {
+        return staticLogo.value ? 'image' : 'video'
+      },
       logoSize: 36,
       /** 根据当前授权清单更新品牌返回入口。 */
       get homePath() {

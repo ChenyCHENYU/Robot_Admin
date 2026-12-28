@@ -53,12 +53,20 @@ test('发运汇总重算维度并下钻，不影响车辆草稿或任务池范�
   await expect(
     report.getByRole('button', { name: '查看', exact: true })
   ).toHaveCount(3)
+  await page.getByRole('button', { name: '报表预览' }).click()
+  const preview = page.locator('.ps-detail-modal:visible')
+  await expect(preview).toContainText('发运汇总表')
+  await expect(preview).toContainText('星辰港')
+  await expect(
+    preview.getByRole('button', { name: '打印', exact: true })
+  ).toBeVisible()
+  await preview.getByRole('button', { name: '返回汇总' }).click()
   await report
     .getByRole('row')
-    .filter({ hasText: '南京港' })
+    .filter({ hasText: '星辰港' })
     .getByRole('button', { name: '查看', exact: true })
     .click()
-  await expect(report).toContainText('南京港 · 4 笔任务')
+  await expect(report).toContainText('星辰港 · 4 笔任务')
   await expect(report).toContainText('DN-261029-010')
   await report.getByRole('button', { name: '返回分组汇总' }).click()
   await report.getByRole('checkbox', { name: '目的地', exact: true }).click()

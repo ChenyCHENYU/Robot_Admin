@@ -29,6 +29,7 @@ const openWorkspace = async (page: Page, dark = false) => {
   )
   await expect(page.locator('.app-loading')).toBeHidden()
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
+  await expect(page.locator('.route-wave')).toHaveCount(0)
 }
 
 /** 测试期间阻塞真实模块请求，模拟弱网时的等待。 */
@@ -94,13 +95,10 @@ for (const { mode, reduced } of [
         'background-color',
         background
       )
-      await expect
-        .poll(() =>
-          splash
-            .locator('img')
-            .evaluate(img => (img as HTMLImageElement).naturalWidth)
-        )
-        .toBe(144)
+      await expect(
+        splash.locator('svg.app-loading__mark .app-loading__mascot')
+      ).toBeVisible()
+      await expect(splash.locator('img, image')).toHaveCount(0)
       const animations = await splash.evaluate(el =>
         el
           .getAnimations({ subtree: true })
@@ -148,7 +146,7 @@ for (const { mode, reduced } of [
     await expect(username).toBeEditable()
     await expect(splash).toHaveCount(0)
     await expect(page.locator('#loading-style')).toHaveCount(0)
-    expect(requests).toContain('/startup-robot.webp')
+    expect(requests).not.toContain('/startup-robot.webp')
     expect(requests).not.toContain('/robot.gif')
     expect(requests).not.toContain('/loading-init.js')
     expect(requests).not.toContain('/theme-init.js')
@@ -196,18 +194,37 @@ for (const dark of [false, true]) {
       page.getByText('进度步骤条组件场景示例', { exact: true })
     ).toBeVisible()
     await expect(overlay).toHaveCount(0)
+    await expect(page.locator('.route-wave')).toHaveCount(0)
     expect(errors).toEqual([])
   })
 }
 
-test('缓存页快速切换不闪遮罩，也不延长路由', async ({ page }) => {
+test('缓存页在正文中央播放一次心跳，页面可交互且表格加载时不叠加', async ({
+  page,
+}, info) => {
   await openWorkspace(page)
-  await navigate(page, '/home')
+  await page.locator('#guide-menu').getByText('首页', { exact: true }).click()
   await expect(page.locator('.project-homepage')).toBeVisible()
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
+  // 停在波形中段，验证目标页的渲染和操作均不等待动画结束。
+  await page.addStyleTag({
+    content: `.route-wave {
+      animation-duration: 30s !important;
+      animation-delay: -9s !important;
+      animation-play-state: paused !important;
+    }`,
+  })
   // 观测真实挂载次数，验证遮罩从未插入，而非恰好错过一帧。
   await page.evaluate(() => {
     let seen = false
+    document.addEventListener('transitionrun', event => {
+      if (
+        event.target instanceof HTMLElement &&
+        event.target.matches('.role-management') &&
+        ['opacity', 'transform'].includes(event.propertyName)
+      )
+        event.target.dataset[event.propertyName] = 'started'
+    })
     const observer = new MutationObserver(records => {
       if (
         records.some(record =>
@@ -232,10 +249,46 @@ test('缓存页快速切换不闪遮罩，也不延长路由', async ({ page }) 
       { once: true }
     )
   })
-  await navigate(page, '/sys-manage/role-manage')
+  await page
+    .locator('[data-guide="tags"]')
+    .getByText('角色管理', { exact: true })
+    .click()
   await expect(page.locator('.role-management tbody')).toContainText(
     '超级管理员'
   )
+  const wave = page.locator('.route-wave')
+  await expect(wave).toHaveCSS('opacity', '1')
+  await expect(wave).toHaveCSS('pointer-events', 'none')
+  await expect(wave).toBeVisible()
+  const content = await page
+    .locator('.n-layout-content:is(.app-content, .main-content)')
+    .boundingBox()
+  const pulse = await wave.boundingBox()
+  expect(pulse!.x + pulse!.width / 2).toBeCloseTo(
+    content!.x + content!.width / 2,
+    0
+  )
+  expect(pulse!.y + pulse!.height / 2).toBeCloseTo(
+    content!.y + content!.height / 2,
+    0
+  )
+  const target = page.locator('.role-management')
+  await expect(target).toHaveAttribute('data-opacity', 'started')
+  await expect(target).toHaveAttribute('data-transform', 'started')
+  await page.screenshot({ path: info.outputPath('route-wave.png') })
+  await page.clock.install()
+  await page.clock.pauseAt(new Date(Date.now() + 100))
+  await target.getByRole('button', { name: '刷新', exact: true }).click()
+  await page.clock.runFor(32)
+  await expect(target.locator('.c-table-wrapper')).toHaveAttribute(
+    'aria-busy',
+    'true'
+  )
+  await expect(wave).toHaveCSS('visibility', 'hidden')
+  await wave.evaluate(el =>
+    el.getAnimations().forEach(animation => animation.finish())
+  )
+  await expect(wave).toHaveCount(0)
   await page.evaluate(() =>
     window.dispatchEvent(new Event('finish-loading-observation'))
   )
@@ -243,6 +296,38 @@ test('缓存页快速切换不闪遮罩，也不延长路由', async ({ page }) 
     'data-finish-loading-observation',
     'false'
   )
+})
+
+test('大动画淡出时连续换页，目标页立即打开且不补播心跳', async ({ page }) => {
+  await openWorkspace(page)
+  // 拉长离场窗口并冻结意外出现的心跳，避免短暂重叠被断言重试漏掉。
+  await page.addStyleTag({
+    content: `
+      .c-page-loading-fade-leave-active { transition-duration: 3s !important }
+      .route-wave { animation-play-state: paused !important }
+    `,
+  })
+  const release = await holdModule(page, stepsModule)
+  const overlay = page.locator('.c-page-loading')
+  try {
+    await navigate(page, '/demo/steps')
+    await expect(overlay).toHaveCSS('opacity', '1')
+  } finally {
+    release()
+  }
+  await expect(overlay).toHaveClass(/fade-leave-active/)
+  await page
+    .locator('[data-guide="tags"]')
+    .getByText('角色管理', { exact: true })
+    .click()
+  await expect(page.locator('.role-management')).toBeVisible()
+  await expect(overlay).toBeVisible()
+  await expect(page.locator('.route-wave')).toHaveCount(0)
+  await overlay.evaluate(el =>
+    el.getAnimations().forEach(animation => animation.finish())
+  )
+  await expect(overlay).toHaveCount(0)
+  await expect(page.locator('.route-wave')).toHaveCount(0)
 })
 
 test('慢导航途中换页，旧模块迟到不会恢复遮罩或覆盖目标页', async ({ page }) => {
@@ -283,6 +368,9 @@ test('减少动态效果时保留清晰状态提示，轨道与波形停止动�
     release()
   }
   await expect(page.locator('.c-page-loading')).toHaveCount(0)
+  await navigate(page, '/sys-manage/role-manage')
+  await expect(page.locator('.role-management')).toBeVisible()
+  await expect(page.locator('.route-wave')).toHaveCount(0)
 })
 
 test('首屏模块短暂失效自动恢复一次，持续失败可手动重试', async ({ page }) => {

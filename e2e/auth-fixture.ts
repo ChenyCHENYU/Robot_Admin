@@ -17,38 +17,38 @@ export const installMockAdminSession = (
     if (sessionStorage.getItem('__e2e_auth_seeded__')) return
     sessionStorage.setItem('__e2e_auth_seeded__', '1')
     const context = {
-      id: 'jinheng-nanjing',
+      id: 'demo-hq',
       isPrimary: true,
-      tenantId: 'jiangsu-jinheng',
+      tenantId: 'demo-tech',
       tenantName: '小金科技',
-      companyId: 'nanjing',
+      companyId: 'hq',
       companyName: '小金科技（总部）',
       roles: [{ id: 'platform-admin', name: '企业管理员' }],
     }
     const contexts = [
       context,
       {
-        id: 'jinheng-xian',
+        id: 'demo-ops',
         isPrimary: false,
-        tenantId: 'jiangsu-jinheng',
+        tenantId: 'demo-tech',
         tenantName: '小金科技',
-        companyId: 'xian',
+        companyId: 'ops',
         companyName: '小金科技（运营中心）',
         roles: [{ id: 'operations-manager', name: '运营经理' }],
       },
       {
-        id: 'tianzhi-xian',
+        id: 'demo-plant',
         isPrimary: false,
-        tenantId: 'xian-tianzhi',
+        tenantId: 'demo-industry',
         tenantName: '小金智造',
-        companyId: 'xian',
+        companyId: 'plant',
         companyName: '小金智造',
         roles: [{ id: 'auditor', name: '只读审计' }],
       },
     ]
     localStorage.setItem(
       'token',
-      JSON.stringify('mock-access.jinheng-nanjing.e2e')
+      JSON.stringify('mock-access.demo-hq.e2e')
     )
     localStorage.setItem(
       'userInfo',
@@ -60,7 +60,7 @@ export const installMockAdminSession = (
     )
     localStorage.setItem(
       'refresh_token',
-      JSON.stringify('mock-refresh.jinheng-nanjing.e2e')
+      JSON.stringify('mock-refresh.demo-hq.e2e')
     )
     localStorage.setItem('authContexts', JSON.stringify(contexts))
     localStorage.setItem('activeAuthContext', JSON.stringify(context))

@@ -51,6 +51,12 @@
 
 密集只读表格、编辑、虚拟滚动和批处理使用 MachTable。公共外观见 [MachTable 配置](../src/config/mach-table.ts)，普通列表可用组件库的 `C_Table`。列宽、顺序和显隐属于列偏好；主从切换、确认放弃草稿和保存属于业务状态。分页、排序和筛选由表的实际查询方式统一管理。优先复用 [MachTable 示例](../src/views/demo/57-mach-table/) 中已有的配置。
 
+### MachReport 场景
+
+需要固定纸张、分组小计、分页打印或导出时，参考[区域订单对账单](../src/views/demo/59-mach-report/)。在 [data.ts](../src/views/demo/59-mach-report/data.ts) 用 `createTableTemplate` 定义版式，`createReportSource` 按参数加载明细。页面直接使用 `ReportPreview`，复用内置查询、分页和导出。详见 [Vue 接入](https://www.tzat.top/mach/report-vue) 和 [导出说明](https://www.tzat.top/mach/report-export)。
+
+示例 PDF 使用 [Noto Sans SC 字体子集](../public/fonts/OFL.txt)，仅覆盖示例订单字符。接入真实数据时，将 `pdfFontUrl` 指向覆盖业务字符的字体，核对中文、金额和分页。
+
 ### 字典接入
 
 [字典配置](../src/config/dictionary.ts)集中声明静态枚举和远端 loader。[插件](../src/plugins/dictionary.ts)按用户、公司和语言隔离缓存。详情用 `useDictLabels(record, mapping)`，筛选和表单接普通选项与状态。表格在格式化时翻译已加载数据，避免在单元格发请求。保留原值类型，区分空字典和请求失败，维护成功后按码失效缓存。

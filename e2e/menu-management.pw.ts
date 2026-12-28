@@ -182,7 +182,7 @@ test('切换公司清除缓存状态，返回公司后重新加载页面', async
   await installMockAdminSession(page)
   await page.addInitScript(() => {
     localStorage.setItem(
-      'robot-admin:menu-cache:v1:jinheng-nanjing',
+      'robot-admin:menu-cache:v1:demo-hq',
       JSON.stringify({ 'sys-menu-manage': true })
     )
   })
@@ -217,7 +217,7 @@ test('切换公司清除缓存状态，返回公司后重新加载页面', async
   await expect(page.locator('.details-panel')).toContainText('缓存已开启')
   expect(
     await page.evaluate(() =>
-      localStorage.getItem('robot-admin:menu-cache:v1:jinheng-xian')
+      localStorage.getItem('robot-admin:menu-cache:v1:demo-ops')
     )
   ).toBeNull()
 })

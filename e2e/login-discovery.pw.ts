@@ -72,7 +72,7 @@ test('账号输入不发现公司；验证后清空密码并仅用票据激活�
   await page.getByPlaceholder('请输入用户名').fill('fixture-user')
   await page.getByPlaceholder('请输入密码').first().fill('fixture-password')
   await expect(page.locator('.login-workspace')).toContainText(
-    '账号验证成功后才能选择工作公司'
+    '验证后选择工作公司，只有一家时自动进入'
   )
   expect(requests.filter(request => request.path.includes('/auth/'))).toEqual(
     []
@@ -162,7 +162,7 @@ test('账号改变立即作废已验证公司和票据，重新验证不复用�
   await expect(page.locator('.company-entry')).toHaveCount(0)
   await expect(page.getByPlaceholder('请输入密码').first()).toHaveValue('')
   await expect(page.locator('.login-workspace')).toContainText(
-    '账号验证成功后才能选择工作公司'
+    '验证后选择工作公司，只有一家时自动进入'
   )
   expect(await page.evaluate(() => localStorage.getItem('token'))).toBeNull()
 })
@@ -184,6 +184,15 @@ test('唯一公司票据自动进入，激活完成后才出现欢迎通知', as
         loginTicket: 'fixture-login-ticket',
         contextId: 'company-primary',
       })
+      await expect(page.locator('.company-entry[role="status"]')).toContainText(
+        '正在进入 主公司'
+      )
+      await expect(
+        page.getByRole('heading', { name: '选择工作公司' })
+      ).toHaveCount(0)
+      await expect(page.locator('.company-entry button')).toHaveCount(0)
+      await expect(page.getByPlaceholder('请输入密码')).toHaveCount(0)
+      await expect(page.locator('.n-notification')).toHaveCount(0)
       return route.fulfill({
         json: {
           code: 0,

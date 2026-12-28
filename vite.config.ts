@@ -22,6 +22,7 @@ import {
   createI18nPlugin,
 } from './src/config/vite/index.ts'
 import { validateViteEnv } from './src/config/vite/viteEnvConfig.ts'
+import { shellIcons } from './src/config/vite/viteComponentsConfig.ts'
 import { createPdfAssetsPlugin } from './src/config/vite/vitePdfAssetsPlugin.ts'
 import { createSplineRuntimePlugin } from './src/config/vite/viteSplineRuntimePlugin.ts'
 import { videoStylesPlugin } from './src/config/vite/viteVideoStylesPlugin.ts'
@@ -96,6 +97,7 @@ export default defineConfig(
     return {
       // npm 与各本地源码联调模式使用独立缓存，切换命令不会复用错误产物。
       cacheDir: `node_modules/.vite/${localCacheScope}`,
+      define: shellIcons,
       plugins: [
         ...consolePlugins,
         Unocss(),

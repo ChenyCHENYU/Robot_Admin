@@ -12,6 +12,11 @@
 
 import type { DefineComponent, App } from 'vue'
 
+declare global {
+  const __LOGIN_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __WORKSPACE_ICONS__: import('@iconify-json/mdi').IconifyJSON
+}
+
 // =================== Vite 环境变量扩展 ===================
 interface ImportMetaEnv {
   readonly BASE_URL: string

@@ -86,12 +86,6 @@ export const useLoginWorkspace = () => {
     companyError.value = '账号或密码错误，请重新验证'
   }
 
-  const companyOptions = computed(() =>
-    companies.value.map(company => ({
-      value: company.id,
-      label: `${company.companyName}${company.isPrimary ? ' · 主公司' : ''}`,
-    }))
-  )
   const selectedCompany = computed(() =>
     companies.value.find(company => company.id === selectedCompanyId.value)
   )
@@ -103,12 +97,12 @@ export const useLoginWorkspace = () => {
       Boolean(selectedCompany.value)
   )
   const companyHint = computed(() => {
-    if (companyLoading.value) return '正在验证账号或激活工作公司…'
     if (companyError.value) return companyError.value
-    if (!hasPendingActivation.value) return '账号验证成功后才能选择工作公司'
-    return companies.value.length === 1
-      ? '账号验证通过，正在为你进入工作台…'
-      : '账号验证通过，选择一家公司即可进入'
+    if (!hasPendingActivation.value)
+      return companyLoading.value
+        ? '正在验证账号…'
+        : '验证后选择工作公司，只有一家时自动进入'
+    return companyLoading.value ? '正在进入工作台…' : '选择一家公司即可进入'
   })
 
   /** 激活只发送短时一次性票据和本次已验证的公司选择，不再次发送密码。 */
@@ -152,7 +146,6 @@ export const useLoginWorkspace = () => {
     selectedCompanyId,
     companyLoading,
     companyError,
-    companyOptions,
     companyHint,
     companyReady,
     hasPendingActivation,

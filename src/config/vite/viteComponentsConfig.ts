@@ -11,8 +11,10 @@
 import { resolve } from 'node:path'
 import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
+import { icons as mdi } from '@iconify-json/mdi'
 import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
+import routes from '../../assets/data/dynamicRouter.json' with { type: 'json' }
 import {
   installedNaiveUiComponentsRoot,
   naiveUiComponentsName as PKG,
@@ -54,6 +56,61 @@ export const projectComponentGlobs = [
   'src/components/global/C_*/index.vue',
   'src/components/local/c_*/index.vue',
 ]
+
+/** 只在构建端读取 MDI，按登录页和布局拆分，浏览器无需请求图标服务或下载全集。 */
+function mdiSubset(names: string[]) {
+  const icons = Object.fromEntries(
+    names.map(name => {
+      const key = mdi.aliases?.[name]?.parent ?? name
+      const icon = mdi.icons[key]
+      if (!icon) throw new Error(`缺少本地图标 mdi:${name}`)
+      return [name, icon]
+    })
+  )
+  return { prefix: 'mdi', width: mdi.width, height: mdi.height, icons }
+}
+
+interface MenuEntry {
+  meta?: { icon?: string; hidden?: boolean }
+  children?: MenuEntry[]
+}
+
+/** 菜单图标直接随路由清单更新，跳过隐藏目录。 */
+function menuIcons(items: MenuEntry[]): string[] {
+  return items.flatMap(({ meta, children }) => {
+    if (meta?.hidden) return []
+    const name = meta?.icon
+    const icons = name?.startsWith('mdi:') ? [name.slice(4)] : []
+    return children ? icons.concat(menuIcons(children)) : icons
+  })
+}
+
+export const shellIcons = {
+  __LOGIN_ICONS__: mdiSubset([
+    'account-outline',
+    'lock-outline',
+    'lock-check-outline',
+    'cellphone',
+    'shield-key-outline',
+  ]),
+  __WORKSPACE_ICONS__: mdiSubset([
+    ...menuIcons(routes.data),
+    'cog',
+    'plus-circle',
+    'delete',
+    'refresh',
+    'bell-outline',
+    'language',
+    'white-balance-sunny',
+    'moon-and-stars',
+    'sun-moon-stars',
+    'sign-routes',
+    'alpha-c',
+    'alpha-u',
+    'alpha-j',
+    'alpha-k',
+  ]),
+}
 
 /** 类型不依赖某次构建实际加载了哪些路由，测试也可输出到独立临时目录。 */
 export const createComponentsConfig = (

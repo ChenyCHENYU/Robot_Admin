@@ -89,71 +89,25 @@
       }
 
       .app-loading__mark {
-        position: relative;
-        display: grid;
-        place-items: center;
-        width: clamp(164px, 30vw, 204px);
-        aspect-ratio: 1;
-        margin-bottom: 16px;
-        background: radial-gradient(
-          circle closest-side,
-          light-dark(#fff9, #29456d9c),
-          transparent
-        );
-      }
-
-      .app-loading__mark::before,
-      .app-loading__mark::after {
-        content: '';
-        position: absolute;
-        border: 1px solid light-dark(#335fa626, #9ebeff33);
-        border-radius: 50%;
-      }
-
-      .app-loading__mark::before {
-        inset: 9%;
-      }
-
-      .app-loading__mark::after {
-        inset: 17%;
+        width: clamp(184px, 32vw, 220px);
+        margin-bottom: 12px;
+        color: light-dark(#4279fb, #88baff);
       }
 
       .app-loading__orbit {
-        --orbit-blue: light-dark(#3c6fea, #8ca8ff);
-        --orbit-cyan: light-dark(#248bbd, #5ed4eb);
-        position: absolute;
-        inset: 9%;
-        border-radius: 50%;
-        background: conic-gradient(
-          from -25deg,
-          transparent,
-          var(--orbit-blue) 56deg,
-          var(--orbit-cyan) 106deg,
-          transparent 114deg 208deg,
-          var(--orbit-cyan) 249deg,
-          var(--orbit-blue) 279deg,
-          transparent 287deg
-        );
-        mask: radial-gradient(
-          farthest-side,
-          transparent calc(100% - 2px),
-          #000 calc(100% - 1.5px)
-        );
-        animation: startup-orbit 2.2s linear infinite;
+        transform-origin: center;
+        animation: startup-orbit 1.65s linear infinite;
       }
 
       .app-loading__mascot {
-        z-index: 1;
-        width: 65%;
-        height: auto;
-        animation: startup-float 1.9s ease-in-out infinite alternate;
+        animation: startup-float 1.65s ease-in-out infinite alternate;
       }
 
       .app-loading__title {
         margin: 0;
         font-size: clamp(27px, 4vw, 32px);
         font-weight: 720;
-        letter-spacing: -0.048em;
+        letter-spacing: -0.035em;
         line-height: 1.2;
         transition:
           opacity 120ms ease-in-out,
@@ -173,7 +127,7 @@
 
       @keyframes startup-float {
         to {
-          transform: translateY(-7px);
+          transform: translateY(-5px);
         }
       }
 
@@ -202,20 +156,74 @@
         role="status"
         aria-label="加载中"
       >
-        <div
+        <!-- prettier-ignore -->
+        <svg
           class="app-loading__mark"
+          viewBox="0 0 220 220"
           aria-hidden="true"
+          focusable="false"
+          fill="none"
         >
-          <span class="app-loading__orbit"></span>
-          <img
-            class="app-loading__mascot"
-            src="/startup-robot.webp"
-            width="144"
-            height="144"
-            decoding="async"
-            alt=""
-          />
-        </div>
+          <defs>
+            <linearGradient id="boot-ice" x2=".75" y2="1">
+              <stop stop-color="#34edff" />
+              <stop offset=".52" stop-color="#388aff" />
+              <stop offset="1" stop-color="#6452ff" />
+            </linearGradient>
+            <radialGradient id="boot-shell" cx=".35" cy=".2" r=".83">
+              <stop stop-color="#fff" />
+              <stop offset=".53" stop-color="#edf7ff" />
+              <stop offset=".82" stop-color="#b3d1ff" />
+              <stop offset=".94" stop-color="#86a6ee" />
+              <stop offset="1" stop-color="#d3ecff" />
+            </radialGradient>
+            <linearGradient id="boot-visor" x2=".25" y2="1">
+              <stop stop-color="#376dd6" />
+              <stop offset=".48" stop-color="#122e6d" />
+              <stop offset="1" stop-color="#101f50" />
+            </linearGradient>
+            <radialGradient id="boot-glow">
+              <stop stop-color="#4bccff" stop-opacity=".6" />
+              <stop offset="1" stop-color="#538aff" stop-opacity="0" />
+            </radialGradient>
+          </defs>
+
+          <!-- 轨道和投影固定在画布上，机身独立悬浮。 -->
+          <circle cx="110" cy="110" r="106" fill="url(#boot-glow)" opacity=".36" />
+          <circle cx="110" cy="110" r="90" stroke="currentColor" opacity=".18" />
+          <circle cx="110" cy="110" r="78" stroke="currentColor" stroke-dasharray="1 6" opacity=".35" />
+          <g class="app-loading__orbit">
+            <circle cx="110" cy="110" r="90" stroke="url(#boot-ice)" stroke-width="2.5" stroke-linecap="round" stroke-dasharray="97 186" />
+            <circle cx="110" cy="20" r="3.5" fill="#3f9cff" />
+            <circle cx="110" cy="200" r="3.5" fill="#56dfff" />
+          </g>
+          <path d="M45 43q1 8 8 9-7 1-8 9-1-8-8-9 7-1 8-9M183 136q1 6 6 7-5 1-6 7-1-6-6-7 5-1 6-7" fill="currentColor" />
+          <ellipse cx="110" cy="178" rx="38" ry="6" fill="url(#boot-glow)" />
+
+          <g class="app-loading__mascot">
+            <!-- 流线型机翼与胸前的发光徽标。 -->
+            <g fill="url(#boot-shell)" stroke="#85baff">
+              <path d="M85 123C69 121 56 150 63 153Q71 157 86 135Z" />
+              <path d="M135 123C151 121 164 150 157 153Q149 157 134 135Z" />
+            </g>
+            <path d="M80 122Q110 111 140 122C139 152 124 167 110 167S81 152 80 122" fill="url(#boot-shell)" stroke="#92bcff" />
+            <path d="M84 123Q110 117 136 123Q134 132 110 133T84 123" fill="#6083da" opacity=".42" />
+            <path d="m101 145 9-8 9 8-9 8z" fill="url(#boot-ice)" />
+            <path d="m106 145 4-3.6 4 3.6-4 3.6z" fill="#cfffff" />
+
+            <g transform="rotate(-6 110 90)">
+              <path d="M110 58V46" stroke="#649afa" stroke-width="3" />
+              <circle cx="110" cy="45" r="5" fill="url(#boot-ice)" stroke="#defcff" />
+              <rect x="49" y="79" width="122" height="31" rx="13" fill="url(#boot-ice)" stroke="#91efff" stroke-width="2" />
+              <rect x="56" y="55" width="108" height="74" rx="34" fill="url(#boot-shell)" stroke="#c2dcff" stroke-width="1.5" />
+              <rect x="65" y="66" width="90" height="54" rx="26" fill="url(#boot-visor)" stroke="#79a5ef" stroke-width="2" />
+              <path d="M72 86Q80 63 125 71Q93 73 72 86" fill="#fff" opacity=".25" />
+              <path d="M91 87v10m38-10v10" stroke="#36ceff" stroke-width="13" opacity=".24" stroke-linecap="round" />
+              <path d="M91 87v10m38-10v10" stroke="#80ffff" stroke-width="8" stroke-linecap="round" />
+              <path d="M104 101q6 6 12 0" stroke="#7dfaff" stroke-width="3" stroke-linecap="round" />
+            </g>
+          </g>
+        </svg>
         <p class="app-loading__title">Robot Admin</p>
       </div>
     </div>

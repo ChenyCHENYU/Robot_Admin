@@ -26,10 +26,10 @@ type Widths = Record<Grid, number>
 const soft = expect.configure({ soft: true })
 
 /** 仅按公开范围契约构造期望键，不调用待测应用的实现。 */
-function preferenceKeys(user: 'cheny' | 'admin', company = 'nanjing') {
+function preferenceKeys(user: 'cheny' | 'admin', company = 'hq') {
   const scope = JSON.stringify([
     'robot-admin:table-preferences:v1',
-    'jiangsu-jinheng',
+    'demo-tech',
     company,
     `mock-user:${user}`,
   ])
@@ -305,34 +305,34 @@ test('同一账号通过公司选择器切换后，两表公司偏好独立且�
   const originalDocument = await page.evaluateHandle(() => document)
   await login(page, 'CHENY')
   const defaults = await checkWidths(page)
-  const nanjing = {
+  const headOffice = {
     native: await resizeGrid(page, 'native', 58),
     mach: await resizeGrid(page, 'mach', 46),
   }
   await switchCompany(page, '运营中心')
-  const xianDefaults = await checkWidths(page, defaults)
-  const xian = {
+  const operationsDefaults = await checkWidths(page, defaults)
+  const operations = {
     native: await resizeGrid(page, 'native', 25),
     mach: await resizeGrid(page, 'mach', 29),
   }
   await switchCompany(page, '总部')
-  const restoredNanjing = await checkWidths(page, nanjing)
-  expectStoredWidths(await storedWidths(page, preferenceKeys('cheny')), nanjing)
+  const restoredHeadOffice = await checkWidths(page, headOffice)
+  expectStoredWidths(await storedWidths(page, preferenceKeys('cheny')), headOffice)
   expectStoredWidths(
-    await storedWidths(page, preferenceKeys('cheny', 'xian')),
-    xian
+    await storedWidths(page, preferenceKeys('cheny', 'ops')),
+    operations
   )
   await switchCompany(page, '运营中心')
-  const restoredXian = await checkWidths(page, xian)
+  const restoredOperations = await checkWidths(page, operations)
   await info.attach('company-widths-and-storage.json', {
     body: JSON.stringify(
       {
         defaults,
-        nanjing,
-        xianDefaults,
-        xian,
-        restoredNanjing,
-        restoredXian,
+        headOffice,
+        operationsDefaults,
+        operations,
+        restoredHeadOffice,
+        restoredOperations,
         storage: await preferenceStorage(page),
       },
       null,
@@ -340,7 +340,7 @@ test('同一账号通过公司选择器切换后，两表公司偏好独立且�
     ),
     contentType: 'application/json',
   })
-  await page.screenshot({ path: info.outputPath('account-xian-restored.png') })
+  await page.screenshot({ path: info.outputPath('account-operations-restored.png') })
   await expectSameDocument(page, originalDocument)
 })
 

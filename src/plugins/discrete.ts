@@ -5,7 +5,10 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-import { createDiscreteApi } from 'naive-ui/es'
+import { createDiscreteApi, type ConfigProviderProps } from 'naive-ui/es'
+
+// 独立挂载的消息和通知不继承 App.vue 的 NConfigProvider。
+export const discreteTheme = shallowRef<ConfigProviderProps>({})
 
 /**
  * * @description: 全局唯一 Discrete API 实例
@@ -14,6 +17,7 @@ import { createDiscreteApi } from 'naive-ui/es'
 const { message, notification } = createDiscreteApi(
   ['message', 'notification'],
   {
+    configProviderProps: discreteTheme,
     messageProviderProps: { max: 3 },
     notificationProviderProps: {
       max: 3,

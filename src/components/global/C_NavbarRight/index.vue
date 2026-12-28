@@ -112,6 +112,7 @@
 
     <!-- 用户信息 -->
     <NPopover
+      v-model:show="userPanelVisible"
       trigger="click"
       placement="bottom-end"
       :show-arrow="false"
@@ -119,19 +120,21 @@
       :style="{ padding: 0 }"
     >
       <template #trigger>
-        <div
+        <button
+          type="button"
           class="user-info"
           data-guide="workspace"
+          :aria-label="`${userName} ${userStore.activeContext?.companyName ?? ''} 账户菜单`"
+          :aria-expanded="userPanelVisible"
         >
-          <div class="avatar-wrapper">
+          <span class="avatar-wrapper">
             <NAvatar
-              round
+              v-bind="userAvatar"
               size="small"
-              src="/robot-avatar.png"
             />
             <span class="status-dot status-online" />
-          </div>
-          <div class="user-dropdown">
+          </span>
+          <span class="user-dropdown">
             <span class="user-dropdown__identity">
               <span>{{ userName }}</span>
               <small v-if="userStore.activeContext">{{
@@ -139,8 +142,8 @@
               }}</small>
             </span>
             <span class="i-mdi-chevron-down dropdown-arrow"></span>
-          </div>
-        </div>
+          </span>
+        </button>
       </template>
 
       <!-- 用户面板 -->
@@ -151,9 +154,8 @@
         <!-- 用户卡片区 -->
         <div class="user-panel__header">
           <NAvatar
-            round
+            v-bind="userAvatar"
             :size="40"
-            src="/robot-avatar.png"
           />
           <div class="user-panel__info">
             <div class="user-panel__name">{{ userName }}</div>
@@ -312,7 +314,6 @@
   import { applyAuthSession } from '@/utils/d_authSession'
   import { s_settingsStore } from '@/stores/settings'
   import { createWorkspaceGuideSteps } from './data'
-  import { registerNavbarIcons } from './d_navbarIcons'
   import {
     createSearchMenuOptions,
     flattenMenuItems,
@@ -322,8 +323,6 @@
   import packageJson from '../../../../package.json'
 
   defineOptions({ name: 'C_NavbarRight' })
-
-  registerNavbarIcons()
 
   // 定义 props 和 emits
   interface Props {
@@ -365,6 +364,7 @@
     '--user-panel-text-4': themeVars.value.textColorDisabled,
     '--user-panel-shadow-lg': themeVars.value.boxShadow3,
   }))
+  const userPanelVisible = ref(false)
   const contextModalVisible = ref(false)
   const switchingContextId = ref('')
   const guideRef = ref<GuideExpose>()
@@ -381,7 +381,20 @@
   )
 
   // 用户名 / 角色 / 邮箱
-  const userName = computed(() => userStore.userInfo?.username || '用户')
+  const userName = computed(
+    () =>
+      userStore.userInfo.displayName || userStore.userInfo.username || '用户'
+  )
+  const avatarInitial = () => Array.from(userName.value)[0]?.toUpperCase()
+  const userAvatar = {
+    class: 'user-avatar',
+    src: '/robot-avatar.png',
+    imgProps: { alt: '' },
+    round: true,
+    lazy: true,
+    renderPlaceholder: avatarInitial,
+    renderFallback: avatarInitial,
+  }
   const userRole = computed(
     () =>
       userStore.activeContext?.roles.map(role => role.name).join(' · ') ||
@@ -439,8 +452,9 @@
         break
       case 'docs':
         window.open(
-          'https://www.tzagileteam.com/robot/guide/overview',
-          '_blank'
+          'https://www.tzat.top/robot/guide/overview',
+          '_blank',
+          'noopener,noreferrer'
         )
         break
       case 'feedback':

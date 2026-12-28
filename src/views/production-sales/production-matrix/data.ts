@@ -2,7 +2,7 @@
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2026-11-12
  * @FilePath: \Robot_Admin\src\views\production-sales\production-matrix\data.ts
- * @Description: 酸洗检测矩阵的本地工作区控制器
+ * @Description: 质量检测矩阵的本地工作区控制器
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { useComponentFeedback } from '@robot-admin/naive-ui-components/config'
@@ -21,22 +21,16 @@ import {
   createSlots,
   createMatrixRows,
   createReport,
-  MATRIX_REPORT_FIELDS,
   type MatrixRow,
   type MatrixReport,
   summarizeReadings,
 } from './model'
-import { downloadReportCsv, downloadReportXlsx, printReport } from './report'
+import { downloadReportCsv, downloadReportXlsx, qualityReport } from './report'
 
 export const RANGE_OPTIONS = [
   { label: '近 7 天', value: 7 },
   { label: '完整 28 天', value: 28 },
 ]
-export const REPORT_COLUMNS = MATRIX_REPORT_FIELDS.map(field => ({
-  field,
-  headerName: field,
-  minWidth: field === '检测项目' ? 110 : 90,
-}))
 
 /** 仅在本页维护本地记录；复合值编辑与撤销历史由 MachTable 负责。 */
 export function useProductionMatrix() {
@@ -187,10 +181,6 @@ export function useProductionMatrix() {
       message.error(error instanceof Error ? error.message : '导出失败，请重试')
     }
   }
-  const print = () => {
-    if (!printReport(report.value))
-      message.warning('请允许本页打开打印窗口后重试')
-  }
   const copy = async () => {
     if (!api.value?.selection.getRange()) {
       message.info('请先在表格中拖选需要复制的检测格')
@@ -226,7 +216,7 @@ export function useProductionMatrix() {
       open: openReport,
       exportCsv,
       exportXlsx,
-      print,
+      fetcher: computed(() => qualityReport(report.value)),
     }),
     copy,
   }
