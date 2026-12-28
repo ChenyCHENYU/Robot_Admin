@@ -22,10 +22,11 @@
       aria-hidden="true"
     >
       <Spline
-        v-if="robotEnabled"
+        v-if="robotState !== 'off'"
         :scene="robotScene"
         :paused="loading || captchaVisible || page.companyLoading"
-        @error="robotEnabled = false"
+        @load="robotState = 'ready'"
+        @error="robotState = 'off'"
       />
       <img
         class="spline-poster"
@@ -34,14 +35,22 @@
         alt=""
       />
     </div>
+    <span
+      v-if="robotState === 'loading'"
+      class="robot-progress"
+      role="status"
+    >
+      <NSpin :size="14" />
+      正在启动 3D 互动
+    </span>
     <NButton
-      v-if="!robotEnabled"
+      v-else-if="robotState === 'off'"
       class="robot-toggle"
       size="small"
       round
       ghost
       color="#c1d7ff"
-      @click="robotEnabled = true"
+      @click="robotState = 'loading'"
     >
       <template #icon><span class="i-mdi-play-circle" /></template>
       开启 3D 互动
@@ -187,6 +196,7 @@
 <script setup lang="ts">
   import { addCollection } from '@iconify/vue'
   import { useMediaQuery } from '@vueuse/core'
+  import { holdLoginWelcome } from '@/plugins/loading'
   import { getAuthorizedLandingPath } from '@/router/d_routeRecords'
   import { s_permissionStore } from '@/stores/permission'
   import { recordTelemetry } from '@/utils/d_telemetry'
@@ -225,10 +235,12 @@
   const loginDefaults = resolveLoginDefaults(getAuthMode())
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   // 与启动脚本保持一致，省流量和减少动效时仍可手动开启互动。
-  const robotEnabled = ref(false)
+  const robotState = ref<'off' | 'loading' | 'ready'>('off')
   watchEffect(() => {
-    robotEnabled.value =
-      !reduceMotion.value && !browserNavigator?.connection?.saveData
+    robotState.value =
+      reduceMotion.value || browserNavigator?.connection?.saveData
+        ? 'off'
+        : 'loading'
   })
 
   const controller = useLoginWorkspace()
@@ -242,21 +254,31 @@
 
   const captchaVisible = ref(false)
 
-  // 登录页稳定呈现后再空闲预热认证壳层。用户完成人机验证期间即可完成加载，
-  // 不把布局模块的开发态转换/解析成本留到点击登录之后。
-  let cancelShellWarmup: (() => void) | undefined
   onMounted(() => {
+    if (robotState.value !== 'loading') return
+    const welcome = holdLoginWelcome()
+    if (!welcome) return
+    watch(
+      robotState,
+      state => (state === 'ready' ? welcome.ready() : welcome.skip()),
+      { once: true }
+    )
+    onBeforeUnmount(welcome.skip)
+  })
+
+  // 先保证登录首屏带宽。用户开始验证时优先预热工作台，无需等待 3D。
+  watchPostEffect(onCleanup => {
+    if (robotState.value === 'loading' && !captchaVisible.value) return
     const warmup = () => void preloadAuthenticatedShell().catch(() => undefined)
     if (typeof window.requestIdleCallback === 'function') {
       const handle = window.requestIdleCallback(warmup, { timeout: 1500 })
-      cancelShellWarmup = () => window.cancelIdleCallback(handle)
+      onCleanup(() => window.cancelIdleCallback(handle))
       return
     }
 
     const handle = window.setTimeout(warmup, 800)
-    cancelShellWarmup = () => window.clearTimeout(handle)
+    onCleanup(() => window.clearTimeout(handle))
   })
-  onBeforeUnmount(() => cancelShellWarmup?.())
 
   // ===== 登录控制器（凭据验证与企业上下文分阶段完成） =====
   const {

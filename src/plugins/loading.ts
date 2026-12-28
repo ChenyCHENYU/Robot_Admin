@@ -6,13 +6,61 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-/** 挂载后立即交还交互，淡出只负责视觉过渡。 */
+let waitingForScene = false
+
+/** 仅登录页首挂时接管现有启动层。慢网有上限，跳过不会中止场景加载。 */
+export function holdLoginWelcome() {
+  const intro = document.documentElement.dataset.loginIntro
+  const skip = document.querySelector<HTMLButtonElement>('.app-loading__skip')
+  const app = document.getElementById('app')
+  if (!intro || !skip || !app || document.hidden) return
+
+  const finish = () => {
+    if (!waitingForScene) return
+    waitingForScene = false
+    clearTimeout(timeout)
+    document.removeEventListener('keydown', onKeydown)
+    skip.hidden = true
+    app.inert = false
+    removeLoading()
+  }
+  const onKeydown = (event: KeyboardEvent) => {
+    if (event.key === 'Escape') finish()
+  }
+  waitingForScene = true
+  app.inert = true
+  skip.hidden = false
+  skip.onclick = finish
+  document.addEventListener('keydown', onKeydown)
+  // 仅在场景长时间无响应时放行。正常刷新没有打字动画，首帧就绪即淡出。
+  const timeout = window.setTimeout(finish, 4000)
+  const typing = document
+    .querySelector('.app-loading__welcome')
+    ?.getAnimations()
+    .find(
+      animation =>
+        animation instanceof CSSAnimation &&
+        animation.animationName === 'welcome-type'
+    )
+  return {
+    /** 场景先就绪时，让欢迎语完整显示后再退场。 */
+    ready() {
+      if (typing) void typing.finished.then(finish, finish)
+      else finish()
+    },
+    skip: finish,
+  }
+}
+
+/** 普通页面挂载即淡出，登录欢迎页就绪或跳过后沿用同一出口。 */
 export function removeLoading(): void {
   const loading = document.getElementById('app-loading')
-  if (!loading || loading.hasAttribute('data-leaving')) return
+  if (waitingForScene || !loading || loading.hasAttribute('data-leaving'))
+    return
 
   const cleanUp = () => {
     loading.remove()
+    delete document.documentElement.dataset.loginIntro
     document.getElementById('loading-style')?.remove()
   }
 
@@ -27,7 +75,7 @@ export function removeLoading(): void {
   loading.setAttribute('data-leaving', '')
   loading.setAttribute('aria-hidden', 'true')
   const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: 140,
+    duration: document.documentElement.dataset.loginIntro ? 300 : 140,
     easing: 'ease-in-out',
     fill: 'forwards',
   })

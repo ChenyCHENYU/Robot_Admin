@@ -348,7 +348,7 @@ Robot_Admin/
 | [**Robot CLI**](https://github.com/ChenyCHENYU/robot-cli)         | 项目模板脚手架                               | 创建与初始化项目的工具入口        |
 | [**Agile Team 文档站**](https://www.tzat.top)                     | 组件、插件和工程文档                         | API、接入示例与交互预览           |
 
-浏览器标签页、主屏幕图标和 [README 封面](./docs/assets/robot-admin-banner.svg) 沿用 Robot H5 的蓝紫色 [R 形机器人标识](./public/favicon.svg)。
+浏览器标签页、主屏幕图标和 [README 封面](./docs/assets/robot-admin-banner.svg) 沿用 Robot H5 的蓝紫色 [R 形机器人标识](./public/robot-admin.svg)。
 
 ## 文档与参与
 

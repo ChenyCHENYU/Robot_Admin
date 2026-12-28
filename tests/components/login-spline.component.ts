@@ -6,8 +6,15 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 import { flushPromises, mount } from '@vue/test-utils'
-import { expect, test, vi } from 'vitest'
-import Spline from '@/views/login/components/Spline.vue'
+import { beforeEach, expect, test, vi } from 'vitest'
+
+let Spline: typeof import('@/views/login/components/Spline.vue').default
+
+beforeEach(async () => {
+  vi.resetModules()
+  vi.clearAllMocks()
+  Spline = (await import('@/views/login/components/Spline.vue')).default
+})
 
 const runtime = vi.hoisted(() => ({
   load: vi.fn().mockResolvedValue(undefined),
@@ -55,11 +62,16 @@ test('快速切回浏览器标签时复用画布和场景，显式暂停不会�
       undefined,
       { signal: expect.any(AbortSignal) }
     )
+    // 加载完成还没有画面时不能撤走首帧。
+    expect(onLoad).not.toHaveBeenCalled()
+    expect(canvas.classList.contains('is-ready')).toBe(false)
+    await wrapper.get('canvas').trigger('rendered')
     expect(onLoad).toHaveBeenCalledTimes(1)
     expect(canvas.classList.contains('is-ready')).toBe(true)
     await wrapper.get('canvas').trigger('webglcontextlost')
     expect(canvas.classList.contains('is-ready')).toBe(false)
     await wrapper.get('canvas').trigger('webglcontextrestored')
+    await wrapper.get('canvas').trigger('rendered')
     expect(canvas.classList.contains('is-ready')).toBe(true)
 
     switchTab(true)
@@ -95,5 +107,38 @@ test('场景下载失败时保留本地首帧，不通知页面切换到画布',
   expect(wrapper.emitted('error')).toHaveLength(1)
   expect(wrapper.emitted('load')).toBeUndefined()
   expect(wrapper.get('canvas').classes()).not.toContain('is-ready')
+  wrapper.unmount()
+})
+
+test('首次验证期间推迟初始化，结束后只启动一次，离开时取消待启动场景', async () => {
+  const props = { scene: '/login.splinecode', paused: true }
+  const pending = mount(Spline, { props })
+  await flushPromises()
+  pending.unmount()
+  const wrapper = mount(Spline, { props })
+  await flushPromises()
+  expect(runtime.load).not.toHaveBeenCalled()
+  runtime.load.mockImplementationOnce(async () => {
+    await wrapper.get('canvas').trigger('rendered')
+    expect(wrapper.emitted('load')).toBeUndefined()
+  })
+  await wrapper.setProps({ paused: false })
+  await flushPromises()
+  expect(runtime.load).toHaveBeenCalledTimes(1)
+  expect(wrapper.emitted('load')).toHaveLength(1)
+  expect(wrapper.get('canvas').classes()).toContain('is-ready')
+  wrapper.unmount()
+})
+
+test('WebGL 上下文创建失败时不重复下载场景', async () => {
+  runtime.load.mockImplementationOnce(async () => {
+    await wrapper.get('canvas').trigger('webglcontextcreationerror')
+    throw new Error('WebGL unavailable')
+  })
+  const wrapper = mount(Spline, { props: { scene: '/login.splinecode' } })
+  await flushPromises()
+  expect(runtime.load).toHaveBeenCalledTimes(1)
+  expect(wrapper.emitted('error')).toHaveLength(1)
+  expect(wrapper.emitted('load')).toBeUndefined()
   wrapper.unmount()
 })

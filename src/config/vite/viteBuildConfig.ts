@@ -98,8 +98,11 @@ function injectRouteAssets(
   })
   const login = views['/src/views/login/index.vue'] ?? []
   // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
-  const loginAssets = Object.keys(bundle).filter(file =>
-    /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(file)
+  const loginAssets = Object.keys(bundle).filter(
+    file =>
+      /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(
+        file
+      ) || /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
   )
   const manifest = JSON.stringify({ files: names, sizes, views }).replaceAll(
     '<',
@@ -175,6 +178,28 @@ const buildConfig: BuildOptions = {
           {
             name: 'vue-vendor',
             test: /[\\/]node_modules[\\/](vue|vue-router|pinia)[\\/]/,
+          },
+          // 只合并入口本就依赖的小模块，保留路由、语言和主题的初始化顺序。
+          {
+            name: 'app-basics',
+            test: /[\\/]src[\\/](?:constant[\\/]index|config[\\/](?:dataMode|enums|heavyPages|observability)|api[\\/](?:auth\.contract|management-revision)|utils[\\/]abort)\.ts$/,
+            includeDependenciesRecursively: false,
+          },
+          {
+            name: 'component-context',
+            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:context|locale|useComponentLocale|observer|createPageLoading)\.js$/,
+            includeDependenciesRecursively: false,
+          },
+          // 表单与登录组件的共享依赖单独聚合，已登录刷新不预载登录页。
+          {
+            name: 'form-controls',
+            test: /[\\/]naive-ui[\\/]es[\\/](?:checkbox|form)[\\/]src[\\/]/,
+            includeDependenciesRecursively: true,
+          },
+          {
+            name: 'component-helpers',
+            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:useComponentTheme|useScopedComponentLocale|messageFeedback|feedback|storage|rolldown-runtime|actionIcon|html2|useActionTask)\.js$/,
+            includeDependenciesRecursively: false,
           },
           // 编辑器由各自的动态路由独立拆分，避免 Markdown 与富文本编辑器互相捆绑加载。
           // ECharts 可视化
