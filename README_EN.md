@@ -49,16 +49,16 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-Open **http://localhost:1988/**. A code mirror is available on [Gitee](https://gitee.com/ycyplus163/Robot_Admin).
+Open **http://localhost:1988/**. This guide follows the [GitHub main branch](https://github.com/ChenyCHENYU/Robot_Admin/tree/main). The [Gitee mirror](https://gitee.com/ycyplus163/Robot_Admin) may lag behind. For the MachReport demo, use the main branch and its lockfile.
 
-| Local experience     | Details                                                                                                                                                     |
-| -------------------- | ----------------------------------------------------------------------------------------------------------------------------------------------------------- |
-| Administrator        | `CHENY / 123456`; complete the verification shown on the login page                                                                                         |
-| Company selection    | Verify credentials first; activate an authorized company using the short-lived ticket. Single-company accounts enter directly; switch companies after login |
-| Permission scenarios | `STAFF` demonstrates one company; `NOACCESS` demonstrates no authorized company. Mock accepts any nonempty password                                         |
-| Network access       | `bun run dev` listens on localhost; `bun run dev --host` enables LAN access                                                                                 |
+| Local experience     | Details                                                                                            |
+| -------------------- | -------------------------------------------------------------------------------------------------- |
+| Administrator        | `CHENY / 123456`; complete the verification shown on the login page                                |
+| Company selection    | Choose once after verification and switch companies later. Single-company accounts enter directly. |
+| Permission scenarios | Try `STAFF` for a single company or `NOACCESS` for an account with no available company.           |
+| Network access       | `bun run dev` listens on localhost; `bun run dev --host` enables LAN access                        |
 
-Development enables Mock by default. The public demo uses an explicit `demo` deployment profile. Real applications use `application + remote` and a backend, as described in [Business integration](#business-integration).
+Local development and the public demo use mock authentication. Demo accounts accept any password with at least one non-whitespace character. Avoid real passwords. For a backend integration, use `application + remote` as described in [Business integration](#business-integration).
 
 ## Capability map
 
@@ -348,7 +348,7 @@ One brand spans several delivery platforms, with each project retaining the comp
 | [**Robot CLI**](https://github.com/ChenyCHENYU/robot-cli)         | Project scaffolding                                                   | Template creation and initialization                   |
 | [**Agile Team docs**](https://www.tzat.top)                       | Component, plugin and engineering guides                              | API references and interactive examples                |
 
-The cover uses Robot H5's blue-violet R / robot mark, navy grid and typography. Its SVG source and high-resolution PNG are stored locally for GitHub, Gitee and offline reading.
+The browser tab, home screen icon and [README cover](./docs/assets/robot-admin-banner.svg) share Robot H5's blue-violet [R-shaped robot mark](./public/favicon.svg).
 
 ## Documentation and contribution
 

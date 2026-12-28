@@ -62,6 +62,67 @@ describe('认证 Mock 闭环', () => {
     ).toThrow('请输入用户名和密码')
   })
 
+  test.each([
+    null,
+    { username: 123, password: 'demo' },
+    { username: 'CHENY', password: 123 },
+  ])('登录和公司查询对异常凭据返回业务错误 %#', async request => {
+    // @ts-expect-error 模拟运行时收到不符合接口声明的请求
+    expect(() => createMockLoginResponse(request)).toThrow('请输入用户名和密码')
+    // @ts-expect-error 同样校验公司发现入口
+    await expect(getLoginCompaniesMockApi(request)).rejects.toThrow(
+      '账号或密码错误'
+    )
+  })
+
+  test('公司激活和切换拒绝异常参数', () => {
+    // @ts-expect-error 运行时可能收到空请求
+    expect(() => activateMockAuthContext(null)).toThrow('登录验证已过期')
+    const token = 'mock-refresh.demo-hq.test'
+    // @ts-expect-error 账号必须是字符串
+    expect(() => switchMockAuthContext(null, token, 'demo-ops')).toThrow(
+      '当前会话无效'
+    )
+  })
+
+  test('刷新和切换公司均拒绝可转换成令牌的数组', () => {
+    const invalid = ['mock-refresh.demo-hq.test']
+    // @ts-expect-error 数组不应隐式转换成合法令牌
+    expect(() => createMockRefreshResponse(invalid)).toThrow(
+      'Mock refresh token 无效或已过期'
+    )
+    // @ts-expect-error 模拟非字符串令牌
+    expect(() => switchMockAuthContext('CHENY', invalid, 'demo-ops')).toThrow(
+      '当前会话无效'
+    )
+  })
+
+  test('缺少 randomUUID 时仍能在原公司刷新会话', () => {
+    const original = Object.getOwnPropertyDescriptor(crypto, 'randomUUID')
+    try {
+      Object.defineProperty(crypto, 'randomUUID', {
+        configurable: true,
+        value: undefined,
+      })
+      const { data } = createMockLoginResponse({
+        username: 'CHENY',
+        password: 'demo',
+        contextId: 'demo-hq',
+      })
+      const refreshed = createMockRefreshResponse(data.refreshToken ?? '')
+      expect(refreshed.data.token).toStartWith('mock-access.demo-hq.')
+      const switched = switchMockAuthContext(
+        'CHENY',
+        refreshed.data.refreshToken ?? '',
+        'demo-ops'
+      )
+      expect(switched.data.token).toStartWith('mock-access.demo-ops.')
+    } finally {
+      if (original) Object.defineProperty(crypto, 'randomUUID', original)
+      else Reflect.deleteProperty(crypto, 'randomUUID')
+    }
+  })
+
   test('刷新令牌可轮换且拒绝非法令牌', async () => {
     const login = await createMockLoginResponse({
       username: 'CHENY',

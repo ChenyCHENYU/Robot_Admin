@@ -11,7 +11,7 @@
   <rect width="1200" height="340" rx="24" fill="url(#bg)"/>
   <rect width="1200" height="340" rx="24" fill="url(#grid)"/>
   <ellipse cx="1040" cy="150" rx="310" ry="220" fill="url(#halo)"/>
-  <!-- 与 Robot H5 共用的 R / 机器人品牌图形，仅用于文档封面。 -->
+  <!-- 与 Robot H5 和本站 favicon 共用的 R 形机器人标识。 -->
   <svg x="70" y="98" width="144" height="144" viewBox="0 0 128 128">
     <rect x="2" y="2" width="124" height="124" rx="30" fill="url(#robot-blue)"/>
     <rect x="2.5" y="2.5" width="123" height="123" rx="29.5" fill="url(#robot-light)" stroke="#FFF" stroke-opacity=".25"/>
