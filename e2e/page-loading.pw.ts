@@ -10,6 +10,7 @@ import { installMockAdminSession } from './auth-fixture'
 const stepsModule =
   /(?:\/js\/31-steps-[^/]+\.js|\/src\/views\/demo\/31-steps\/index\.vue(?:\?.*)?)$/
 const entryModule = /(?:\/js\/index-[^/]+\.js|\/src\/main\.ts)$/
+const sceneFile = /\.splinecode(?:\?.*)?$/
 
 /** 通过真实浏览器地址导航，不直接访问组件或隐藏的应用状态。 */
 const navigate = (page: Page, path: string) =>
@@ -77,20 +78,50 @@ for (const { mode, reduced } of [
     )
 
     const release = await holdModule(page, entryModule)
+    const releaseScene = await holdModule(page, sceneFile)
     const splash = page.locator('.app-loading')
     try {
       await page.goto('/#/login', { waitUntil: 'commit' })
       const status = splash.getByRole('status', { name: '加载中' })
       await expect(status).toHaveCSS('opacity', '1')
+      // 入口仍被拦截时就应开始下载，不能等 Vue 挂载后再串行请求。
+      const modules = page.locator(
+        'link[rel="modulepreload"][href*="/js/spline/"]'
+      )
+      await expect(modules).toHaveCount(reduced ? 0 : 2)
+      await expect(
+        page.locator('link[rel="icon"][sizes="any"]')
+      ).toHaveAttribute('href', '/robot-admin.svg')
       await expect(status).toHaveCSS('animation-name', 'none')
       await expect(splash.locator('.app-loading__orbit')).toHaveCSS(
         'animation-delay',
         '0s'
       )
-      await expect(status).toHaveText('Robot Admin')
+      const welcome = status.locator('.app-loading__welcome')
+      const brand = status.locator('.app-loading__brand')
+      const sky = splash.locator('.app-loading__sky')
       const background =
         mode === 'dark' ? 'rgb(13, 20, 32)' : 'rgb(243, 246, 252)'
-      await expect(splash).toHaveCSS('background-color', background)
+      await expect(brand).toHaveText('Robot Admin')
+      await expect(brand).toBeVisible()
+      if (reduced) {
+        await expect(sky).toBeHidden()
+        await expect(welcome).toBeHidden()
+        await expect(splash).toHaveCSS('background-color', background)
+      } else {
+        await expect(welcome).toHaveText('欢迎来到我的数字世界')
+        await expect(welcome).toBeVisible()
+        await expect(sky).toBeVisible()
+        const horizon = await splash.evaluate(
+          el => getComputedStyle(el, '::before').backgroundImage
+        )
+        expect(horizon).toContain('radial-gradient')
+        await expect(brand).toBeInViewport({ ratio: 1 })
+        await expect(status.locator('.app-loading__title')).toBeInViewport({
+          ratio: 1,
+        })
+        await expect(splash).toHaveCSS('background-image', /radial-gradient/)
+      }
       await expect(page.locator('html')).toHaveCSS(
         'background-color',
         background
@@ -114,6 +145,10 @@ for (const { mode, reduced } of [
           : expect.arrayContaining([
               { name: 'startup-orbit', state: 'running' },
               { name: 'startup-float', state: 'running' },
+              {
+                name: 'welcome-type',
+                state: expect.stringMatching(/running|finished/),
+              },
             ])
       )
       await page.screenshot({ path: info.outputPath(`startup-${mode}.png`) })
@@ -123,6 +158,11 @@ for (const { mode, reduced } of [
 
     const username = page.getByPlaceholder('请输入用户名')
     if (!reduced) {
+      const skip = page.getByRole('button', { name: '跳过' })
+      await expect(skip).toBeVisible()
+      await expect(page.locator('#app')).toHaveJSProperty('inert', true)
+      if (mode === 'dark') await page.keyboard.press('Escape')
+      else await skip.click()
       await expect(splash).toHaveAttribute('data-leaving', '')
       await expect(splash).toHaveCSS('pointer-events', 'none')
       await Promise.all(
@@ -135,6 +175,11 @@ for (const { mode, reduced } of [
       )
       await username.click()
       await expect(username).toBeFocused()
+      await expect(page.locator('.robot-progress')).toBeVisible()
+      await expect(
+        page.locator('.spline-background canvas.is-ready')
+      ).toHaveCount(0)
+      expect(requests.some(path => path.includes('/js/C_Layout-'))).toBe(false)
       await expect(splash.locator('.app-loading__title')).toHaveCSS(
         'opacity',
         '0'
@@ -143,6 +188,7 @@ for (const { mode, reduced } of [
         el.getAnimations().forEach(animation => animation.finish())
       )
     }
+    releaseScene()
     await expect(username).toBeEditable()
     await expect(splash).toHaveCount(0)
     await expect(page.locator('#loading-style')).toHaveCount(0)
@@ -153,6 +199,58 @@ for (const { mode, reduced } of [
     expect(requests).not.toContain('/startup.js')
   })
 }
+
+test('机器人下载长时间无响应时先交还登录，刷新不重播打字', async ({ page }) => {
+  const release = await holdModule(page, sceneFile)
+  const checkWelcome = async (intro: 'type' | 'resume') => {
+    await expect(page.locator('html')).toHaveAttribute(
+      'data-login-intro',
+      intro
+    )
+    const welcome = page.locator('.app-loading__welcome')
+    await expect(welcome).toHaveCSS(
+      'animation-name',
+      intro === 'type' ? /welcome-type/ : 'none'
+    )
+    await expect(page.locator('#app')).toHaveJSProperty('inert', true)
+    if (intro === 'type') {
+      // 打字结束时仍未收到模型，不能提前让用户看到静态图。
+      await welcome.evaluate(async el => {
+        const typing = el
+          .getAnimations()
+          .find(
+            animation =>
+              animation instanceof CSSAnimation &&
+              animation.animationName === 'welcome-type'
+          )
+        if (!typing) throw new Error('未启动欢迎语动画')
+        await typing.finished
+      })
+      await expect(page.locator('#app')).toHaveJSProperty('inert', true)
+    }
+    // 保留主题的背景、边框过渡，画布透明度不能再叠一层淡入。
+    await expect(page.locator('.spline-background canvas')).not.toHaveCSS(
+      'transition-property',
+      /opacity|all/
+    )
+    await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 6000 })
+    await expect(page.locator('#app')).toHaveJSProperty('inert', false)
+    await expect(page.locator('.robot-progress')).toBeVisible()
+    await page.getByPlaceholder('请输入用户名').fill('slow-scene')
+  }
+  try {
+    await page.goto('/#/login', { waitUntil: 'domcontentloaded' })
+    await checkWelcome('type')
+    await page.reload({ waitUntil: 'domcontentloaded' })
+    await checkWelcome('resume')
+  } finally {
+    release()
+  }
+  await expect(page.locator('canvas.is-ready')).toHaveCount(1, {
+    timeout: 20_000,
+  })
+  await expect(page.getByPlaceholder('请输入用户名')).toHaveValue('slow-scene')
+})
 
 for (const dark of [false, true]) {
   test(`${dark ? '暗色' : '亮色'}慢路由显示波形 SVG，模块就绪后结束且保留布局`, async ({

@@ -53,28 +53,34 @@
   root.setAttribute('data-theme', isDark ? 'dark' : 'light')
   root.setAttribute('data-design-style', designStyle)
 
-  /** 仅在登录入口提早请求静态资源。路由守卫仍负责认证和页面选择。 */
-  function preloadLogin(files) {
-    if (
-      !files ||
-      readStoredValue('token') ||
-      window.navigator.connection?.saveData
-    )
-      return
+  /** 仅登录入口展示欢迎语并预加载，路由守卫仍负责认证和页面选择。 */
+  function prepareLogin(files) {
     const { pathname, hash } = window.location
     const path = hash.startsWith('#/') ? hash.slice(1).split('?')[0] : pathname
     if (!['/', '/login'].includes(path)) return
+    if (readStoredValue('token') || window.navigator.connection?.saveData)
+      return
     const reduced = matchesMedia('(prefers-reduced-motion: reduce)')
+    if (!reduced) {
+      // 从 HTML 首帧开始打字，刷新时直接显示完整欢迎语。
+      const navigation = performance.getEntriesByType('navigation')[0]
+      root.dataset.loginIntro =
+        navigation?.type === 'reload' ? 'resume' : 'type'
+    }
+    if (!files) return
     files.split(' ').forEach(href => {
       const link = document.createElement('link')
       link.rel = 'preload'
-      if (/\.(splinecode|wasm)$/.test(href)) {
+      if (/\.(splinecode|wasm)$|\/js\/spline\//.test(href)) {
         if (reduced) return
-        link.as = 'fetch'
+        // 与场景并行下载运行时和建模模块，等登录页挂载后才执行。
+        if (href.endsWith('.js')) link.rel = 'modulepreload'
+        else link.as = 'fetch'
         link.crossOrigin = ''
         link.fetchPriority = 'low'
       } else if (/\.(png|webp)$/.test(href)) {
         link.as = 'image'
+        link.fetchPriority = 'high'
       } else {
         link.as = href.endsWith('.css') ? 'style' : 'script'
         link.crossOrigin = ''
@@ -83,5 +89,5 @@
       document.head.append(link)
     })
   }
-  preloadLogin(document.currentScript?.dataset.login)
+  if (window.location) prepareLogin(document.currentScript?.dataset.login)
 })()

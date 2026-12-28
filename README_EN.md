@@ -348,7 +348,7 @@ One brand spans several delivery platforms, with each project retaining the comp
 | [**Robot CLI**](https://github.com/ChenyCHENYU/robot-cli)         | Project scaffolding                                                   | Template creation and initialization                   |
 | [**Agile Team docs**](https://www.tzat.top)                       | Component, plugin and engineering guides                              | API references and interactive examples                |
 
-The browser tab, home screen icon and [README cover](./docs/assets/robot-admin-banner.svg) share Robot H5's blue-violet [R-shaped robot mark](./public/favicon.svg).
+The browser tab, home screen icon and [README cover](./docs/assets/robot-admin-banner.svg) share Robot H5's blue-violet [R-shaped robot mark](./public/robot-admin.svg).
 
 ## Documentation and contribution
 

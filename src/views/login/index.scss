@@ -47,7 +47,10 @@ $panel-max-width: 396px;
       inset: 0;
       width: 100%;
       height: 100%;
-      transition: opacity 180ms ease;
+      // 欢迎层已负责淡出，画布在其下直接就位。跳过或超时后才需要单独渐显。
+      html:not([data-login-intro]) & {
+        transition: opacity 180ms ease;
+      }
     }
 
     canvas {
@@ -68,10 +71,27 @@ $panel-max-width: 396px;
     }
   }
 
-  .robot-toggle {
+  .robot-toggle,
+  .robot-progress {
     position: absolute;
     top: 24px;
     right: clamp(16px, 3vw, 56px);
+  }
+
+  .robot-progress {
+    display: flex;
+    align-items: center;
+    gap: 8px;
+    color: #c1d7ff;
+    font-size: 12px;
+    pointer-events: none;
+    animation: reveal-robot-status 180ms ease 500ms backwards;
+  }
+
+  @keyframes reveal-robot-status {
+    from {
+      opacity: 0;
+    }
   }
 
   .login-wrapper {
