@@ -184,7 +184,7 @@ test('场景下载失败保留首帧和登录功能，网络恢复后可重新�
   ).toHaveCount(1)
   await poster.evaluate(node => (node as HTMLImageElement).decode())
   await expect(poster).toHaveCSS('opacity', '1')
-  await expect(page.locator('.login-logo')).toBeVisible()
+  await expect(page.locator('.login-logo')).toHaveCount(0)
   await expect(page.locator('.c-login__input-icon svg').first()).toBeVisible()
   const retry = page.getByRole('button', { name: '开启 3D 互动' })
   await expect(retry).toBeVisible()

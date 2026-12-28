@@ -11,12 +11,10 @@
  * Copyright (c) 2025 by CHENY, All Rights Reserved 😎.
 -->
 <template>
-  <div class="login-container">
-    <img
-      class="login-logo"
-      src="@/assets/images/login-logo.png"
-      alt="Agile Team"
-    />
+  <div
+    class="login-container"
+    @pointermove="followPointer"
+  >
     <div
       class="spline-background"
       aria-hidden="true"
@@ -29,22 +27,15 @@
         @error="robotState = 'off'"
       />
       <img
+        ref="preview"
         class="spline-poster"
         src="@/assets/images/login-robot.webp"
         fetchpriority="high"
         alt=""
       />
     </div>
-    <span
-      v-if="robotState === 'loading'"
-      class="robot-progress"
-      role="status"
-    >
-      <NSpin :size="14" />
-      正在启动 3D 互动
-    </span>
     <NButton
-      v-else-if="robotState === 'off'"
+      v-if="robotState === 'off'"
       class="robot-toggle"
       size="small"
       round
@@ -253,17 +244,23 @@
   let loginRequestId = 0
 
   const captchaVisible = ref(false)
+  const preview = useTemplateRef<HTMLImageElement>('preview')
+
+  /** 慢网预览使用同一场景渲染的 13 个朝向。画布接管后不再更新预览。 */
+  function followPointer(event: PointerEvent) {
+    if (robotState.value === 'ready' || reduceMotion.value || !preview.value)
+      return
+    const frame = Math.round((event.clientX / window.innerWidth) * 12)
+    preview.value.style.animation = 'none'
+    preview.value.style.objectPosition = `${(frame / 12) * 100}% 50%`
+  }
 
   onMounted(() => {
-    if (robotState.value !== 'loading') return
-    const welcome = holdLoginWelcome()
-    if (!welcome) return
-    watch(
-      robotState,
-      state => (state === 'ready' ? welcome.ready() : welcome.skip()),
-      { once: true }
-    )
-    onBeforeUnmount(welcome.skip)
+    const release = holdLoginWelcome()
+    if (!release) return
+    if (robotState.value === 'loading')
+      watch(robotState, release, { once: true })
+    else release()
   })
 
   // 先保证登录首屏带宽。用户开始验证时优先预热工作台，无需等待 3D。

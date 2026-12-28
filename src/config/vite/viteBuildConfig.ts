@@ -100,15 +100,19 @@ function injectRouteAssets(
   // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
   const loginAssets = Object.keys(bundle).filter(
     file =>
-      /^(images\/login-(robot|logo)-|assets\/(login-robot-|spline\/))/.test(
-        file
-      ) || /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
+      /^(images\/login-robot-|assets\/(login-robot-|spline\/))/.test(file) ||
+      /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
   )
   const manifest = JSON.stringify({ files: names, sizes, views }).replaceAll(
     '<',
     '\\u003c'
   )
-  page.source = inlineStartup(page.source, [
+  // 样式仍在应用容器之前加载，慢网时已解析的欢迎层可以先绘制。
+  const html = page.source.replace(
+    /((?:<link rel="stylesheet"[^>]*>\s*)+)(<\/head>[\s\S]*?)(<div id="app">)/,
+    '$2$1$3'
+  )
+  page.source = inlineStartup(html, [
     ...login.map(index => names[index]),
     ...loginAssets,
   ]).replace(
@@ -120,7 +124,21 @@ function injectRouteAssets(
 
 export const routeAssetsPlugin = {
   name: 'robot-admin-route-assets',
-  apply: 'build',
+  transformIndexHtml: {
+    order: 'pre',
+    /** 标签图标随 HTML 更新，避免沿用旧地址或等待图标请求。 */
+    handler(html, context) {
+      const icon = readFileSync(
+        new URL('../../../public/robot-admin.svg', import.meta.url),
+        'base64'
+      )
+      const page = html.replace(
+        '/robot-admin.svg',
+        `data:image/svg+xml;base64,${icon}`
+      )
+      return context.server ? inlineStartup(page, []) : page
+    },
+  },
   generateBundle: {
     order: 'post',
     handler: injectRouteAssets,
