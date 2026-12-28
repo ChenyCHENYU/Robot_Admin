@@ -4,11 +4,6 @@
     <meta charset="UTF-8" />
     <link
       rel="icon"
-      href="/favicon.ico?v=robot-r"
-      sizes="16x16 32x32 48x48"
-    />
-    <link
-      rel="icon"
       type="image/svg+xml"
       sizes="any"
       href="/robot-admin.svg"
@@ -131,217 +126,110 @@
         transform: translateY(-2px);
       }
 
-      /* 仅登录首屏使用星空与弧形地平线，首帧无需图片或额外脚本。 */
-      html[data-login-intro] .app-loading {
-        --gutter: clamp(18px, 3.2vw, 72px);
-        --nav-y: clamp(38px, 7vh, 72px);
-        --logo: clamp(42px, 4.3vw, 62px);
-        overflow: hidden;
-        isolation: isolate;
-        color: #f5f9ff;
-        background:
-          radial-gradient(
-            ellipse 60% 54% at 50% 68%,
-            #2457bd,
-            #10295b88 59%,
-            transparent
-          ),
-          radial-gradient(ellipse 55% 72% at 10% 68%, #45298177, transparent),
-          radial-gradient(ellipse 50% 46% at 95% 70%, #0e567b66, transparent),
-          #030713;
-      }
-
-      .app-loading__sky,
-      .app-loading__welcome {
+      /* 欢迎语随 HTML 先绘制，登录专属背景与场景并行下载。 */
+      .app-loading__welcome,
+      [data-login-intro] .app-loading__mark,
+      [data-login-intro] .app-loading__brand {
         display: none;
       }
 
-      [data-login-intro] .app-loading__sky {
-        display: block;
-        position: absolute;
-        inset: 0;
-        width: 100%;
-        height: 100%;
-        z-index: -2;
-      }
-
-      [data-login-intro] .app-loading::before,
-      [data-login-intro] .app-loading::after {
-        /* 两层只绘制下半屏。光源在下半屏的 34%，加上半径即为球心。 */
-        --center: 50% 264%;
-        --planet: ellipse max(92vw, 66vh) 230% at var(--center);
-        content: '';
-        position: absolute;
-        inset: 50% 0 0;
-        z-index: -1;
-      }
-
-      [data-login-intro='type'] .app-loading::before,
-      [data-login-intro='type'] .app-loading::after {
-        animation: horizon-rise 1.6s cubic-bezier(0.2, 0.7, 0.15, 1) both;
+      [data-login-intro] .app-loading {
+        padding: 0;
+        isolation: isolate;
+        overflow: hidden;
+        color: #f4f1eb;
+        background:
+          radial-gradient(ellipse 64% 48% at 50% 74%, #29394a, transparent),
+          #04070a;
       }
 
       [data-login-intro] .app-loading::before {
-        background:
-          radial-gradient(
-            ellipse 24% 0.9% at 50% 34%,
-            white 8%,
-            #b3edff80 33%,
-            transparent
-          ),
-          radial-gradient(
-            ellipse max(36vw, 37vh) 32% at 50% 34%,
-            white,
-            #a4e7ff94 10%,
-            #217fff40 43%,
-            transparent
-          ),
-          radial-gradient(
-            var(--planet),
-            #01030a 77%,
-            #050e24 92%,
-            #0e2d71 98%,
-            #195ace 99.45%,
-            #85c8ff 99.9%,
-            #e6faff 100%,
-            #4093ff 100.2%,
-            #1945cd7d 102%,
-            transparent 112%
-          );
+        content: '';
+        position: absolute;
+        inset: 0;
+        z-index: -1;
+        background: url('/src/assets/images/login-horizon.webp') center 80% /
+          cover no-repeat;
+        animation: welcome-light 1.5s ease-out both;
       }
 
-      /* 两组相交的经纬线投影成点阵，沿弧面自然淡出。 */
-      [data-login-intro] .app-loading::after {
-        background: radial-gradient(
-          var(--planet),
-          transparent 76%,
-          #6eacff8c 94%,
-          transparent 100%
-        );
-        mask-image:
-          repeating-radial-gradient(
-            var(--planet),
-            black 0 1.5px,
-            transparent 2px 6px
-          ),
-          repeating-conic-gradient(
-            at var(--center),
-            black 0deg 0.09deg,
-            transparent 0.11deg 0.36deg
-          );
-        mask-composite: intersect;
-      }
-
-      @keyframes horizon-rise {
-        from {
-          transform: translateY(12%);
-          opacity: 0.42;
+      /* 宽屏保持地平线与人物在画面内。 */
+      @media (min-aspect-ratio: 3/1) {
+        [data-login-intro] .app-loading::before {
+          background-position-y: 84%;
         }
       }
 
-      [data-login-intro] .app-loading__mark,
-      [data-login-intro] .app-loading__brand,
-      .app-loading__skip {
-        position: absolute;
-        top: var(--nav-y);
-        transform: translateY(-50%);
-      }
-
-      [data-login-intro] .app-loading__mark {
-        width: var(--logo);
-        left: var(--gutter);
-        color: #9dcaff;
-      }
-
-      [data-login-intro] .app-loading__brand {
-        left: calc(var(--gutter) + var(--logo) + 9px);
-        font:
-          600 clamp(16px, 1.4vw, 21px) system-ui,
-          sans-serif;
-        letter-spacing: -0.02em;
-      }
-
-      [data-login-intro] .app-loading__status {
-        transition: opacity 140ms ease-out;
-      }
-
-      [data-login-intro] .app-loading[data-leaving] .app-loading__status {
-        opacity: 0;
-      }
-
       html[data-login-intro] .app-loading__title {
-        width: 11em;
         font:
-          600 min(7.6vw, 9.6vh, 96px)/1.28 'PingFang SC',
+          200 min(4vw, 8vh, 108px)/1.4 'PingFang SC',
+          'Microsoft YaHei Light',
           'Microsoft YaHei',
           sans-serif;
-        letter-spacing: 0.1em;
-        transition: opacity 140ms ease-out;
+        letter-spacing: normal;
+        transition: opacity 300ms ease;
         transform: none;
       }
 
       [data-login-intro] .app-loading__welcome {
-        display: block;
-        box-sizing: content-box;
-        width: 100%;
-        text-align: left;
-        white-space: nowrap;
-        overflow: hidden;
-        transform: translateY(-7vh);
-        background: linear-gradient(#fff 27%, #d9ecff 65%, #95bbff);
-        background-clip: text;
-        color: transparent;
+        display: flex;
+        column-gap: 0.4em;
+        align-items: center;
+        position: relative;
+        bottom: 12vh;
+        animation: welcome-type 2.6s cubic-bezier(0.2, 0.7, 0.15, 1) both;
       }
 
-      [data-login-intro='type'] .app-loading__welcome {
-        border-right: 0.04em solid #92e3ff;
-        animation:
-          welcome-type 2.1s steps(10) both,
-          welcome-caret 750ms infinite;
+      .app-loading__welcome > span {
+        display: flex;
+        column-gap: 0.4em;
+      }
+
+      .app-loading__welcome span span {
+        background: linear-gradient(#fffaf1 20%, #f3ece0 55%, #b5b2ab 96%);
+        background-clip: text;
+        color: transparent;
+        animation: welcome-word 700ms cubic-bezier(0.22, 0.75, 0.22, 1) both;
+        animation-delay: calc(var(--order) * 135ms);
+      }
+
+      @media (max-aspect-ratio: 1/1) {
+        [data-login-intro] .app-loading__welcome {
+          flex-direction: column;
+          row-gap: 0.54em;
+          font-size: 5.6vw;
+          font-weight: 300;
+        }
+
+        .app-loading__welcome > span + span {
+          column-gap: 0.26em;
+          font-size: 2.2em;
+          font-weight: 200;
+        }
+      }
+
+      @keyframes welcome-light {
+        from {
+          opacity: 0;
+        }
       }
 
       @keyframes welcome-type {
         from {
-          width: 0;
+          transform: translateY(1.2vh);
         }
-        70%,
+        72%,
         to {
-          width: 100%;
+          transform: none;
         }
       }
 
-      @keyframes welcome-caret {
-        50% {
-          border-color: transparent;
+      @keyframes welcome-word {
+        from {
+          opacity: 0;
+          filter: blur(0.12em);
+          transform: translateY(0.1em);
         }
-      }
-
-      .app-loading__skip {
-        right: var(--gutter);
-        padding: 12px 4px 12px 16px;
-        color: #bbceeb;
-        font:
-          14px system-ui,
-          sans-serif;
-        letter-spacing: 0.1em;
-        border: 0;
-        background: transparent;
-        cursor: pointer;
-      }
-
-      .app-loading__skip::after {
-        content: '';
-        display: inline-block;
-        width: 7px;
-        height: 7px;
-        margin: 0 2px 2px 8px;
-        border: solid currentColor;
-        border-width: 1px 1px 0 0;
-        transform: rotate(45deg);
-      }
-
-      .app-loading__skip:is(:hover, :focus-visible) {
-        color: white;
       }
 
       @keyframes startup-orbit {
@@ -358,8 +246,8 @@
 
       @media (prefers-reduced-motion: reduce) {
         [data-login-intro] .app-loading::before,
-        [data-login-intro] .app-loading::after,
-        [data-login-intro='type'] .app-loading__welcome,
+        [data-login-intro] .app-loading__welcome,
+        .app-loading__welcome span span,
         .app-loading__orbit,
         .app-loading__mascot {
           animation: none;
@@ -379,22 +267,6 @@
       id="app-loading"
       class="app-loading"
     >
-      <!-- prettier-ignore -->
-      <svg class="app-loading__sky" aria-hidden="true" focusable="false">
-        <defs>
-          <pattern id="boot-stars" width="357" height="239" patternUnits="userSpaceOnUse">
-            <g stroke="#bee3ff" stroke-linecap="round" fill="none">
-              <path opacity=".44" d="M16 31h.1M87 77h.1M110 12h.1M143 122h.1M156 208h.1M207 89h.1M256 102h.1M286 17h.1M319 201h.1M343 140h.1M53 194h.1M45 163h.1M243 170h.1M261 159h.1M224 42h.1M121 76h.1M83 212h.1M33 88h.1M299 129h.1" />
-              <path opacity=".8" stroke-width="1.5" d="M61 52h.1M335 87h.1M192 175h.1M103 141h.1M234 209h.1" />
-            </g>
-          </pattern>
-          <pattern id="boot-dust" width="221" height="149" patternUnits="userSpaceOnUse">
-            <path stroke="#82beff" stroke-linecap="round" opacity=".42" d="M13 96h.1M60 11h.1M128 131h.1M114 8h.1M73 38h.1M38 121h.1M201 113h.1M151 60h.1M80 116h.1M9 32h.1M142 69h.1M172 21h.1M92 79h.1M13 94h.1M31 100h.1M97 142h.1M213 95h.1" />
-          </pattern>
-        </defs>
-        <rect width="100%" height="100%" fill="url(#boot-stars)" />
-        <rect width="100%" height="100%" fill="url(#boot-dust)" />
-      </svg>
       <div
         class="app-loading__status"
         role="status"
@@ -470,15 +342,23 @@
         </svg>
         <p class="app-loading__title">
           <span class="app-loading__brand">Robot Admin</span>
-          <span class="app-loading__welcome">欢迎来到我的数字世界</span>
+          <span class="app-loading__welcome"
+            ><span
+              ><span style="--order: 0">欢</span
+              ><span style="--order: 1">迎</span
+              ><span style="--order: 2">来</span
+              ><span style="--order: 3">到</span
+              ><span style="--order: 4">我</span
+              ><span style="--order: 5">的</span></span
+            ><span
+              ><span style="--order: 6">数</span
+              ><span style="--order: 7">字</span
+              ><span style="--order: 8">世</span
+              ><span style="--order: 9">界</span></span
+            ></span
+          >
         </p>
       </div>
-      <button
-        type="button"
-        class="app-loading__skip"
-        hidden
-        >跳过</button
-      >
     </div>
 
     <div id="app"></div>

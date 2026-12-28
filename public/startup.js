@@ -57,17 +57,13 @@
   function prepareLogin(files) {
     const { pathname, hash } = window.location
     const path = hash.startsWith('#/') ? hash.slice(1).split('?')[0] : pathname
-    if (!['/', '/login'].includes(path)) return
-    if (readStoredValue('token') || window.navigator.connection?.saveData)
-      return
+    // 未登录直达业务链接同样会进入登录页，独立预览和错误页除外。
+    if (/^\/(?:401$|404$|preview(?:\/|$))/.test(path)) return
+    if (readStoredValue('token')) return
     const reduced = matchesMedia('(prefers-reduced-motion: reduce)')
-    if (!reduced) {
-      // 从 HTML 首帧开始打字，刷新时直接显示完整欢迎语。
-      const navigation = performance.getEntriesByType('navigation')[0]
-      root.dataset.loginIntro =
-        navigation?.type === 'reload' ? 'resume' : 'type'
-    }
-    if (!files) return
+    // 登录首访和刷新都从 HTML 首帧播放欢迎语，省流量仅关闭预载。
+    if (!reduced) root.dataset.loginIntro = 'type'
+    if (!files || window.navigator.connection?.saveData) return
     files.split(' ').forEach(href => {
       const link = document.createElement('link')
       link.rel = 'preload'
@@ -77,7 +73,6 @@
         if (href.endsWith('.js')) link.rel = 'modulepreload'
         else link.as = 'fetch'
         link.crossOrigin = ''
-        link.fetchPriority = 'low'
       } else if (/\.(png|webp)$/.test(href)) {
         link.as = 'image'
         link.fetchPriority = 'high'

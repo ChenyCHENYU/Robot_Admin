@@ -6,56 +6,43 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-let waitingForScene = false
-
-/** 仅登录页首挂时接管现有启动层。慢网有上限，跳过不会中止场景加载。 */
+/** 仅首挂登录页接管启动层，等待真实画面和欢迎语，慢网时交给可交互的预览。 */
 export function holdLoginWelcome() {
-  const intro = document.documentElement.dataset.loginIntro
-  const skip = document.querySelector<HTMLButtonElement>('.app-loading__skip')
   const app = document.getElementById('app')
-  if (!intro || !skip || !app || document.hidden) return
+  const welcome = document.querySelector('.app-loading__welcome')
+  if (!app || !welcome || !document.documentElement.dataset.loginIntro) return
 
-  const finish = () => {
-    if (!waitingForScene) return
-    waitingForScene = false
-    clearTimeout(timeout)
-    document.removeEventListener('keydown', onKeydown)
-    skip.hidden = true
-    app.inert = false
-    removeLoading()
-  }
-  const onKeydown = (event: KeyboardEvent) => {
-    if (event.key === 'Escape') finish()
-  }
-  waitingForScene = true
   app.inert = true
-  skip.hidden = false
-  skip.onclick = finish
-  document.addEventListener('keydown', onKeydown)
-  // 仅在场景长时间无响应时放行。正常刷新没有打字动画，首帧就绪即淡出。
-  const timeout = window.setTimeout(finish, 4000)
-  const typing = document
-    .querySelector('.app-loading__welcome')
-    ?.getAnimations()
+  const typing = welcome
+    .getAnimations()
     .find(
       animation =>
         animation instanceof CSSAnimation &&
         animation.animationName === 'welcome-type'
     )
-  return {
-    /** 场景先就绪时，让欢迎语完整显示后再退场。 */
-    ready() {
-      if (typing) void typing.finished.then(finish, finish)
-      else finish()
-    },
-    skip: finish,
+  const finish = () => {
+    if (!app.inert) return
+    clearTimeout(timeout)
+    app.inert = false
+    removeLoading()
+  }
+  const timeout = window.setTimeout(finish, 8000)
+  onBeforeUnmount(finish)
+  return () => {
+    if (!app.inert) return
+    if (typing) void typing.finished.then(finish, finish)
+    else finish()
   }
 }
 
-/** 普通页面挂载即淡出，登录欢迎页就绪或跳过后沿用同一出口。 */
+/** 普通页面挂载即淡出，登录页等待交互就绪。 */
 export function removeLoading(): void {
   const loading = document.getElementById('app-loading')
-  if (waitingForScene || !loading || loading.hasAttribute('data-leaving'))
+  if (
+    !loading ||
+    loading.hasAttribute('data-leaving') ||
+    document.getElementById('app')?.inert
+  )
     return
 
   const cleanUp = () => {
@@ -75,7 +62,7 @@ export function removeLoading(): void {
   loading.setAttribute('data-leaving', '')
   loading.setAttribute('aria-hidden', 'true')
   const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: document.documentElement.dataset.loginIntro ? 300 : 140,
+    duration: document.documentElement.dataset.loginIntro ? 420 : 140,
     easing: 'ease-in-out',
     fill: 'forwards',
   })

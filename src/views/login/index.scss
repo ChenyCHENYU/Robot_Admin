@@ -45,21 +45,41 @@ $panel-max-width: 396px;
     .spline-poster {
       position: absolute;
       inset: 0;
-      width: 100%;
       height: 100%;
-      // 欢迎层已负责淡出，画布在其下直接就位。跳过或超时后才需要单独渐显。
+      // 欢迎层淡出时直接展示画布，慢网预览和手动开启时才需要渐显。
       html:not([data-login-intro]) & {
         transition: opacity 180ms ease;
       }
     }
 
     canvas {
+      width: 100%;
       opacity: 0;
     }
 
     .spline-poster {
+      left: 50%;
+      transform: translateX(-50%);
+      width: auto;
+      max-width: none;
+      aspect-ratio: 8 / 5;
       object-fit: cover;
       pointer-events: none;
+    }
+
+    @media (prefers-reduced-motion: no-preference) {
+      .spline-poster {
+        animation: robot-look 2s steps(12) -1s infinite alternate;
+      }
+    }
+
+    @keyframes robot-look {
+      from {
+        object-position: 0% 50%;
+      }
+      to {
+        object-position: 100% 50%;
+      }
     }
 
     canvas.is-ready {
@@ -67,31 +87,15 @@ $panel-max-width: 396px;
 
       + .spline-poster {
         opacity: 0;
+        animation: none;
       }
     }
   }
 
-  .robot-toggle,
-  .robot-progress {
+  .robot-toggle {
     position: absolute;
     top: 24px;
     right: clamp(16px, 3vw, 56px);
-  }
-
-  .robot-progress {
-    display: flex;
-    align-items: center;
-    gap: 8px;
-    color: #c1d7ff;
-    font-size: 12px;
-    pointer-events: none;
-    animation: reveal-robot-status 180ms ease 500ms backwards;
-  }
-
-  @keyframes reveal-robot-status {
-    from {
-      opacity: 0;
-    }
   }
 
   .login-wrapper {
@@ -99,6 +103,11 @@ $panel-max-width: 396px;
     z-index: 2;
     width: min(#{$panel-max-width}, calc(100vw - 48px));
     transform: translateY(clamp(0px, 1vh, 8px));
+
+    // 欢迎层接管期间保留布局，输入框随交互一起开放。
+    #app[inert] & {
+      visibility: hidden;
+    }
 
     &::before {
       content: '';
@@ -134,14 +143,6 @@ $panel-max-width: 396px;
     span {
       color: #739fff;
     }
-  }
-
-  .login-logo {
-    position: absolute;
-    top: 4px;
-    left: clamp(20px, 3vw, 56px);
-    width: clamp(154px, 14vw, 214px);
-    height: auto;
   }
 
   .c-login-panel {
@@ -267,25 +268,11 @@ $panel-max-width: 396px;
       width: 100%;
       height: var(--scene-height);
       mask-image: linear-gradient(black 75%, transparent);
-
-      .spline-poster {
-        object-fit: contain;
-      }
-    }
-
-    .login-logo {
-      top: 0;
-      left: 8px;
-      width: min(32vw, 148px);
     }
   }
 
   @media (max-height: 760px) and (min-width: 769px) {
-    padding-block: 68px 20px;
-
-    .login-logo {
-      width: 148px;
-    }
+    padding-block: 20px;
 
     .login-wrapper {
       transform: none;
