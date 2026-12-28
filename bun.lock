@@ -5,7 +5,7 @@
     "": {
       "name": "robot-admin",
       "dependencies": {
-        "@agile-team/mach-report": "2.30.3",
+        "@agile-team/mach-report": "2.30.4",
         "@agile-team/mach-table-vue": "0.42.19",
         "@antv/x6": "^2.19.2",
         "@iconify/vue": "^5.0.0",
@@ -141,7 +141,7 @@
     "zod": "4.6.6",
   },
   "packages": {
-    "@agile-team/mach-report": ["@agile-team/mach-report@2.30.3", "", { "dependencies": { "@types/node": "^22.12.0" }, "peerDependencies": { "vue": "^3.2.47" }, "optionalPeers": ["vue"] }, "sha512-sBul5277zBNBPpZe0OdMZs9sYO42aG/M/cRuQRE24baTX3fjRbrSM+lFA/51mJqg6GtfIYkUcK8GlNZL4WpyZg=="],
+    "@agile-team/mach-report": ["@agile-team/mach-report@2.30.4", "", { "dependencies": { "@types/node": "^22.12.0" }, "peerDependencies": { "vue": "^3.2.47" }, "optionalPeers": ["vue"] }, "sha512-9q4PazyjMBv/2jZlQ5qe8Yjmm0JnxC1UtAjtqgbUiruyNNG7bSulJ7cmd3dUdMTwPo/h/y30brgDtRwzO0ATFw=="],
 
     "@agile-team/mach-table": ["@agile-team/mach-table@0.42.19", "", {}, "sha512-XZVRqsMIjy3b62KEIHoTTZ1XWoIzOAwVGIAgZIoUPLDC5XkPv2k/iNc8Yz07KxPTWO4KFmsoVzi3jbKpFKYYEQ=="],
 
