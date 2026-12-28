@@ -49,16 +49,16 @@ bun install --frozen-lockfile
 bun run dev
 ```
 
-打开 **http://localhost:1988/**。国内代码镜像：[Gitee](https://gitee.com/ycyplus163/Robot_Admin)。
+打开 **http://localhost:1988/**。本指南以 [GitHub 主线](https://github.com/ChenyCHENYU/Robot_Admin/tree/main) 为准，[Gitee 镜像](https://gitee.com/ycyplus163/Robot_Admin) 可能滞后。体验 MachReport 时请使用主线代码和随附的锁文件。
 
-| 本地体验   | 说明                                                                   |
-| ---------- | ---------------------------------------------------------------------- |
-| 管理员账号 | `CHENY / 123456`，按页面提示完成人机验证                               |
-| 公司选择   | 账号密码验证成功后选择授权公司，票据激活；单公司直接进入，登录后可切换 |
-| 权限场景   | `STAFF` 演示单公司，`NOACCESS` 演示无授权公司；Mock 接受任意非空密码   |
-| 网络访问   | `bun run dev` 默认监听 localhost；`bun run dev --host` 开放局域网访问  |
+| 本地体验   | 说明                                                                  |
+| ---------- | --------------------------------------------------------------------- |
+| 管理员账号 | `CHENY / 123456`，按页面提示完成人机验证                              |
+| 公司选择   | 多公司账号验证后选择一次公司，登录后可切换。单公司账号直接进入        |
+| 权限场景   | 用 `STAFF` 体验单公司登录，用 `NOACCESS` 查看无可用公司时的提示       |
+| 网络访问   | `bun run dev` 默认监听 localhost；`bun run dev --host` 开放局域网访问 |
 
-开发环境默认启用 Mock，公开演示站也使用明确的 `demo` 部署模式。真实业务通过 `application + remote` 接入后端，步骤见 [接入业务](#接入业务)。
+本地开发和公开演示站使用 Mock。演示账号可输入任意含非空白字符的密码，请勿填写真实密码。真实业务通过 `application + remote` 接入后端，步骤见 [接入业务](#接入业务)。
 
 ## 能力地图
 
@@ -348,7 +348,7 @@ Robot_Admin/
 | [**Robot CLI**](https://github.com/ChenyCHENYU/robot-cli)         | 项目模板脚手架                               | 创建与初始化项目的工具入口        |
 | [**Agile Team 文档站**](https://www.tzat.top)                     | 组件、插件和工程文档                         | API、接入示例与交互预览           |
 
-封面沿用 Robot H5 的蓝紫 R / 机器人标识、深蓝网格和排版语言，使用本仓库的 SVG 源文件与高清 PNG，便于 GitHub、Gitee 和本地阅读。
+浏览器标签页、主屏幕图标和 [README 封面](./docs/assets/robot-admin-banner.svg) 沿用 Robot H5 的蓝紫色 [R 形机器人标识](./public/favicon.svg)。
 
 ## 文档与参与
 

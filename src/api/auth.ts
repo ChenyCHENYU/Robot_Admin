@@ -12,6 +12,7 @@ import { getData, postData } from '@robot-admin/request-core/axios'
 import type { DynamicRoute } from '@/router/dynamicRouter'
 import { withoutLegacyAccountMenus } from '@/router/staticRoutes'
 import {
+  readLoginCredentials,
   resolveAuthMode,
   type ActivateAuthContextRequest,
   type AuthContext,
@@ -121,9 +122,8 @@ export const getAuthMenuListApi = async (
 export const getLoginCompaniesApi = async (
   request: LoginCompaniesRequest
 ): Promise<LoginCompaniesResponse> => {
-  const username = request.username.trim()
-  if (!username || !request.password?.trim()) throw new Error('账号或密码错误')
-  const payload = { username, password: request.password }
+  const payload = readLoginCredentials(request)
+  if (!payload) throw new Error('账号或密码错误')
   try {
     const response =
       AUTH_MODE === 'mock'

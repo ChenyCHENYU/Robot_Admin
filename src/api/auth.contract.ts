@@ -45,6 +45,16 @@ export interface LoginCompaniesRequest {
   password: string
 }
 
+/** 只规范化账号。密码校验非空后原样传递，保留首尾空格。 */
+export const readLoginCredentials = (
+  request: Partial<LoginCompaniesRequest>
+) => {
+  const { username, password } = request ?? {}
+  if (typeof username !== 'string' || typeof password !== 'string') return
+  const account = username.trim()
+  if (account && password.trim()) return { username: account, password }
+}
+
 /** 公司发现仅在凭据有效后返回清单，不签发票据或会话。 */
 export interface LoginCompaniesResponse {
   code: string | number

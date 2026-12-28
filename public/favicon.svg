@@ -1,0 +1,14 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 128 128">
+  <title>Robot Admin</title>
+  <defs>
+    <linearGradient id="robot-blue" x1="8" y1="8" x2="120" y2="124" gradientUnits="userSpaceOnUse"><stop stop-color="#409CFF"/><stop offset=".48" stop-color="#2163EF"/><stop offset="1" stop-color="#6948DC"/></linearGradient>
+    <linearGradient id="robot-light" x1="20" y1="0" x2="100" y2="110" gradientUnits="userSpaceOnUse"><stop stop-color="#FFF" stop-opacity=".28"/><stop offset="1" stop-color="#FFF" stop-opacity="0"/></linearGradient>
+  </defs>
+  <rect x="2" y="2" width="124" height="124" rx="30" fill="url(#robot-blue)"/>
+  <rect x="2.5" y="2.5" width="123" height="123" rx="29.5" fill="url(#robot-light)" stroke="#FFF" stroke-opacity=".25"/>
+  <path d="M35 99V35H69C86 35 96 44 96 60C96 72 90 80 81 83L99 99H78L61 85H51V99H35ZM51 51V69H68C75 69 79 66 79 60C79 54 75 51 68 51H51Z" fill="#FFF"/>
+  <path d="M66 34V28" stroke="#FFF" stroke-width="4" stroke-linecap="round"/>
+  <circle cx="66" cy="23" r="4" fill="#B4F6FF"/>
+  <rect x="55" y="56" width="5" height="7" rx="2.5" fill="#B4F6FF"/>
+  <rect x="67" y="56" width="5" height="7" rx="2.5" fill="#B4F6FF"/>
+</svg>
