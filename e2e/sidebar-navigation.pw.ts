@@ -425,6 +425,50 @@ test('自定义收起宽度保持图标和品牌同心，展开后可正常导�
   )
 })
 
+test('横向更多菜单缩放后仍可逐级选择四级页面和报表', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.setViewportSize({ width: 1280, height: 800 })
+  await page.goto('/#/production-sales/shipping')
+  await expect(page.locator('.app-loading')).toBeHidden()
+  await importLayoutSettings(page, { layoutMode: 'top' })
+  const more = page.getByRole('button', { name: '更多菜单' })
+  const menu = page.locator('.n-dropdown-menu:visible')
+  await more.hover()
+  await menu.getByText('业务实战', { exact: true }).hover()
+  await menu.getByText('制造执行', { exact: true }).hover()
+  await menu.getByText('基础数据', { exact: true }).hover()
+  await menu.getByText('物料档案', { exact: true }).click()
+  await expect(page).toHaveURL(/manufacturing\/base-data\/base-master$/)
+  await expect(menu).toHaveCount(0)
+  await page.setViewportSize({ width: 1200, height: 800 })
+  await page.mouse.move(0, 0)
+  await more.press('ArrowDown')
+  await expect(more).toHaveAttribute('aria-expanded', 'true')
+  const pending = page
+    .locator('.n-dropdown-option-body--pending:visible')
+    .last()
+  const moveTo = async (label: string) => {
+    await expect(menu.getByText(label, { exact: true })).toBeVisible()
+    const count = await page.locator('.n-dropdown-option-body:visible').count()
+    // 键盘按实际菜单顺序前进，目录增减不影响目标定位。
+    for (let i = 0; i < count; i++) {
+      // eslint-disable-next-line no-await-in-loop -- 每个按键都根据当前焦点决定是否继续。
+      if ((await pending.textContent())?.trim() === label) return
+      // eslint-disable-next-line no-await-in-loop -- 模拟逐次方向键操作。
+      await page.keyboard.press('ArrowDown')
+    }
+    await expect(pending).toHaveText(label)
+  }
+  await moveTo('示范组件')
+  await page.keyboard.press('ArrowRight')
+  await moveTo('表格模块')
+  await page.keyboard.press('ArrowRight')
+  await moveTo('MachReport')
+  await page.keyboard.press('Enter')
+  await expect(page).toHaveURL(/\/mach-report$/)
+  await expect(more).toHaveAttribute('aria-expanded', 'false')
+})
+
 for (const mode of ['light', 'dark'] as const) {
   test(`${mode} 横向布局与右侧面板保留标准菜单行为`, async ({ page }) => {
     await installMockAdminSession(page)
