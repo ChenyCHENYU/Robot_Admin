@@ -6,13 +6,12 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 
-/** 仅首挂登录页接管启动层，等待真实画面和欢迎语，慢网时交给可交互的预览。 */
+/** 欢迎语从 HTML 首帧计时，登录页挂载后只等待剩余动画。 */
 export function holdLoginWelcome() {
   const app = document.getElementById('app')
   const welcome = document.querySelector('.app-loading__welcome')
   if (!app || !welcome || !document.documentElement.dataset.loginIntro) return
 
-  app.inert = true
   const typing = welcome
     .getAnimations()
     .find(
@@ -20,19 +19,15 @@ export function holdLoginWelcome() {
         animation instanceof CSSAnimation &&
         animation.animationName === 'welcome-type'
     )
+  if (!typing || typing.playState === 'finished') return
+  app.inert = true
   const finish = () => {
     if (!app.inert) return
-    clearTimeout(timeout)
     app.inert = false
     removeLoading()
   }
-  const timeout = window.setTimeout(finish, 8000)
   onBeforeUnmount(finish)
-  return () => {
-    if (!app.inert) return
-    if (typing) void typing.finished.then(finish, finish)
-    else finish()
-  }
+  void typing.finished.then(finish, finish)
 }
 
 /** 普通页面挂载即淡出，登录页等待交互就绪。 */

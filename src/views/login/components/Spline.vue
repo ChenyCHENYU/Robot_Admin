@@ -6,14 +6,18 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  -->
 <template>
-  <canvas
-    ref="canvas"
-    :class="{ 'is-ready': ready }"
-    @rendered.once="rendered = true"
-    @webglcontextcreationerror="contextLost = true"
-    @webglcontextlost="contextLost = true"
-    @webglcontextrestored="contextLost = false"
-  />
+  <div
+    class="spline-scene"
+    :class="{ 'is-warming': stage === 'warming', 'is-ready': ready }"
+  >
+    <canvas
+      ref="canvas"
+      :class="{ 'is-ready': ready }"
+      @webglcontextcreationerror="contextLost = true"
+      @webglcontextlost="contextLost = true"
+      @webglcontextrestored="contextLost = false"
+    />
+  </div>
 </template>
 
 <script lang="ts">
@@ -45,18 +49,16 @@
 
   const canvas = useTemplateRef('canvas')
   const visibility = useDocumentVisibility()
-  const loaded = ref(false)
-  const rendered = ref(false)
+  let loaded = false
+  const stage = ref<'warming' | 'sizing' | 'ready'>('warming')
   const contextLost = ref(false)
-  const ready = computed(
-    () => loaded.value && rendered.value && !contextLost.value
-  )
+  const ready = computed(() => stage.value === 'ready' && !contextLost.value)
   const controller = new AbortController()
   let app: SplineApplication | undefined
 
   /** 浏览器自行调度后台帧，切回标签页时沿用原场景。 */
   function syncPlayback() {
-    if (!loaded.value || !app || app.isStopped === props.paused) return
+    if (!loaded || !app || app.isStopped === props.paused) return
     if (props.paused) app.stop()
     else app.play()
   }
@@ -83,8 +85,28 @@
         // Spline 接受目录，按固定文件名 process.wasm 加载建模模块。
         wasmPath: modellingWasm.slice(0, modellingWasm.lastIndexOf('/')),
       })
+      const surface = canvas.value
       await loadScene(app)
-      if (!signal.aborted) loaded.value = true
+      if (signal.aborted) return
+      loaded = true
+      syncPlayback()
+
+      // 登录场景的 Camera 2 从近景 z=360 拉到 z=1000，首个 rendered 仍是特写。
+      const camera = app.findObjectByName('Camera 2')
+      const onFrame = () => {
+        if (stage.value === 'warming') {
+          if (camera && camera.position.z < 980) return
+          stage.value = 'sizing'
+          return
+        }
+        // Spline 监听父容器尺寸，等它按新尺寸实际绘制后再撤下预览。
+        const width = surface.clientWidth * Math.min(window.devicePixelRatio, 1)
+        if (surface.width < Math.floor(width)) return
+        surface.removeEventListener('rendered', onFrame)
+        stage.value = 'ready'
+      }
+      surface.addEventListener('rendered', onFrame, { signal })
+      onFrame()
     } catch (error) {
       if (signal.aborted) return
       if (!contextLost.value) runtimeRetry++
@@ -94,13 +116,11 @@
     }
   }
 
-  // Spline 的加载完成与首次绘制可能先后到达，画布切换后才通知登录页。
+  // 画布可见后才停止预览跟随，并允许工作台预热。
   whenever(
     ready,
     () => {
-      if (!app) return
-      syncPlayback()
-      emit('load', app)
+      if (app) emit('load', app)
     },
     { once: true, flush: 'post' }
   )

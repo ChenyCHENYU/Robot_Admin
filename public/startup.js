@@ -69,11 +69,13 @@
       link.rel = 'preload'
       if (/\.(splinecode|wasm)$|\/js\/spline\//.test(href)) {
         if (reduced) return
-        // 与场景并行下载运行时和建模模块，等登录页挂载后才执行。
+        // 并行准备 3D，优先把登录表单和首帧的带宽留足。
+        link.fetchPriority = 'low'
         if (href.endsWith('.js')) link.rel = 'modulepreload'
         else link.as = 'fetch'
         link.crossOrigin = ''
       } else if (/\.(png|webp)$/.test(href)) {
+        if (reduced && !href.includes('login-robot-')) return
         link.as = 'image'
         link.fetchPriority = 'high'
       } else {
