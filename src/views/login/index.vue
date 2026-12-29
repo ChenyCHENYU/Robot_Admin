@@ -27,11 +27,20 @@
         @error="robotState = 'off'"
       />
       <img
-        ref="preview"
         class="spline-poster"
+        :class="{ 'with-gaze': gazeReady && !reduceMotion }"
         src="@/assets/images/login-robot.webp"
         fetchpriority="high"
         alt=""
+        @load="posterReady = true"
+      />
+      <img
+        v-if="posterReady && !reduceMotion"
+        ref="gaze"
+        class="spline-gaze"
+        src="@/assets/images/login-gaze.webp"
+        alt=""
+        @load="gazeReady = true"
       />
     </div>
     <NButton
@@ -244,24 +253,19 @@
   let loginRequestId = 0
 
   const captchaVisible = ref(false)
-  const preview = useTemplateRef<HTMLImageElement>('preview')
+  const gaze = useTemplateRef<HTMLImageElement>('gaze')
+  const posterReady = ref(false)
+  const gazeReady = ref(false)
 
-  /** 慢网预览使用同一场景渲染的 13 个朝向。画布接管后不再更新预览。 */
+  /** 只切换头部的 25 个实景朝向，避免每帧重复下载和解码身体。 */
   function followPointer(event: PointerEvent) {
-    if (robotState.value === 'ready' || reduceMotion.value || !preview.value)
-      return
-    const frame = Math.round((event.clientX / window.innerWidth) * 12)
-    preview.value.style.animation = 'none'
-    preview.value.style.objectPosition = `${(frame / 12) * 100}% 50%`
+    if (robotState.value === 'ready' || !gaze.value) return
+    const frame = Math.round((event.clientX / window.innerWidth) * 24)
+    gaze.value.style.animation = 'none'
+    gaze.value.style.objectPosition = `${(frame / 24) * 100}% 50%`
   }
 
-  onMounted(() => {
-    const release = holdLoginWelcome()
-    if (!release) return
-    if (robotState.value === 'loading')
-      watch(robotState, release, { once: true })
-    else release()
-  })
+  onMounted(holdLoginWelcome)
 
   // 先保证登录首屏带宽。用户开始验证时优先预热工作台，无需等待 3D。
   watchPostEffect(onCleanup => {

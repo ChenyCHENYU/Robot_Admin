@@ -100,8 +100,9 @@ function injectRouteAssets(
   // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
   const loginAssets = Object.keys(bundle).filter(
     file =>
-      /^(images\/login-robot-|assets\/(login-robot-|spline\/))/.test(file) ||
-      /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
+      /^(images\/login-(robot|gaze|horizon)-|assets\/(login-robot-|spline\/))/.test(
+        file
+      ) || /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
   )
   const manifest = JSON.stringify({ files: names, sizes, views }).replaceAll(
     '<',

@@ -17,6 +17,7 @@ beforeEach(async () => {
 })
 
 const runtime = vi.hoisted(() => ({
+  findObjectByName: vi.fn(),
   load: vi.fn().mockResolvedValue(undefined),
   stop: vi.fn(),
   play: vi.fn(),
@@ -25,6 +26,7 @@ const runtime = vi.hoisted(() => ({
 
 vi.mock('@splinetool/runtime', () => ({
   Application: class {
+    findObjectByName = runtime.findObjectByName
     isStopped = false
     load = runtime.load
     dispose = runtime.dispose
@@ -98,6 +100,31 @@ test('快速切回浏览器标签时复用画布和场景，显式暂停不会�
   expect(runtime.dispose).toHaveBeenCalledTimes(1)
 })
 
+test('真实场景的特写帧不抢占等比例预览，镜头拉远后才接管一次', async () => {
+  const camera = { position: { z: 360 } }
+  runtime.findObjectByName.mockReturnValueOnce(camera)
+  const wrapper = mount(Spline, { props: { scene: '/login.splinecode' } })
+  await flushPromises()
+  const canvas = wrapper.get('canvas')
+  Object.defineProperty(canvas.element, 'clientWidth', { value: 1200 })
+  canvas.element.width = 150
+  await canvas.trigger('rendered')
+  expect(wrapper.classes()).toContain('is-warming')
+  expect(canvas.classes()).not.toContain('is-ready')
+  expect(wrapper.emitted('load')).toBeUndefined()
+  camera.position.z = 1000
+  await canvas.trigger('rendered')
+  expect(wrapper.classes()).not.toContain('is-warming')
+  await canvas.trigger('rendered')
+  expect(canvas.classes()).not.toContain('is-ready')
+  canvas.element.width = 1200
+  await canvas.trigger('rendered')
+  await canvas.trigger('rendered')
+  expect(canvas.classes()).toContain('is-ready')
+  expect(wrapper.emitted('load')).toHaveLength(1)
+  wrapper.unmount()
+})
+
 test('场景下载失败时保留本地首帧，不通知页面切换到画布', async () => {
   runtime.load
     .mockRejectedValueOnce(new Error('failed'))
@@ -125,6 +152,7 @@ test('首次验证期间推迟初始化，结束后只启动一次，离开时�
   await wrapper.setProps({ paused: false })
   await flushPromises()
   expect(runtime.load).toHaveBeenCalledTimes(1)
+  await wrapper.get('canvas').trigger('rendered')
   expect(wrapper.emitted('load')).toHaveLength(1)
   expect(wrapper.get('canvas').classes()).toContain('is-ready')
   wrapper.unmount()

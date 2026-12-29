@@ -41,36 +41,54 @@ $panel-max-width: 396px;
       transparent
     );
 
-    canvas,
-    .spline-poster {
+    .spline-scene,
+    img {
       position: absolute;
       inset: 0;
       height: 100%;
-      // 欢迎层淡出时直接展示画布，慢网预览和手动开启时才需要渐显。
-      html:not([data-login-intro]) & {
-        transition: opacity 180ms ease;
+      @media (prefers-reduced-motion: no-preference) {
+        transition: opacity 240ms ease-in-out;
       }
     }
 
-    canvas {
+    .spline-scene {
       width: 100%;
       opacity: 0;
+
+      // 初始特写不会展示，缩小渲染面积，避免和欢迎动画争用 GPU。
+      &.is-warming {
+        width: 12.5%;
+        height: 12.5%;
+      }
     }
 
-    .spline-poster {
+    img {
       left: 50%;
       transform: translateX(-50%);
       width: auto;
       max-width: none;
-      aspect-ratio: 8 / 5;
       object-fit: cover;
       pointer-events: none;
     }
 
-    @media (prefers-reduced-motion: no-preference) {
-      .spline-poster {
-        animation: robot-look 2s steps(12) -1s infinite alternate;
-      }
+    // 同一镜头的正方形全身帧。头部序列到达之前保留完整首帧。
+    .spline-poster {
+      aspect-ratio: 1;
+    }
+
+    .spline-gaze {
+      height: 34%;
+      aspect-ratio: 25 / 34;
+      visibility: hidden;
+    }
+
+    .with-gaze {
+      clip-path: inset(34% 0 0);
+    }
+
+    .with-gaze + .spline-gaze {
+      visibility: visible;
+      animation: robot-look 2.4s steps(24) -1.2s infinite alternate;
     }
 
     @keyframes robot-look {
@@ -82,10 +100,10 @@ $panel-max-width: 396px;
       }
     }
 
-    canvas.is-ready {
+    .spline-scene.is-ready {
       opacity: 1;
 
-      + .spline-poster {
+      ~ img {
         opacity: 0;
         animation: none;
       }
@@ -292,6 +310,31 @@ $panel-max-width: 396px;
 
     :deep(.c-login__form-item) {
       margin-bottom: 4px !important;
+    }
+  }
+
+  @media (min-width: 560px) and (max-width: 920px) and (max-height: 500px) {
+    justify-content: flex-start;
+    align-items: safe center;
+    padding: 12px 16px;
+    overflow-y: auto;
+
+    .login-wrapper {
+      width: min(49%, 354px);
+      transform: none;
+    }
+
+    .c-login-panel {
+      --cl-panel-width: 100%;
+      --cl-panel-padding: 14px 16px;
+    }
+
+    .spline-background {
+      top: 0;
+      left: 75%;
+      width: 160svh;
+      height: 100svh;
+      mask-image: none;
     }
   }
 }
