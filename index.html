@@ -148,9 +148,16 @@
         position: absolute;
         inset: 0;
         z-index: -1;
-        background: url('/src/assets/images/login-horizon.webp') center 80% /
-          cover no-repeat;
-        animation: welcome-light 1.5s ease-out both;
+        /* 小图内嵌在 HTML 中。高清图下载慢或失败时仍有完整构图。 */
+        background-image:
+          url('/src/assets/images/login-horizon.webp'),
+          url('/src/assets/images/login-horizon-small.webp?inline');
+        background-position: center 80%;
+        background-size: cover;
+        background-repeat: no-repeat;
+        animation:
+          welcome-light 1.5s ease-out,
+          welcome-breathe 2.2s 2.6s ease-in-out infinite alternate;
       }
 
       /* 宽屏保持地平线与人物在画面内。 */
@@ -210,7 +217,14 @@
 
       @keyframes welcome-light {
         from {
-          opacity: 0;
+          opacity: 0.42;
+        }
+      }
+
+      /* 脚本仍在路上时，仅让远景缓慢明暗变化。 */
+      @keyframes welcome-breathe {
+        to {
+          opacity: 0.8;
         }
       }
 

@@ -120,6 +120,12 @@ for (const { mode, reduced } of [
       } else {
         await expect(welcome).toHaveText('欢迎来到我的数字世界')
         await expect(welcome).toBeVisible()
+        const layers = await splash.evaluate(
+          el => getComputedStyle(el, '::before').backgroundImage
+        )
+        expect(layers).toContain('data:image/webp;base64,')
+        expect(layers).toContain('login-horizon-')
+        await expect(modules.first()).toHaveAttribute('fetchpriority', 'low')
         await expect(brand).toBeHidden()
         await expect(mark).toBeHidden()
         await expect(welcome).toBeInViewport({ ratio: 1 })
@@ -161,18 +167,12 @@ for (const { mode, reduced } of [
 
     const username = page.getByPlaceholder('请输入用户名')
     if (!reduced) {
-      await expect(page.locator('#app')).toHaveJSProperty('inert', true)
       await page.keyboard.press('Escape')
-      await expect(splash).not.toHaveAttribute('data-leaving', '')
       await expect(page.getByText('正在启动 3D 互动')).toHaveCount(0)
       expect(requests.some(path => path.includes('/js/C_Layout-'))).toBe(false)
-      releaseScene()
-      await expect(splash).toHaveAttribute('data-leaving', '', {
-        timeout: 10_000,
-      })
-      await expect(
-        page.locator('.spline-background canvas.is-ready')
-      ).toHaveCSS('opacity', '1')
+      await expect(splash).toHaveAttribute('data-leaving', '')
+      await expect(page.locator('.spline-poster')).toHaveCSS('opacity', '1')
+      await expect(page.locator('canvas.is-ready')).toHaveCount(0)
       await expect(splash).toHaveCSS('pointer-events', 'none')
       await username.click()
       await expect(username).toBeFocused()
@@ -196,44 +196,53 @@ for (const { mode, reduced } of [
   })
 }
 
-test('模型长时间无响应时预览跟随指针，交接画布保留输入', async ({ page }) => {
+test('背景与模型阻塞时欢迎语播完即可登录，等比例预览跟随指针并保留输入', async ({
+  page,
+}) => {
+  await page.setViewportSize({ width: 2211, height: 1088 })
+  const releaseHorizon = await holdModule(page, /login-horizon-.*\.webp$/)
   const release = await holdModule(page, sceneFile)
   try {
     await page.goto('/#/login', { waitUntil: 'domcontentloaded' })
     const welcome = page.locator('.app-loading__welcome')
     await expect(welcome).toHaveCSS('animation-name', 'welcome-type')
-    // 欢迎语完整显示后，模型仍在下载，继续等待画布。
+    // 即使高清背景未到，内嵌的首帧仍随欢迎语显示。
     await welcome.evaluate(async el => {
       await el.getAnimations()[0].finished
     })
-    await expect(page.locator('#app')).toHaveJSProperty('inert', true)
-    // 保留主题的背景、边框过渡，画布透明度不能再叠一层淡入。
-    await expect(page.locator('.spline-background canvas')).not.toHaveCSS(
-      'transition-property',
-      /opacity|all/
-    )
     await expect(page.getByText('正在启动 3D 互动')).toHaveCount(0)
     await expect(page.locator('link[rel="icon"]')).toHaveAttribute(
       'href',
       `data:image/svg+xml;base64,${icon}`
     )
-    await expect(page.locator('#app-loading')).toHaveCount(0, {
-      timeout: 10_000,
-    })
+    await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 1500 })
     await expect(page.locator('#app')).toHaveJSProperty('inert', false)
     await page.getByPlaceholder('请输入用户名').fill('slow-scene')
-    const preview = page.locator('.spline-poster')
+    const poster = page.locator('.spline-poster')
+    await expect(poster).toHaveCSS('aspect-ratio', '1 / 1')
+    expect(
+      await poster.evaluate(el => (el as HTMLImageElement).naturalHeight)
+    ).toBeGreaterThanOrEqual(1088)
+    const preview = page.locator('.spline-gaze')
+    await expect(preview).toBeVisible()
     await expect(preview).toHaveCSS('animation-name', /robot-look/)
     await page.mouse.move(0, 180)
     await expect(preview).toHaveCSS('object-position', '0% 50%')
-    await page.mouse.move(1279, 180)
+    await page.mouse.move(2210, 180)
     await expect(preview).toHaveCSS('object-position', '100% 50%')
   } finally {
+    releaseHorizon()
     release()
   }
-  await expect(page.locator('canvas.is-ready')).toHaveCount(1, {
-    timeout: 10_000,
+  const canvas = page.locator('canvas.is-ready')
+  await expect(canvas).toBeVisible({ timeout: 20_000 })
+  const frame = await canvas.evaluate(el => {
+    const surface = el as HTMLCanvasElement
+    return [surface.width, surface.height]
   })
+  expect(frame[0]).toBeGreaterThanOrEqual(1740)
+  expect(frame[1]).toBeGreaterThanOrEqual(1088)
+  await expect(page.locator('.spline-poster')).toHaveCSS('opacity', '0')
   await expect(page.getByPlaceholder('请输入用户名')).toHaveValue('slow-scene')
 })
 
@@ -265,7 +274,9 @@ test('登录页刷新时即使场景已缓存，也要播完整段欢迎语', as
     `data:image/svg+xml;base64,${icon}`
   )
   await expect(page.locator('#app-loading')).toHaveCount(0, { timeout: 10_000 })
-  await expect(page.locator('canvas.is-ready')).toHaveCSS('opacity', '1')
+  await expect(page.locator('canvas.is-ready')).toHaveCSS('opacity', '1', {
+    timeout: 15_000,
+  })
 })
 
 for (const dark of [false, true]) {
