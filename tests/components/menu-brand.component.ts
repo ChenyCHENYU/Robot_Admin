@@ -10,6 +10,18 @@ import { mount } from '@vue/test-utils'
 import { reactive } from 'vue'
 import MenuBrand from '@/components/global/C_MenuTop/index.vue'
 
+const brandFixture = vi.hoisted(() => ({
+  title: 'Robot Admin',
+  subtitle: '',
+  logo: '',
+  copyright: '',
+}))
+vi.mock('@/robot-brand', () => ({ robotBrand: brandFixture }))
+const defaultBrand = { ...brandFixture }
+afterEach(() => {
+  Object.assign(brandFixture, defaultBrand)
+})
+
 const theme = reactive({ menuTheme: 'signature' })
 vi.mock('@/stores/theme', () => ({ s_themeStore: () => theme }))
 
@@ -51,5 +63,26 @@ test('视频首帧到达前有海报，解码失败后同一位置保留静态�
   expect(logo.attributes('src')).toBe('/menu-logo-poster.png')
   expect(logo.attributes('width')).toBe('36')
   expect(logo.attributes('height')).toBe('36')
+  wrapper.unmount()
+})
+
+test('自定义品牌以图片代替动画，折叠后仍保留可访问名称', async () => {
+  Object.assign(brandFixture, {
+    title: '协作平台',
+    subtitle: '团队工作台',
+    logo: '/portal/brand/team.svg',
+  })
+  const wrapper = mount(MenuBrand)
+  expect(wrapper.get('.menu-top__title').text()).toBe('协作平台')
+  expect(wrapper.get('.menu-top__subtitle').text()).toBe('团队工作台')
+  expect(wrapper.find('video').exists()).toBe(false)
+  expect(wrapper.get('img.menu-top__logo').attributes('src')).toBe(
+    brandFixture.logo
+  )
+  await wrapper.setProps({ collapsed: true })
+  expect(wrapper.get('.sr-only').text()).toBe('协作平台')
+  expect(wrapper.get('img.menu-top__logo').attributes('src')).toBe(
+    brandFixture.logo
+  )
   wrapper.unmount()
 })

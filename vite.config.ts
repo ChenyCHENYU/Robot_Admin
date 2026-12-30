@@ -11,6 +11,7 @@
 import { defineConfig, type PluginOption, loadEnv } from 'vite'
 import vue from '@vitejs/plugin-vue'
 import Unocss from 'unocss/vite'
+import { robotBrandPlugin } from './vite.config.brand.ts'
 
 import {
   viteConsolePlugin,
@@ -99,6 +100,7 @@ export default defineConfig(
       cacheDir: `node_modules/.vite/${localCacheScope}`,
       define: shellIcons,
       plugins: [
+        robotBrandPlugin(),
         ...consolePlugins,
         Unocss(),
         vue(),

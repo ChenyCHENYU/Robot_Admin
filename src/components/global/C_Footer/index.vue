@@ -8,11 +8,12 @@
     ]"
   >
     <!-- 底部内容 -->
-    Copyright MIT © 2025 by CHENY
+    {{ robotBrand.copyright || 'Copyright MIT © 2025 by CHENY' }}
   </NLayoutFooter>
 </template>
 
 <script setup lang="ts">
+  import { robotBrand } from '@/robot-brand'
   import { s_themeStore } from '@/stores/theme'
 
   defineOptions({ name: 'C_Footer' })
