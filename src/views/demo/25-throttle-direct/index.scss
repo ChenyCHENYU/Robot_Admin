@@ -241,18 +241,6 @@
 }
 
 // 响应式设计
-@media (max-width: 1200px) {
-  .throttle-demo-page {
-    .n-grid {
-      .n-grid-item {
-        &:nth-child(2) {
-          margin-top: 24px;
-        }
-      }
-    }
-  }
-}
-
 @media (max-width: 768px) {
   .throttle-demo-page {
     padding: 16px;

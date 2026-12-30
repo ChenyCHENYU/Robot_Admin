@@ -56,7 +56,8 @@ export const createAutoImportConfig = (
         ],
       },
     ],
-    dts, // 生成类型声明文件
+    dts,
+    dtsMode: 'overwrite', // 以当前目录为准，删除组合函数后不保留旧声明
     dirs: ['src/composables'], // 自动导入自定义组合式函数
     vueTemplate: true, // 支持模板自动导入
   })

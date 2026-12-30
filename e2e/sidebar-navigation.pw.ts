@@ -36,7 +36,10 @@ async function importLayoutSettings(
   settings: Record<string, unknown>
 ): Promise<void> {
   await page.getByRole('button', { name: '布局配置', exact: true }).click()
-  await page.locator('.n-drawer').getByText('🔧 功能', { exact: true }).click()
+  await page
+    .locator('.n-drawer .n-tabs-tab')
+    .filter({ hasText: '功能' })
+    .click()
   const chooser = page.waitForEvent('filechooser')
   await page.getByRole('button', { name: '导入配置', exact: true }).click()
   await (
@@ -116,6 +119,7 @@ test('减少动效时只取静态品牌，头像不可用时仍可从键盘打�
   await page.goto('/#/home')
   const logo = page.locator('img.menu-top__logo')
   await expect(logo).toBeVisible()
+  await expect(logo).toHaveAttribute('src', '/robot-admin.svg')
   await expect
     .poll(() => logo.evaluate(img => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
@@ -212,11 +216,7 @@ for (const variant of [
     expect(sidebar.menuBackground).toBe('rgba(0, 0, 0, 0)')
     expect(sidebar.logoImage).toBe('none')
     expect(sidebar.menuImage).toBe('none')
-    if (variant.menu === 'signature') {
-      expect(sidebar.surface).toContain('gradient(')
-    } else {
-      expect(sidebar.surface).toBe('none')
-    }
+    expect(sidebar.surface).toBe('none')
     for (const scrollbar of sidebar.scrollbars) {
       expect(scrollbar.overflow).toBe('auto')
       expect(scrollbar.hidden).toBe(true)
@@ -264,11 +264,7 @@ for (const variant of [
       expect(row.filter).toBe('none')
       expect(row.surfaceLeft).toBe(variant.menu === 'signature' ? 14 : 8)
       expect(row.surfaceRight).toBe(variant.menu === 'signature' ? 14 : 8)
-      if (variant.menu === 'signature') {
-        expect(row.surface).toContain('linear-gradient(')
-      } else {
-        expect(row.surface).toBe('none')
-      }
+      expect(row.surface).toBe('none')
     }
     expect(geometry.map(row => row.padding)).toEqual([20, 36, 52])
     const groups = navigation.locator(
@@ -305,17 +301,10 @@ for (const variant of [
     expect(states.marker).toBe('2px')
     expect(states.markerColor).not.toBe('rgba(0, 0, 0, 0)')
     expect(states.duration).toBe('0s')
-    if (variant.menu === 'signature') {
-      expect(states.surface).toContain('linear-gradient(')
-      expect(states.parentSurface).toContain('linear-gradient(')
-      expect(states.surface).not.toBe(states.parentSurface)
-      expect(states.shadow).not.toBe('none')
-    } else {
-      expect(states.surface).toBe('none')
-      expect(states.shadow).toBe('none')
-      expect(states.parentShadow).toBe('none')
-      expect(states.parentSurface).toBe('none')
-    }
+    expect(states.surface).toBe('none')
+    expect(states.shadow).toBe('none')
+    expect(states.parentShadow).toBe('none')
+    expect(states.parentSurface).toBe('none')
     await expect(page.locator('html')).toHaveCSS(
       '--app-primary',
       variant.primary
@@ -323,12 +312,11 @@ for (const variant of [
     const ordinary = menuItem(navigation, '统计页')
     await ordinary.hover()
     await expect(ordinary).toHaveCSS('transform', 'none')
-    if (variant.menu === 'signature') {
-      const hoverSurface = await ordinary.evaluate(
-        element => getComputedStyle(element, '::before').backgroundImage
-      )
-      expect(hoverSurface).not.toBe(geometry[1]!.surface)
-    }
+    const hoverColor = await ordinary.evaluate(
+      element => getComputedStyle(element, '::before').backgroundColor
+    )
+    expect(hoverColor).not.toBe('rgba(0, 0, 0, 0)')
+    expect(hoverColor).not.toBe(states.active)
     await selected.hover()
     await expect(selected).toHaveCSS('transform', 'none')
     expect(

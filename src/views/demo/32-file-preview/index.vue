@@ -173,6 +173,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import { SUPPLEMENTAL_ATTACHMENTS } from './data'
   import { useDocumentWorkspace } from './useDocumentWorkspace'
 
@@ -180,6 +181,7 @@
     () => import('./components/PdfReader/index.vue')
   )
   defineOptions({ name: 'Demo32FilePreview' })
+  addCollection(__FILE_PREVIEW_ICONS__)
   const showAttachments = ref(false)
   const controller = useDocumentWorkspace()
   const page = proxyRefs(controller)

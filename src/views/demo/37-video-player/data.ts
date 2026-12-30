@@ -102,7 +102,7 @@ export const DEMO_SCENES: DemoScene[] = [
   {
     key: 'basic',
     title: '基础播放',
-    description: '最简MP4播放，展示基本控制能力',
+    description: '内置 WebM 与公开 MP4，可切换视频源',
     icon: 'mdi:play-circle-outline',
   },
   {

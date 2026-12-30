@@ -27,20 +27,43 @@
  * 亮色主题 CSS Variables
  * =========================================== */
 
+:root {
+  --app-menu-bg: var(--app-bg-menu);
+  --app-menu-text: #c1cde3;
+  --app-menu-text-sub: #93a6c6;
+  --app-menu-border: rgb(193 205 227 / 12%);
+}
+
+html[data-menu-theme='standard'] {
+  --app-menu-text: var(--app-text-primary);
+  --app-menu-text-sub: var(--app-text-tertiary);
+  --app-menu-border: var(--app-border-light);
+  --menu-selected-gradient-start: transparent;
+  --menu-selected-gradient-end: transparent;
+  --menu-selected-shadow: none;
+  --menu-selected-blur: 0px;
+  --menu-selected-saturate: 100%;
+  --menu-selected-border-width: 0px;
+  --menu-parent-blur: 0px;
+  --menu-parent-saturate: 100%;
+  --menu-parent-border-width: 0px;
+  --menu-border-radius: 6px;
+}
+
 :root,
 [data-theme='light'] {
   /* 主色系 */
-  --app-primary: #2080f0;
+  --app-primary: #305ae8;
   --app-primary-hover: #4098fc;
   --app-primary-pressed: #1060c9;
   --app-primary-suppl: #4098fc;
 
   /* 背景色系 */
   --app-bg-body: #ffffff;
-  --app-bg-surface: #f4f7f9;
-  --app-bg-menu: #0d1425;
+  --app-bg-surface: #f4f6fb;
+  --app-bg-menu: #111b30;
   --app-bg-content: #ffffff;
-  --app-bg-layout: #f4f7f9;
+  --app-bg-layout: #f4f6fb;
   --app-bg-deep: #eef1f5;
   --app-bg-surface-hover: #e9edf2;
   --app-hover-bg: rgba(32, 128, 240, 0.08);
@@ -52,16 +75,6 @@
   --app-text-quaternary: #a8a8a8;
   --app-text-disabled: #c0c0c0;
   --app-text-placeholder: #999999;
-
-  /* 菜单色系 */
-  --app-menu-bg: #0d1425;
-  --app-menu-item-text: #e5e7eb;
-  --app-menu-item-text-hover: #f8fafc;
-  --app-menu-item-text-active: #e5e7eb;
-  --app-menu-item-icon: #e5e7eb;
-  --app-menu-item-icon-hover: #f8fafc;
-  --app-menu-item-bg-active: #2080f0;
-  --app-menu-item-bg-hover: rgba(255, 255, 255, 0.1);
 
   /* 边框色系 */
   --app-border-default: #e5e7eb;
@@ -84,18 +97,17 @@
  * =========================================== */
 
 [data-theme='dark'] {
-  /* 主色系（与亮色保持一致） */
-  --app-primary: #2080f0;
+  --app-primary: #91aeff;
   --app-primary-hover: #4098fc;
   --app-primary-pressed: #1060c9;
   --app-primary-suppl: #4098fc;
 
   /* 背景色系 */
-  --app-bg-body: #1c1c1c;
-  --app-bg-surface: #121212;
-  --app-bg-menu: #1c1c1c;
-  --app-bg-content: #1c1c1c;
-  --app-bg-layout: #121212;
+  --app-bg-body: #161f30;
+  --app-bg-surface: #0d1421;
+  --app-bg-menu: #161f30;
+  --app-bg-content: #161f30;
+  --app-bg-layout: #0d1421;
   --app-bg-deep: #161616;
   --app-bg-surface-hover: #252525;
   --app-hover-bg: rgba(32, 128, 240, 0.16);
@@ -107,16 +119,6 @@
   --app-text-quaternary: #6b7280;
   --app-text-disabled: #4a5568;
   --app-text-placeholder: #6b7280;
-
-  /* 菜单色系 */
-  --app-menu-bg: #1c1c1c;
-  --app-menu-item-text: #e5e7eb;
-  --app-menu-item-text-hover: #f8fafc;
-  --app-menu-item-text-active: #e5e7eb;
-  --app-menu-item-icon: #9ca3af;
-  --app-menu-item-icon-hover: #d1d5db;
-  --app-menu-item-bg-active: rgba(32, 128, 240, 0.2);
-  --app-menu-item-bg-hover: rgba(255, 255, 255, 0.08);
 
   /* 边框色系 */
   --app-border-default: rgba(255, 255, 255, 0.15);
@@ -142,7 +144,7 @@
  */
 html,
 body {
-  background-color: var(--app-bg-body);
+  background-color: var(--app-bg-layout);
   color: var(--app-text-primary);
 }
 

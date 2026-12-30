@@ -62,6 +62,9 @@ test('账号密码确认不一致时阻止修改，关闭再打开清空敏感�
   page,
 }) => {
   await page.goto('/#/account/security')
+  await expect(
+    page.locator('.security-item-action').getByText('只读')
+  ).toHaveCount(2)
   await page.getByRole('button', { name: '修改', exact: true }).click()
   const form = page.locator('.password-form')
   await form.getByPlaceholder('请输入当前密码').fill('OldPassword123')
@@ -583,4 +586,65 @@ test('防抖表单保留指令行为，快速重复点击只执行一次', async
   await form.getByRole('button', { name: '重置', exact: true }).click()
   await expect(form.getByPlaceholder('请输入用户名')).toHaveValue('')
   await expect(form.getByPlaceholder('请输入邮箱')).toHaveValue('')
+})
+for (const [path, name] of [
+  ['user-manage', 'admin'],
+  ['role-manage', '超级管理员'],
+]) {
+  test(path + ' 窄屏能识别操作对象，横滚后仍能编辑', async ({ page }) => {
+    await page.setViewportSize({ width: 390, height: 844 })
+    await page.goto('/#/sys-manage/' + path)
+    const row = page.locator('.content-card tbody tr').first()
+    const identity = row.getByText(name, { exact: true })
+    await expect(identity).toBeInViewport({ ratio: 1 })
+    // 真实命中测试，防止名称存在于 DOM 但被固定按钮覆盖。
+    await identity.click({ trial: true, timeout: 4000 })
+    const edit = row.getByRole('button', { name: '编辑', exact: true })
+    await edit.scrollIntoViewIfNeeded()
+    await edit.click({ trial: true, timeout: 4000 })
+  })
+}
+test('暗色禁用行的固定操作单元格覆盖下方滚动的文字', async ({ page }) => {
+  await page.addInitScript(() => localStorage.setItem('theme-mode', 'dark'))
+  await page.setViewportSize({ width: 1440, height: 900 })
+  await page.goto('/#/sys-manage/user-manage')
+  const actions = page
+    .locator('tr.disabled-row td.c-table-actions-column')
+    .first()
+  await expect(actions).toBeVisible()
+  const buttons = actions.getByRole('button')
+  await expect(buttons).toHaveCount(4)
+  const tops = await buttons.evaluateAll(items =>
+    items.map(item => Math.round(item.getBoundingClientRect().top))
+  )
+  expect(new Set(tops).size).toBe(1)
+  await expect(actions).toHaveCSS('position', 'sticky')
+  await expect(actions).toHaveCSS('background-color', /^rgb\(/)
+})
+test('窄屏账户资料、城市选择和防抖按钮可完整显示', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/account/profile')
+  await expect(page.locator('.info-row').last()).toBeInViewport({ ratio: 1 })
+  await page.goto('/#/demo/city')
+  const cards = page.locator('.city-demo-page .demo-card')
+  await expect(cards.nth(1)).toBeVisible()
+  await expect
+    .poll(() =>
+      cards.evaluateAll(
+        ([first, second]) =>
+          second.getBoundingClientRect().top >=
+          first.getBoundingClientRect().bottom
+      )
+    )
+    .toBe(true)
+  await page.goto('/#/directives/debounce-direct')
+  const button = page.getByRole('button', {
+    name: '防抖按钮 (300ms)',
+    exact: true,
+  })
+  await expect(button).toBeInViewport({ ratio: 1 })
+  await button.click()
+  await expect(
+    page.getByText('点击计数: 1', { exact: true }).first()
+  ).toBeVisible()
 })

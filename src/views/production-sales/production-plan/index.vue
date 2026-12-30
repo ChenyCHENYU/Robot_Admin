@@ -86,50 +86,6 @@
           </C_DataPicker>
         </template>
       </C_FormSearch>
-      <section
-        class="ps-panel plan-picker-tools"
-        aria-label="生产计划选择"
-      >
-        <C_DataPicker
-          v-bind="pickerBindings"
-          :popup="{ width: 560, maxHeight: 280 }"
-          placeholder="输入计划号或客户，快速定位"
-          title="快捷计划定位"
-          presentation="popover"
-          commit-on-select
-        />
-        <C_DataPicker
-          v-model="batchPlanValue"
-          :source="batchPlanSource"
-          :columns="PLAN_PICKER_COLUMNS"
-          :max-selection="20"
-          title="批量核对计划编号"
-          multiple
-          batch-paste
-        >
-          <template #trigger="{ open, disabled }">
-            <NButton
-              size="small"
-              :disabled="disabled"
-              @click="open"
-            >
-              <template #icon>
-                <C_Icon
-                  name="mdi:clipboard-list-outline"
-                  size="1em"
-                  aria-hidden="true"
-                />
-              </template>
-              批量核对计划
-            </NButton>
-          </template>
-        </C_DataPicker>
-        <span
-          class="ps-footnote"
-          role="status"
-          >{{ batchHint }}</span
-        >
-      </section>
       <div class="plan-workspace">
         <aside
           class="ps-panel plan-resources"
@@ -157,7 +113,14 @@
             class="ps-panel"
             aria-label="排产计划台账"
             ><header class="ps-panel-heading"
-              ><h2>排产计划台账</h2
+              ><h2
+                >排产计划台账
+                <span class="plan-scope">
+                  {{ lineLabel }}
+                  <template v-if="readyToRelease">
+                    · {{ readyToRelease }} 项可下达</template
+                  >
+                </span></h2
               ><span
                 >{{ displayedCount }} 项 · 已选
                 {{ selectedPlans.length }} 项</span
@@ -165,12 +128,50 @@
             >
             <div class="ps-toolbar plan-ledger-toolbar">
               <C_ActionBar :actions="ledgerActions" />
-              <span class="plan-scope">
-                {{ lineLabel }}
-                <template v-if="readyToRelease">
-                  · {{ readyToRelease }} 项可下达</template
+              <section
+                class="plan-picker-tools"
+                aria-label="生产计划选择"
+              >
+                <C_DataPicker
+                  v-bind="pickerBindings"
+                  :popup="{ width: 560, maxHeight: 280 }"
+                  placeholder="输入计划号或客户，快速定位"
+                  title="快捷计划定位"
+                  presentation="popover"
+                  commit-on-select
+                />
+                <C_DataPicker
+                  v-model="batchPlanValue"
+                  :source="batchPlanSource"
+                  :columns="PLAN_PICKER_COLUMNS"
+                  :max-selection="20"
+                  title="批量核对计划编号"
+                  multiple
+                  batch-paste
                 >
-              </span>
+                  <template #trigger="{ open, disabled }">
+                    <NButton
+                      size="small"
+                      :disabled="disabled"
+                      @click="open"
+                    >
+                      <template #icon>
+                        <C_Icon
+                          name="mdi:clipboard-list-outline"
+                          size="1em"
+                          aria-hidden="true"
+                        />
+                      </template>
+                      批量核对计划
+                    </NButton>
+                  </template>
+                </C_DataPicker>
+                <span
+                  class="plan-batch-hint"
+                  role="status"
+                  >{{ batchHint }}</span
+                >
+              </section>
             </div>
             <div
               class="ps-grid plan-main-grid"
@@ -727,7 +728,7 @@
       return `已核对 ${labels.length} 项 · ${labels.join('、')}`
     const example = rows.value[0]?.planNo
     return example
-      ? `可复制计划号 ${example}，在批量选择中按行粘贴。`
+      ? `可复制计划号 ${example}，支持按行粘贴。`
       : '可在批量选择中按行粘贴计划号。'
   })
 

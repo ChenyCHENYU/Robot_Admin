@@ -16,7 +16,7 @@
     <img
       v-if="reduceMotion || videoFailed"
       class="menu-top__logo"
-      :src="logoPoster"
+      :src="reduceMotion ? '/robot-admin.svg' : logoPoster"
       width="36"
       height="36"
       alt=""

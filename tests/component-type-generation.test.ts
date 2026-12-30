@@ -19,6 +19,10 @@ test('空入口两次生成仍保留完整库组件与组合函数类型，不�
     const first = await readFile(join(directory, 'components.d.ts'), 'utf8')
     // 模拟窄入口覆盖，第二次准备不能只在旧文件后追加而遗漏或保留过期登记。
     await writeFile(join(directory, 'components.d.ts'), 'export {}\n')
+    await writeFile(
+      join(directory, 'auto-imports.d.ts'),
+      'declare global {\n  const useRetired: () => void\n}\n'
+    )
     await prepareTypes(directory)
     const second = await readFile(join(directory, 'components.d.ts'), 'utf8')
     for (const name of componentNames) {
@@ -36,6 +40,8 @@ test('空入口两次生成仍保留完整库组件与组合函数类型，不�
     expect(first).not.toContain('/views/')
     expect(second).not.toContain('/views/')
     const auto = await readFile(join(directory, 'auto-imports.d.ts'), 'utf8')
+    expect(auto).not.toContain('useRetired')
+    expect(auto).toContain('useDictLabels')
     expect(auto).toContain("typeof import('vue')['ref']")
     expect(auto).toContain("typeof import('naive-ui')['useMessage']")
   } finally {

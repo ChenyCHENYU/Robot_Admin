@@ -138,6 +138,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import {
     PERMISSION_COLUMNS,
     TRANSFER_SCENES,
@@ -147,6 +148,7 @@
     type TransferScene,
   } from './data'
   defineOptions({ name: 'Demo52Transfer' })
+  addCollection(__TRANSFER_ICONS__)
   const activeScene = ref<TransferScene>('permission')
   const filterable = ref(true)
   const showSelectAll = ref(true)

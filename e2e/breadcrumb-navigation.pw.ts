@@ -127,11 +127,11 @@ for (const theme of ['light', 'dark'] as const) {
     await page.screenshot({ path: info.outputPath(`breadcrumb-${theme}.png`) })
 
     await panel(page)
-      .getByRole('treeitem', { name: 'Expand表格', exact: true })
+      .getByRole('treeitem', { name: '展开行表格', exact: true })
       .click()
     await expect(page).toHaveURL(new RegExp(`#${expandedTablePath}$`))
     await expect(page.locator('.table-expand-demo')).toBeVisible()
-    await expect(nav.locator('[aria-current="page"]')).toHaveText('Expand表格')
+    await expect(nav.locator('[aria-current="page"]')).toHaveText('展开行表格')
     await expect(panel(page)).toBeHidden()
   })
 }
@@ -159,7 +159,7 @@ test('Escape 返回触发焦点，切换目录和历史导航关闭旧菜单', a
 
   await directory.click()
   await panel(page)
-    .getByRole('treeitem', { name: 'Expand表格', exact: true })
+    .getByRole('treeitem', { name: '展开行表格', exact: true })
     .click()
   await expect(page).toHaveURL(new RegExp(`#${expandedTablePath}$`))
   directory = breadcrumb(page).getByRole('button', {

@@ -107,17 +107,15 @@ export const createEventsOption = (
   series: [
     {
       type: 'bar',
+      colorBy: 'data',
       barMaxWidth: 18,
       showBackground: true,
       backgroundStyle: { color: 'rgba(128,140,160,0.08)', borderRadius: 6 },
       itemStyle: { borderRadius: [0, 6, 6, 0] },
       label: { show: true, position: 'right', color: 'inherit', fontSize: 11 },
-      data: Object.keys(eventLabels).map((type, index) => ({
-        value: summary?.events.find(item => item.type === type)?.count ?? 0,
-        itemStyle: {
-          color: ['#5486e8', '#35a795', '#df9b53', '#9474d1', '#5fa3be'][index],
-        },
-      })),
+      data: Object.keys(eventLabels).map(
+        type => summary?.events.find(item => item.type === type)?.count ?? 0
+      ),
     },
   ],
 })

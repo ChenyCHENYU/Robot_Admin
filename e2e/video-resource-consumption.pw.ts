@@ -39,6 +39,15 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
       video.evaluate(element => (element as HTMLVideoElement).readyState)
     )
     .toBeGreaterThanOrEqual(1)
+  await expect
+    .poll(() => video.evaluate(el => (el as HTMLVideoElement).currentSrc))
+    .toContain('/menu-too-logo.webm')
+  const select = page.getByLabel('演示视频源')
+  await select.click()
+  await page.getByText('当前场景源', { exact: true }).click()
+  await expect
+    .poll(() => video.evaluate(el => (el as HTMLVideoElement).currentSrc))
+    .toContain('oceans.mp4')
   // 同源场景切换不应替换正在播放的原生媒体节点。
   await video.evaluate(element =>
     element.setAttribute('data-resource-instance', 'same-source')
@@ -47,7 +56,6 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
   await expect(video).toHaveAttribute('data-resource-instance', 'same-source')
   await page.getByRole('button', { name: /基础播放/ }).click()
   await expect(video).toHaveAttribute('data-resource-instance', 'same-source')
-  const select = page.getByLabel('演示视频源')
   await select.click()
   await page.getByText('项目内置视频（可离线）', { exact: true }).click()
   await expect

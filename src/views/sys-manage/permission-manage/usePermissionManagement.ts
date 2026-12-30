@@ -208,23 +208,19 @@ export function usePermissionManagement() {
   )
 
   const filteredData = computed<PermissionData[]>(() => {
-    let filtered = [...tableData.value]
-    if (searchForm.keyword) {
-      const k = searchForm.keyword.toLowerCase()
-      filtered = filtered.filter(
-        p =>
-          (p.name || '').toLowerCase().includes(k) ||
-          (p.code || '').toLowerCase().includes(k) ||
-          (p.description || '').toLowerCase().includes(k)
+    const { keyword, type, module, status } = searchForm
+    const query = keyword?.toLowerCase()
+    return tableData.value.filter(row => {
+      if (type && row.type !== type) return false
+      if (module && row.module !== module) return false
+      if (status !== null && row.status !== status) return false
+      return (
+        !query ||
+        [row.name, row.code, row.description].some(text =>
+          text?.toLowerCase().includes(query)
+        )
       )
-    }
-    if (searchForm.type)
-      filtered = filtered.filter(p => p.type === searchForm.type)
-    if (searchForm.module)
-      filtered = filtered.filter(p => p.module === searchForm.module)
-    if (searchForm.status !== null)
-      filtered = filtered.filter(p => p.status === searchForm.status)
-    return filtered
+    })
   })
 
   const searchResultText = computed(() =>
@@ -246,36 +242,15 @@ export function usePermissionManagement() {
     tableData.value.forEach(p => {
       if (p.status === 1) stats[p.type]++
     })
-    return [
-      {
-        type: 'module',
-        label: '模块权限',
-        value: stats.module,
-        icon: PERMISSION_TYPE_CONFIG.module.icon,
-        color: PERMISSION_TYPE_CONFIG.module.color,
-      },
-      {
-        type: 'function',
-        label: '功能权限',
-        value: stats.function,
-        icon: PERMISSION_TYPE_CONFIG.function.icon,
-        color: PERMISSION_TYPE_CONFIG.function.color,
-      },
-      {
-        type: 'button',
-        label: '按钮权限',
-        value: stats.button,
-        icon: PERMISSION_TYPE_CONFIG.button.icon,
-        color: PERMISSION_TYPE_CONFIG.button.color,
-      },
-      {
-        type: 'api',
-        label: 'API权限',
-        value: stats.api,
-        icon: PERMISSION_TYPE_CONFIG.api.icon,
-        color: PERMISSION_TYPE_CONFIG.api.color,
-      },
-    ]
+    return Object.entries(PERMISSION_TYPE_CONFIG).map(
+      ([type, { text, icon, color }]) => ({
+        type,
+        label: text,
+        value: stats[type],
+        icon,
+        color,
+      })
+    )
   })
 
   const activeTempAuthCount = computed(
@@ -441,7 +416,7 @@ export function usePermissionManagement() {
             {
               key: 'copy',
               label: '复制',
-              icon: 'material-symbols:content-copy',
+              icon: 'mdi:content-copy',
               type: 'info' as const,
               onClick: (row: PermissionData) => copyPermission(row),
             },
@@ -450,9 +425,7 @@ export function usePermissionManagement() {
               label: (row: PermissionData) =>
                 row.status === 1 ? '禁用' : '启用',
               icon: (row: PermissionData) =>
-                row?.status === 1
-                  ? 'material-symbols:pause'
-                  : 'material-symbols:play-arrow',
+                row?.status === 1 ? 'mdi:pause' : 'mdi:play',
               type: (row: PermissionData): 'warning' | 'success' =>
                 row?.status === 1 ? 'warning' : 'success',
               onClick: (row: PermissionData) => togglePermissionStatus(row),
@@ -1038,7 +1011,7 @@ export function usePermissionManagement() {
                   onClick: generateCode,
                   'aria-label': '生成权限编码',
                 },
-                () => h(C_Icon, { name: 'material-symbols:auto-fix', size: 14 })
+                () => h(C_Icon, { name: 'mdi:auto-fix', size: 14 })
               )
             : null,
       }),

@@ -34,7 +34,7 @@
           </div>
           <div class="security-item-action">
             <NSwitch
-              v-if="!item.action"
+              v-if="item.key === 'twoFactor'"
               :value="item.enabled"
               :loading="updatingSettingKeys.has(item.key)"
               :disabled="!mockMode"
@@ -47,14 +47,11 @@
             >
               {{ item.action }}
             </NButton>
-            <NButton
+            <NText
               v-else
-              :disabled="!mockMode"
-              size="small"
-              @click="handleAction(item.key)"
+              depth="3"
+              >只读</NText
             >
-              {{ item.action }}
-            </NButton>
           </div>
         </div>
       </div>
@@ -219,11 +216,6 @@
     } finally {
       updatingSettingKeys.delete(key)
     }
-  }
-
-  /** 操作按钮 */
-  const handleAction = (key: string) => {
-    message.info(`${key} 功能开发中...`)
   }
 
   const passwordConfig: FormConfig<ChangePasswordForm> = {

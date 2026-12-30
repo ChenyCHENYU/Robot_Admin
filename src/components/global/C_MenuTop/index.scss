@@ -23,11 +23,7 @@
     height: 36px;
     object-fit: contain;
     border-radius: 8px;
-    background: radial-gradient(
-      ellipse,
-      rgb(109 177 255 / 32%),
-      transparent 74%
-    );
+    background: color-mix(in srgb, var(--app-menu-text) 10%, transparent);
   }
 
   &__copy {
@@ -40,10 +36,10 @@
   &__title {
     overflow: hidden;
     color: #e6edfc;
-    font-size: 15px;
+    font-size: 16px;
     font-weight: 650;
     line-height: 20px;
-    letter-spacing: 0.3px;
+    letter-spacing: -0.3px;
     text-overflow: ellipsis;
     white-space: nowrap;
   }

@@ -11,22 +11,7 @@ import type {
   NotificationAttachment,
   NotificationRecord,
 } from '@/api/notifications.contract'
-import { sanitizeNotificationHtml } from '@/utils/d_notificationHtml'
-import { workflowHistoryLabels } from './approvalViewerSource'
 import { downloadNotificationAttachment } from '@/api/notifications.attachments'
-import { CATEGORY_OPTIONS, formatMessageTime, getOptionLabel } from '../../data'
-import {
-  getNotificationIcon,
-  getNotificationTopic,
-  getNotificationTopicLabel,
-  getNotificationTaskLabel,
-  getNotificationTaskTone,
-  getNotificationWorkflowLabel,
-  getNotificationWorkflowTone,
-  getNotificationWorkflowRelationLabel,
-  getNotificationPriorityLabel,
-  getNotificationPriorityTone,
-} from '@/utils/d_notificationPresentation'
 import { useMessageDetailActions } from './useMessageDetailActions'
 
 /** 管理当前视图的独立加载、命令与生命周期。 */
@@ -202,23 +187,8 @@ export function useMessageDetail(props: Readonly<{ id: string | null }>) {
     load,
     ...actions,
     downloadAttachment,
-    CATEGORY_OPTIONS,
-    formatMessageTime,
-    getOptionLabel,
-    sanitizeNotificationHtml,
     workflow,
     isOverdue,
     taskDescription,
-    historyLabels: workflowHistoryLabels,
-    getNotificationIcon,
-    getNotificationTopic,
-    getNotificationTopicLabel,
-    getNotificationTaskLabel,
-    getNotificationTaskTone,
-    getNotificationWorkflowLabel,
-    getNotificationWorkflowTone,
-    getNotificationWorkflowRelationLabel,
-    getNotificationPriorityLabel,
-    getNotificationPriorityTone,
   }
 }

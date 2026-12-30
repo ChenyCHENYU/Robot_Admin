@@ -147,3 +147,16 @@ test('文档站拒绝父来源时不绕过策略，仍可在新窗口阅读', as
   expect(await popup.evaluate(() => window.opener)).toBeNull()
   await popup.close()
 })
+test('自动打开被拦截后仍可主动访问外部文档', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    window.open = () => null
+  })
+  await page.goto('/#/iframe/online-docs')
+  const link = page.getByRole('link', { name: '在新窗口打开' })
+  await expect(link).toBeVisible()
+  await expect(link).toHaveAttribute('href', docsOrigin + '/')
+  await expect(link).toHaveAttribute('target', '_blank')
+  await expect(link).toHaveAttribute('rel', 'noopener noreferrer')
+  await expect(page).toHaveURL('/#/iframe/online-docs')
+})

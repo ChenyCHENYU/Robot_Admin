@@ -1,6 +1,5 @@
 .permission-demo-page {
-  padding: 24px;
-  min-height: 100vh;
+  padding: clamp(0px, 4vw - 20px, 24px);
 }
 
 // 用户选项样式

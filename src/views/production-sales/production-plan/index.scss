@@ -12,22 +12,51 @@
   box-shadow: none;
 }
 .plan-picker-tools {
+  flex: 1 1 390px;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
-  gap: 8px 12px;
-  padding: 8px 12px;
-
+  gap: 6px 10px;
+  min-width: 0;
+  > :nth-child(2) {
+    width: fit-content;
+    flex: none;
+  }
   > :first-child {
-    flex: 0 1 260px;
+    flex: 0 1 300px;
     min-width: 0;
   }
-
-  .ps-footnote {
-    flex: 1 1 260px;
-    min-width: 0;
+}
+.plan-batch-hint {
+  flex: 1 1 210px;
+  font-size: 11px;
+  color: var(--app-text-secondary);
+  overflow-wrap: anywhere;
+}
+.plan-page .ps-metrics {
+  margin: 0;
+  padding-block: 10px;
+  > div {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 4px 10px;
+    align-items: baseline;
+    padding-inline: 14px;
+  }
+  dt {
     margin: 0;
-    overflow-wrap: anywhere;
+  }
+  dd {
+    font-size: 18px;
+  }
+}
+@media (max-height: 780px) and (min-width: 1001px) {
+  .plan-page {
+    gap: 8px;
+    padding-block-start: 6px;
+    .business-page-heading__eyebrow {
+      display: none;
+    }
   }
 }
 .plan-workspace {
@@ -91,9 +120,14 @@
 }
 .plan-ledger-toolbar {
   min-height: 42px;
+  align-items: flex-start;
+  > :first-child {
+    margin-top: 2px;
+  }
 }
 .plan-scope {
-  margin-inline-start: auto;
+  font-size: 11px;
+  font-weight: 400;
   color: var(--app-text-secondary);
 }
 .plan-heat-context,

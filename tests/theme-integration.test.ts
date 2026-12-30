@@ -168,18 +168,18 @@ describe('theme integration', () => {
       borderRadius: 'large',
     })
     expect(environment.attributes.get('data-theme')).toBe('light')
-    expect(themeStore.themeOverrides.common?.bodyColor).toBe('#ffffff')
+    expect(themeStore.themeOverrides.common?.bodyColor).toBe('#f4f6fb')
     expect(themeStore.themeOverrides.common?.primaryColor).toBe('#f5222d')
 
     await themeStore.setMode('dark')
     await nextTick()
     expect(themeStore.isDark).toBe(true)
     expect(settingsStore.themeMode).toBe('dark')
-    expect(themeStore.themeOverrides.common?.bodyColor).toBe('#1c1c1c')
+    expect(themeStore.themeOverrides.common?.bodyColor).toBe('#0d1421')
 
     themeStore.setMenuTheme('standard')
     expect(environment.attributes.get('data-menu-theme')).toBe('standard')
-    expect(environment.styles.get('--app-menu-bg')).toBe('#1c1c1c')
+    expect(environment.styles.get('--app-menu-bg')).toBe('#161f30')
 
     settingsStore.primaryColor = '#52c41a'
     settingsStore.borderRadius = 'small'
@@ -193,6 +193,25 @@ describe('theme integration', () => {
       primaryColor: '#52c41a',
       borderRadius: 'small',
     })
+  })
+
+  test('暗色品牌色随模式还原，自选色和持久化值不被改写', async () => {
+    const settings = s_settingsStore()
+    const theme = s_themeStore()
+    theme.init()
+    settings.primaryColor = '#305ae8'
+    expect(theme.themeOverrides.common?.primaryColor).toBe('#305ae8')
+    await theme.setMode('dark')
+    expect(theme.themeOverrides.common?.primaryColor).toBe('#91aeff')
+    expect(settings.primaryColor).toBe('#305ae8')
+    settings.primaryColor = '#087667'
+    expect(theme.themeOverrides.common?.primaryColor).toBe('#51d7bf')
+    await theme.setMode('light')
+    expect(theme.themeOverrides.common?.primaryColor).toBe('#087667')
+    expect(theme.themeOverrides.common?.bodyColor).toBe('#f3f6f4')
+    settings.primaryColor = '#a16207'
+    await theme.setMode('dark')
+    expect(theme.themeOverrides.common?.primaryColor).toBe('#a16207')
   })
 
   test('暗黑科技风格拒绝不兼容的亮色状态且卸载时清理菜单副作用', async () => {

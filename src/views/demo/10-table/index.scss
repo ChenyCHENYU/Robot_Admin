@@ -6,7 +6,8 @@
  */
 // ================= 页面布局样式 =================
 .table-demo-page {
-  padding: 20px;
+  container-type: inline-size;
+  padding: clamp(0px, 4vw - 20px, 20px);
 
   .density-panel {
     margin-bottom: 16px;
@@ -71,9 +72,27 @@
 }
 
 // ================= 响应式适配 =================
-@media (max-width: 768px) {
+@container (max-width: 768px) {
   .table-demo-page {
-    padding: 12px;
+    .mode-selection {
+      padding: 8px;
+      :deep(.n-radio-group) {
+        display: flex;
+        height: auto;
+        flex-wrap: wrap;
+        gap: 6px;
+        .n-radio-group__splitor {
+          display: none;
+        }
+        .n-radio-button {
+          flex: auto;
+          padding-inline: 8px;
+          text-align: center;
+          border-inline: 1px solid var(--n-button-border-color);
+          border-radius: var(--n-button-border-radius);
+        }
+      }
+    }
 
     .controls-row {
       flex-direction: column;
@@ -84,5 +103,11 @@
         display: none;
       }
     }
+  }
+}
+@container (max-width: 520px) {
+  .table-demo-page :deep(.c-table-actions-column) {
+    position: static;
+    box-shadow: none;
   }
 }

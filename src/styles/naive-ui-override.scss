@@ -24,6 +24,23 @@
   border-bottom-left-radius: 0 !important;
 }
 
+// 角色、权限等复合列只压缩标签文字，始终保留剩余数量。
+.c-table-wrapper .table-tag-group {
+  max-width: 100%;
+  vertical-align: middle;
+
+  .n-tag {
+    min-width: 0;
+  }
+  .n-tag__content {
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+  .tag-count {
+    flex-shrink: 0;
+  }
+}
+
 // 产销只读详情在 Teleport 后仍使用相同的卡片内边距与独立滚动区。
 .n-card.ps-detail-modal {
   width: min(var(--ps-detail-width, 720px), calc(100vw - 32px));
@@ -45,5 +62,36 @@
 
   .mach-root {
     --mach-primary: var(--app-primary);
+  }
+}
+// theme 0.6.1 的三个风格读取此变量；仅在控件自身对齐 Provider，不改卡片与浮层圆角。
+html[data-design-style] {
+  :is(.n-input, .n-base-selection, .n-button) {
+    --dt-radius-sm: var(--app-radius);
+  }
+  :is(.n-input--small-size, .n-button--small-type) {
+    --dt-radius-sm: var(--app-radius-small);
+  }
+}
+// Header 和布局插槽都使用标签栏，焦点和活动线不改变标签宽度。
+[data-guide='tags'] {
+  --tag-active-bg: transparent;
+  --tag-active-hover-bg: var(--app-hover-bg);
+
+  .tags-view-container .n-tag {
+    height: 34px;
+    border: 0;
+    border-radius: 0;
+    box-shadow: none;
+    font-size: 13px;
+    transform: none;
+
+    &::before,
+    .n-tag__border {
+      display: none;
+    }
+    &.is-active {
+      box-shadow: inset 0 -2px var(--app-primary);
+    }
   }
 }

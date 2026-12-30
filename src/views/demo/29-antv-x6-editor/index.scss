@@ -61,38 +61,7 @@ dl {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 12px;
-  margin-bottom: 18px;
-  button {
-    display: flex;
-    align-items: center;
-    gap: 14px;
-    padding: 16px;
-    border: 1px solid var(--app-border-default);
-    border-radius: 12px;
-    background: var(--app-bg-content);
-    color: var(--app-text-secondary);
-    text-align: left;
-    cursor: pointer;
-    strong {
-      display: block;
-      font-size: 13px;
-      color: var(--app-text-primary);
-    }
-    small {
-      display: block;
-      margin-top: 5px;
-      font-size: 11px;
-    }
-    &[aria-pressed='true'] {
-      color: var(--app-primary);
-      border-color: var(--app-primary);
-      background: color-mix(
-        in srgb,
-        var(--app-primary) 6%,
-        var(--app-bg-content)
-      );
-    }
-  }
+  @include workspace.canvas-scenarios;
 }
 .diagram-canvas :deep(.bpmn-layout) {
   padding: 0;

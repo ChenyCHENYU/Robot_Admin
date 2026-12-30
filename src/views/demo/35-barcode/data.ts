@@ -93,9 +93,6 @@ export const COLOR_PRESETS = [
   { label: '深蓝浅蓝', value: '#002766', background: '#e6f7ff' },
 ]
 
-// 文本位置选项
-export type TextPosition = NonNullable<BarcodeProps['textPosition']>
-
 type EditableBarcode = Required<
   Pick<
     BarcodeProps,

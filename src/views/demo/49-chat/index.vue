@@ -175,6 +175,7 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import type { ChatSource } from '@robot-admin/naive-ui-components/C_Chat'
   import {
     ASSISTANT_CHECKS,
@@ -185,6 +186,7 @@
   import { useChatConversation } from './useChatConversation'
 
   defineOptions({ name: 'Demo49Chat' })
+  addCollection(__CHAT_ICONS__)
   const message = useMessage()
   const { conversation, attachments } = useChatConversation()
   const fileInput = ref<HTMLInputElement>()

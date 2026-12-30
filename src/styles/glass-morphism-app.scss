@@ -5,142 +5,45 @@
  * @Description: 精致风格的项目背景与卡片适配；组件及浮层效果由主题包统一管理
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  *
- * 作用域：[data-design-style="glass-morphism"]
- * 与 @robot-admin/theme 0.6.1 的精致风格一致，常驻卡片不进行背景采样。
- * 卡片头部的 blur 会在 Chrome 中导致跨区域合成丢失，DOM 可见但内容不绘制。
- * 不在项目中重复叠加主题包的 Modal / Drawer / Popover 模糊层。
- * 不影响：菜单系统（由 data-menu-theme 独立控制）
+ * 常驻卡片不采样背景，浮层效果交给主题包。
  */
+html[data-design-style='glass-morphism'] {
+  --dt-body-bg: var(--app-bg-layout);
+  --dt-card-border: var(--app-border-light);
+  --dt-card-shadow: 0 1px 3px rgb(15 35 70 / 4%);
+  --dt-overlay-bg: color-mix(in srgb, var(--app-bg-content) 94%, transparent);
 
-/* ===========================================
- * Layer 1: 布局背景 — 让玻璃效果有层次感
- * =========================================== */
-
-/**
- * 亮色 + 玻璃风格：柔和的渐变底色
- * 玻璃组件需要非纯白底色才能体现通透质感
- */
-[data-design-style='glass-morphism'] body {
-  background: linear-gradient(
-    135deg,
-    #e8eef5 0%,
-    #f0f4f8 40%,
-    #eae8f5 70%,
-    #f0f4f8 100%
-  );
-  background-attachment: fixed;
-}
-
-/**
- * 暗色 + 玻璃风格：深邃的渐变底色
- */
-[data-design-style='glass-morphism'][data-theme='dark'] body {
-  background: linear-gradient(
-    135deg,
-    #0f172a 0%,
-    #1a1625 40%,
-    #0f172a 70%,
-    #151520 100%
-  );
-  background-attachment: fixed;
-}
-
-/* ===========================================
- * Layer 2: 内容区域增强
- * =========================================== */
-
-/**
- * 布局内容区（.layout-content / .n-layout-content）
- * 继承透明背景，让底层渐变穿透
- */
-[data-design-style='glass-morphism'] {
-  .n-layout,
-  .n-layout-content {
-    background-color: transparent !important;
+  .layout-container :is(.app-content, .n-layout .n-layout-scroll-container) {
+    background-color: var(--app-bg-layout);
   }
 
-  /* 内容区域容器 — 不遮挡底层渐变 */
-  .layout-container .n-layout-content {
-    background-color: transparent !important;
+  .layout-footer {
+    font-size: 12px;
+    color: var(--app-text-tertiary);
   }
-}
 
-/* ===========================================
- * Layer 3: NCard 头部 — 分隔与间距
- * =========================================== */
+  // 卡片内的表格和工具栏共用外层边界。
+  .n-card :is(.c-table-wrapper, .c-action-bar) {
+    box-shadow: none;
+    border: 0;
+  }
 
-[data-design-style='glass-morphism'] {
-  /* 用底色和细线形成分隔，不创建常驻 backdrop 合成层。 */
   .n-card-header {
-    background: rgba(255, 255, 255, 0.15) !important;
-    border-bottom: 1px solid rgba(200, 200, 200, 0.2) !important;
-    border-radius: 12px 12px 0 0;
-    margin-bottom: 0 !important;
-    // 允许弹窗等组件通过原生 headerStyle 按密度设置留白。
     padding: 14px 20px;
   }
-}
 
-[data-design-style='glass-morphism'][data-theme='dark'] {
-  .n-card-header {
-    background: rgba(255, 255, 255, 0.04) !important;
-    border-bottom: 1px solid rgba(255, 255, 255, 0.08) !important;
-  }
-}
-
-/* ===========================================
- * Layer 4: custom-card 适配拟态玻璃
- * =========================================== */
-
-[data-design-style='glass-morphism'] {
   .custom-card {
-    border-radius: var(--dt-radius, 12px);
-    background: var(--app-bg-content, #fff);
-    border: 1px solid var(--dt-card-border, rgba(200, 200, 200, 0.35));
-    box-shadow: var(
-      --dt-card-shadow,
-      0 8px 32px rgba(0, 0, 0, 0.06),
-      inset 0 1px 1px rgba(255, 255, 255, 0.6)
-    );
-    transition:
-      transform 0.4s cubic-bezier(0.4, 0, 0.2, 1),
-      box-shadow 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+    background: var(--app-bg-content);
+    border: 1px solid var(--dt-card-border);
+    border-radius: var(--dt-radius);
+    box-shadow: var(--dt-card-shadow);
 
-    /* 覆盖 custom.scss 中的渐变装饰条，改为玻璃反光条 */
     &::before {
-      height: 1px;
-      background: linear-gradient(
-        90deg,
-        transparent,
-        rgba(255, 255, 255, 0.5),
-        transparent
-      );
-      opacity: 1;
+      display: none;
     }
 
     &:hover {
-      transform: var(--dt-hover-lift, translateY(-3px));
-      box-shadow: var(--dt-card-hover-shadow, 0 12px 40px rgba(0, 0, 0, 0.1));
-    }
-  }
-
-  .custom-card-bg {
-    background: var(--app-bg-content, #fff);
-    border: 1px solid var(--dt-card-border, rgba(200, 200, 200, 0.35));
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.75);
-    }
-  }
-}
-
-[data-design-style='glass-morphism'][data-theme='dark'] {
-  .custom-card-bg {
-    background: var(--app-bg-content, #1c1c1c);
-    border-color: var(--dt-card-border, rgba(255, 255, 255, 0.12));
-
-    &:hover {
-      background: rgba(255, 255, 255, 0.12);
+      transform: none;
     }
   }
 }

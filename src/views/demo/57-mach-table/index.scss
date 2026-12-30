@@ -54,6 +54,14 @@
 
 .mach-scenario-tabs {
   min-width: 0;
+  overflow-x: auto;
+
+  :deep(.n-tabs-rail) {
+    min-width: max-content;
+  }
+  :deep(.n-tabs-tab) {
+    padding-inline: 10px;
+  }
 }
 
 .mach-scenario-bar {

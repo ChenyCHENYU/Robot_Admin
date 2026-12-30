@@ -49,16 +49,6 @@ export const PROFILE_FORM_OPTIONS: FormOption<ProfileFormData>[] = [
   { prop: 'bio', label: '简介', type: 'input', placeholder: '一句话介绍自己' },
 ]
 
-// ==================== 默认表单数据 ====================
-export const DEFAULT_PROFILE_FORM: ProfileFormData = {
-  username: '',
-  nickname: '',
-  email: '',
-  phone: '',
-  bio: '',
-  avatar: '',
-}
-
 // ==================== Mock 数据 ====================
 export const MOCK_PROFILE: ProfileInfo = {
   username: 'CHENY',

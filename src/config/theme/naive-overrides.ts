@@ -9,73 +9,9 @@
  */
 
 import type { GlobalThemeOverrides } from '@robot-admin/theme/naive'
-import { LIGHT_MENU, DARK_MENU, EMPTY_STATE_COLORS } from './tokens'
+import { SIDEBAR_BACKGROUND, EMPTY_STATE_COLORS } from './tokens'
 
 export type { GlobalThemeOverrides } from '@robot-admin/theme/naive'
-
-/**
- * 亮色模式菜单配置
- * 基于 Token 系统，消除硬编码
- */
-const lightMenuConfig: GlobalThemeOverrides['Menu'] = {
-  color: LIGHT_MENU.background,
-  scrollbarColor: LIGHT_MENU.scrollbar,
-  scrollbarColorHover: LIGHT_MENU.scrollbar,
-
-  itemTextColor: LIGHT_MENU.itemText,
-  itemTextColorHover: LIGHT_MENU.itemTextHover,
-  itemTextColorActive: LIGHT_MENU.itemTextActive,
-  itemTextColorActiveHover: LIGHT_MENU.itemTextActiveHover,
-  itemTextColorChildActive: LIGHT_MENU.itemTextActive,
-
-  itemIconColor: LIGHT_MENU.itemIcon,
-  itemIconColorHover: LIGHT_MENU.itemIconHover,
-  itemIconColorActive: LIGHT_MENU.itemIconActive,
-  itemIconColorActiveHover: LIGHT_MENU.itemTextActiveHover,
-  itemIconColorChildActive: LIGHT_MENU.itemIconActive,
-
-  arrowColor: LIGHT_MENU.itemIcon,
-  arrowColorHover: LIGHT_MENU.itemIconHover,
-  arrowColorActive: LIGHT_MENU.itemIconActive,
-  arrowColorChildActive: LIGHT_MENU.itemIconActive,
-
-  itemColorActive: LIGHT_MENU.itemBgActive,
-  itemColorActiveHover: LIGHT_MENU.itemBgActive,
-  itemColorActiveCollapsed: LIGHT_MENU.itemBgActive,
-  itemColorHover: LIGHT_MENU.itemBgHover,
-
-  itemHeight: '44px',
-}
-
-/**
- * 暗色模式菜单配置
- * 基于 Token 系统，消除硬编码
- */
-const darkMenuConfig: GlobalThemeOverrides['Menu'] = {
-  itemTextColor: DARK_MENU.itemText,
-  itemTextColorHover: DARK_MENU.itemTextHover,
-  itemTextColorActive: DARK_MENU.itemTextActive,
-  itemTextColorActiveHover: DARK_MENU.itemTextActiveHover,
-  itemTextColorChildActive: DARK_MENU.itemTextActive,
-
-  itemIconColor: DARK_MENU.itemIcon,
-  itemIconColorHover: DARK_MENU.itemIconHover,
-  itemIconColorActive: DARK_MENU.itemIconActive,
-  itemIconColorActiveHover: DARK_MENU.itemIconHover,
-  itemIconColorChildActive: DARK_MENU.itemIconActive,
-
-  arrowColor: DARK_MENU.itemIcon,
-  arrowColorHover: DARK_MENU.itemIconHover,
-  arrowColorActive: DARK_MENU.itemIconActive,
-  arrowColorChildActive: DARK_MENU.itemIconActive,
-
-  itemColorActive: DARK_MENU.itemBgActive,
-  itemColorActiveHover: DARK_MENU.itemBgActive,
-  itemColorActiveCollapsed: DARK_MENU.itemBgActive,
-  itemColorHover: DARK_MENU.itemBgHover,
-
-  itemHeight: '44px',
-}
 
 /** 仅统一 Dialog 原生 small 操作按钮；普通按钮及显式 medium/large 不受影响。 */
 const dialogConfig: GlobalThemeOverrides['Dialog'] = {
@@ -90,37 +26,15 @@ const dialogConfig: GlobalThemeOverrides['Dialog'] = {
   },
 }
 
-/**
- * 亮色主题全局配置
- * 包含通用属性和各组件在亮色模式下的配置
- */
-export const lightThemeOverrides: GlobalThemeOverrides = {
-  // 通用颜色与控件圆角由组件主题工厂统一生成；这里只保留应用特有细节。
-  Menu: lightMenuConfig,
-  Dialog: dialogConfig,
-  Empty: { iconColor: EMPTY_STATE_COLORS.light },
-
-  // 扩展：Card 组件配置
-  Card: {
-    borderRadius: '8px',
-    paddingMedium: '16px',
-  },
+/** 全局共用密度与弹窗设置，菜单选中态交给侧栏实例。 */
+function overrides(mode: 'light' | 'dark'): GlobalThemeOverrides {
+  return {
+    Menu: { color: SIDEBAR_BACKGROUND[mode], itemHeight: '44px' },
+    Dialog: dialogConfig,
+    Empty: { iconColor: EMPTY_STATE_COLORS[mode] },
+    Card: { borderRadius: '8px', paddingMedium: '16px' },
+  }
 }
 
-/**
- * 暗色主题全局配置
- * 包含通用属性和各组件在暗色模式下的配置
- */
-const darkThemeOverridesConfig: GlobalThemeOverrides = {
-  Menu: darkMenuConfig,
-  Dialog: dialogConfig,
-  Empty: { iconColor: EMPTY_STATE_COLORS.dark },
-
-  // 扩展：Card 组件配置
-  Card: {
-    borderRadius: '8px',
-    paddingMedium: '16px',
-  },
-}
-
-export const darkThemeOverrides = darkThemeOverridesConfig
+export const lightThemeOverrides = overrides('light')
+export const darkThemeOverrides = overrides('dark')
