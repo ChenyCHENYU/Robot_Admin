@@ -1,3 +1,4 @@
+import { robotBrand } from '@/robot-brand'
 /*
  * @Author: ChenYu ycyplus@gmail.com
  * @Date: 2025-05-23 15:09:59
@@ -226,7 +227,7 @@ export const s_userStore = defineStore('user', {
         this.clearSession()
 
         // 2. 重置页面标题
-        document.title = import.meta.env.VITE_APP_TITLE
+        document.title = robotBrand.title
 
         // 3. 清理动态路由和权限快照（保留主题、语言等用户偏好）
         const { clearExistingRoutes } = await import('@/router/dynamicRouter')
