@@ -7,52 +7,12 @@
  * @Description: 进度步骤条组件演示页面样式
  * Copyright (c) 2025 by CHENY, All Rights Reserved 😎.
 */
+@use '../_shared/workspace';
 
 .steps-demo {
-  padding: 20px;
+  @include workspace.demo-cards;
 
-  // 网格布局
-  .demo-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 20px;
-    margin-top: 20px;
-
-    @media (max-width: 900px) {
-      grid-template-columns: 1fr;
-    }
-  }
-
-  // 卡片样式
   .demo-card {
-    border-radius: 12px !important;
-    transition: all 0.25s ease;
-
-    &:hover {
-      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
-    }
-
-    .card-header {
-      display: flex;
-      align-items: center;
-      justify-content: space-between;
-      margin-bottom: 8px;
-
-      h3 {
-        margin: 0;
-        font-size: 16px;
-        font-weight: 600;
-        color: var(--app-text-primary);
-      }
-    }
-
-    .card-desc {
-      margin: 0;
-      font-size: 13px;
-      color: var(--app-text-secondary);
-      line-height: 1.5;
-    }
-
     :deep(.n-card__content) {
       padding: 24px;
     }

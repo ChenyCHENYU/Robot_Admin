@@ -18,7 +18,7 @@
             v-model:value="view.ledger.searchModel.keyword"
             placeholder="搜索角色名称、编码、描述"
             clearable
-            style="width: 300px"
+            style="width: min(300px, 100%)"
             @keyup.enter="view.ledger.search"
           >
             <template #prefix>
@@ -429,7 +429,7 @@
       positive-text="应用模板"
       negative-text="取消"
       @positive-click="view.grants.applyTemplate"
-      style="width: 600px"
+      style="width: min(600px, calc(100vw - 32px))"
     >
       <div class="permission-templates">
         <NGrid
@@ -498,7 +498,7 @@
       :title="`${view.members.role?.name} - 用户列表`"
       positive-text="关闭"
       @positive-click="view.members.visible = false"
-      style="width: 800px"
+      style="width: min(800px, calc(100vw - 32px))"
     >
       <C_Table
         :columns="view.members.columns"
@@ -526,7 +526,7 @@
       v-model:show="view.comparison.visible"
       preset="dialog"
       title="角色权限对比"
-      style="width: 900px"
+      style="width: min(900px, calc(100vw - 32px))"
     >
       <NSpace
         vertical
@@ -574,7 +574,8 @@
         <!-- 对比结果 -->
         <template v-if="view.comparison.result">
           <NGrid
-            :cols="3"
+            cols="1 650:3"
+            :y-gap="12"
             :x-gap="12"
           >
             <NGi>

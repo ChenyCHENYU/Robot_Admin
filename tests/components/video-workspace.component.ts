@@ -76,6 +76,10 @@ test('同 URL 场景切换保留进度与播放状态，HLS 切换才重置展�
   const wrapper = mountPage()
   const player = wrapper.getComponent(PlayerProbe)
   const identity = player.vm.$.uid
+  expect(player.props('url')).toBe('/menu-too-logo.webm')
+  wrapper.getComponent(NSelect).vm.$emit('update:value', 'scene')
+  await flushPromises()
+  expect(player.props('url')).toBe(DEMO_SOURCES.mp4)
   player.vm.$emit('stateChange', 'playing')
   player.vm.$emit('timeUpdate', 35, 100)
   player.vm.$emit('progressUpdate', { completionPercent: 12 })
@@ -150,7 +154,12 @@ test('从头播放使用公开暂停与 seek 方法，保持同一个资源身�
 
 test('视频出错后从头播放不可用，保留切换至内置视频的恢复入口', async () => {
   const wrapper = mountPage()
-  wrapper.getComponent(PlayerProbe).vm.$emit('stateChange', 'error')
+  const player = wrapper.getComponent(PlayerProbe)
+  player.vm.$emit('stateChange', 'error')
+  await flushPromises()
+  await wrapper.get('.video-recovery button').trigger('click')
+  expect(player.props('url')).toBe(DEMO_SOURCES.mp4)
+  player.vm.$emit('stateChange', 'error')
   await flushPromises()
   expect(
     wrapper

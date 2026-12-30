@@ -9,39 +9,46 @@
   <SettingsDrawer
     v-model:show="visible"
     :actions="settingsActions"
+    :presets="presets"
+    :style="{
+      '--ra-settings-accent': 'var(--app-primary)',
+      '--ra-settings-menu': 'var(--app-menu-bg)',
+      '--ra-settings-menu-text': 'var(--app-menu-text)',
+    }"
+    @reset-appearance="themeStore.setMenuTheme('signature')"
   >
-    <template #appearance-prepend>
-      <div class="settings-section menu-style-section">
-        <div class="section-title">菜单风格</div>
-        <div class="menu-style-grid">
-          <button
-            v-for="preset in MENU_STYLE_OPTIONS"
-            :key="preset.type"
-            class="menu-style-card"
-            :class="{ active: themeStore.menuTheme === preset.type }"
-            @click="themeStore.setMenuTheme(preset.type)"
+    <template #appearance-prepend="{ settings, ...options }">
+      <div class="setting-item">
+        <span>菜单风格</span>
+        <NRadioGroup
+          aria-label="菜单风格"
+          name="ra-settings-menu"
+          :value="themeStore.menuTheme"
+          @update:value="themeStore.setMenuTheme"
+        >
+          <NRadioButton value="signature">个性</NRadioButton>
+          <NRadioButton value="standard">标准</NRadioButton>
+        </NRadioGroup>
+      </div>
+      <!-- 3.3.5 尚未提供自定义色板，正式升级后可移除。 -->
+      <div
+        v-if="!('presets' in options)"
+        class="setting-item"
+      >
+        <span>工作台配色</span>
+        <NButtonGroup size="small">
+          <NButton
+            v-for="item in brandColors"
+            :key="item.primaryColor"
+            :type="
+              settings.primaryColor === item.primaryColor
+                ? 'primary'
+                : 'default'
+            "
+            @click="settings.primaryColor = item.primaryColor"
+            >{{ item.name }}</NButton
           >
-            <div class="card-preview">
-              <div
-                class="preview-sidebar"
-                :style="{ background: preset.sidebarBg }"
-              >
-                <div
-                  class="preview-item active"
-                  :style="{ background: preset.activeBg }"
-                />
-                <div class="preview-item" />
-                <div class="preview-item" />
-              </div>
-              <div class="preview-content">
-                <div class="preview-header" />
-                <div class="preview-body" />
-              </div>
-            </div>
-            <span class="card-label">{{ preset.icon }} {{ preset.name }}</span>
-            <span class="card-desc">{{ preset.description }}</span>
-          </button>
-        </div>
+        </NButtonGroup>
       </div>
     </template>
   </SettingsDrawer>
@@ -50,9 +57,11 @@
 <script setup lang="ts">
   import {
     SettingsDrawer,
+    THEME_PRESETS,
     type SettingsDrawerActions,
   } from '@robot-admin/layout/naive'
-  import { s_themeStore, type MenuThemeType } from '@/stores/theme'
+  import { BRAND_BLUE, PINE_GREEN } from '@/config/theme/tokens'
+  import { s_themeStore } from '@/stores/theme'
 
   defineOptions({ name: 'CSettings' })
 
@@ -74,179 +83,9 @@
     reloadPage: () => window.location.reload(),
   }
 
-  /** 菜单风格选项（仅用于 UI 显示）。 */
-  const MENU_STYLE_OPTIONS: {
-    type: MenuThemeType
-    name: string
-    icon: string
-    description: string
-    sidebarBg: string
-    activeBg: string
-  }[] = [
-    {
-      type: 'signature',
-      name: '个性',
-      icon: '✨',
-      description: '深蓝品牌 · 清晰层级',
-      sidebarBg: '#0d1425',
-      activeBg: 'rgba(32, 128, 240, 0.18)',
-    },
-    {
-      type: 'standard',
-      name: '标准',
-      icon: '📋',
-      description: '经典明暗 · 跟随主题',
-      sidebarBg: '#ffffff',
-      activeBg: 'rgba(32, 128, 240, 0.08)',
-    },
+  const brandColors = [
+    { name: '深蓝', primaryColor: BRAND_BLUE, icon: 'mdi:water' },
+    { name: '松青', primaryColor: PINE_GREEN, icon: 'mdi:leaf' },
   ]
+  const presets = [...brandColors, ...THEME_PRESETS]
 </script>
-
-<style lang="scss" scoped>
-  /* 菜单风格选择卡片 — 使用 settings-section 风格复用布局包样式 */
-  .menu-style-section {
-    margin-bottom: 24px;
-    padding-bottom: 20px;
-    border-bottom: 1px solid var(--n-border-color);
-  }
-
-  .menu-style-grid {
-    display: grid;
-    grid-template-columns: repeat(2, 1fr);
-    gap: 12px;
-    margin-top: 12px;
-  }
-
-  .menu-style-card {
-    position: relative;
-    display: flex;
-    flex-direction: column;
-    align-items: center;
-    gap: 8px;
-    padding: 12px 10px 10px;
-    border-radius: 10px;
-    border: 2px solid var(--n-border-color);
-    background: var(--n-color);
-    cursor: pointer;
-    transition: all 0.25s cubic-bezier(0.4, 0, 0.2, 1);
-    outline: none;
-
-    &:hover {
-      border-color: var(--app-primary, #2080f0);
-      box-shadow: 0 2px 12px rgba(32, 128, 240, 0.12);
-    }
-
-    &.active {
-      border-color: var(--app-primary, #2080f0);
-      background: rgba(32, 128, 240, 0.04);
-      box-shadow: 0 2px 12px rgba(32, 128, 240, 0.15);
-
-      &::after {
-        content: '✓';
-        position: absolute;
-        top: 6px;
-        right: 8px;
-        font-size: 11px;
-        color: var(--app-primary, #2080f0);
-        font-weight: 700;
-      }
-    }
-  }
-
-  /* 卡片内的迷你布局预览 */
-  .card-preview {
-    display: flex;
-    width: 100%;
-    height: 52px;
-    border-radius: 6px;
-    overflow: hidden;
-    border: 1px solid rgba(0, 0, 0, 0.08);
-
-    .preview-sidebar {
-      width: 28%;
-      display: flex;
-      flex-direction: column;
-      gap: 3px;
-      padding: 5px 4px;
-      flex-shrink: 0;
-    }
-
-    .preview-item {
-      height: 6px;
-      border-radius: 2px;
-      background: rgba(255, 255, 255, 0.15);
-
-      &.active {
-        background: rgba(255, 255, 255, 0.6);
-      }
-    }
-
-    .preview-content {
-      flex: 1;
-      background: #f5f5f5;
-      display: flex;
-      flex-direction: column;
-      gap: 4px;
-      padding: 5px 6px;
-    }
-
-    .preview-header {
-      height: 8px;
-      border-radius: 2px;
-      background: #e8e8e8;
-    }
-
-    .preview-body {
-      flex: 1;
-      border-radius: 2px;
-      background: #ffffff;
-      border: 1px solid #eee;
-    }
-  }
-
-  /* 标准模式（白色侧边栏）的预览适配 */
-  .menu-style-card:nth-child(2) .card-preview {
-    .preview-sidebar {
-      border-right: 1px solid rgba(0, 0, 0, 0.06);
-    }
-
-    .preview-item {
-      background: rgba(0, 0, 0, 0.08);
-
-      &.active {
-        background: rgba(32, 128, 240, 0.2);
-      }
-    }
-  }
-
-  .card-label {
-    font-size: 13px;
-    font-weight: 600;
-    color: var(--n-text-color);
-    line-height: 1;
-  }
-
-  .card-desc {
-    font-size: 11px;
-    color: var(--n-text-color-3, #999);
-    line-height: 1;
-  }
-
-  /* 暗色模式适配 */
-  [data-theme='dark'] .card-preview {
-    border-color: rgba(255, 255, 255, 0.08);
-
-    .preview-content {
-      background: #2a2a2a;
-    }
-
-    .preview-header {
-      background: #383838;
-    }
-
-    .preview-body {
-      background: #333;
-      border-color: #444;
-    }
-  }
-</style>

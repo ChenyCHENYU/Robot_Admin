@@ -133,3 +133,28 @@ test('树表客户名称与父节点一致，文本居中且 CSV 和其他工具
   await page.getByRole('button', { name: '导出 CSV', exact: true }).click()
   expect((await download).suggestedFilename()).toMatch(/\.csv$/)
 })
+test('窄屏批量操作完整换行，场景标签能横向滚动并切换树表', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo/table-manage/table-expand')
+  const toolbar = page.locator('.table-expand-demo .c-action-bar').first()
+  const refresh = toolbar.getByRole('button', { name: '刷新数据' })
+  await refresh.scrollIntoViewIfNeeded()
+  await expect(refresh).toBeInViewport({ ratio: 1 })
+  expect(
+    await toolbar.evaluate(el => el.scrollWidth - el.clientWidth)
+  ).toBeLessThanOrEqual(1)
+
+  await page.goto('/#/demo/table-manage/mach-table')
+  const tabs = page.locator('.mach-scenario-tabs')
+  const tree = tabs.getByText('树形表格', { exact: true })
+  await tree.click()
+  // 直接核对文字与滚动容器两侧的边界，避免交叉面积受字形亚像素取整影响。
+  const bar = await tabs.boundingBox()
+  const label = await tree.boundingBox()
+  if (!bar || !label) throw new Error('未找到场景栏或树形表格标签')
+  expect(label.x).toBeGreaterThanOrEqual(bar.x)
+  expect(label.x + label.width).toBeLessThanOrEqual(bar.x + bar.width)
+  await expect(
+    page.locator('.mach-row[data-id="tree:华东"]').first()
+  ).toBeVisible()
+})

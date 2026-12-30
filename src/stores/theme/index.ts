@@ -17,6 +17,8 @@ import {
 } from '@robot-admin/theme/naive'
 import { createComponentTheme } from '@robot-admin/naive-ui-components/config'
 import {
+  SIDEBAR_BACKGROUND,
+  resolveBrandColors,
   darkThemeOverrides,
   lightThemeOverrides,
   PROJECT_COMPONENT_COLORS,
@@ -29,27 +31,6 @@ export type MenuThemeType = 'signature' | 'standard'
 
 const MENU_THEME_KEY = 'robot-admin-menu-theme'
 const MENU_THEME_TYPES: ReadonlySet<string> = new Set(['signature', 'standard'])
-const MENU_EFFECT_VARIABLES = [
-  '--menu-selected-gradient-start',
-  '--menu-selected-gradient-end',
-  '--menu-selected-shadow',
-  '--menu-selected-blur',
-  '--menu-selected-saturate',
-  '--menu-selected-border-width',
-  '--menu-selected-border-color',
-  '--menu-parent-blur',
-  '--menu-parent-saturate',
-  '--menu-parent-border-width',
-  '--menu-parent-border-color',
-  '--menu-border-radius',
-] as const
-const MENU_COLOR_VARIABLES = [
-  '--app-bg-menu',
-  '--app-menu-bg',
-  '--app-menu-text',
-  '--app-menu-text-sub',
-  '--app-menu-border',
-] as const
 const STANDARD_MENU_OVERRIDES: NonNullable<GlobalThemeOverrides['Menu']> = {
   itemHeight: '44px',
 }
@@ -116,10 +97,11 @@ export const s_themeStore = defineStore('theme-extended', () => {
       ...PROJECT_COMPONENT_COLORS[colorMode],
       // 设置抽屉是主色和圆角的唯一来源，优先于静态项目色板。
       mode: colorMode,
-      primary: primaryColor,
+      ...resolveBrandColors(primaryColor, isDark.value),
       radius: Number.parseFloat(borderRadius),
     })
     return mergeNaiveThemeOverrides(componentTheme.themeOverrides, {
+      common: { dividerColor: isDark.value ? '#253147' : '#e4e9f2' },
       // Radio 的按钮圆角不是 common 字段，保留设置抽屉的原有控制能力。
       Radio: {
         buttonBorderRadius: borderRadius,
@@ -143,52 +125,21 @@ export const s_themeStore = defineStore('theme-extended', () => {
   let stopThemeSync: WatchStopHandle | null = null
   let removeMenuStorageListener: (() => void) | null = null
 
-  /** 移除标准菜单对布局包变量的覆盖。 */
-  const removeMenuEffectVariables = (root: HTMLElement): void => {
-    for (const variable of MENU_EFFECT_VARIABLES) {
-      root.style.removeProperty(variable)
-    }
-  }
-
-  /** 设置标准菜单的中性布局变量。 */
-  const setStandardMenuVariables = (root: HTMLElement): void => {
-    root.style.setProperty('--menu-selected-gradient-start', 'transparent')
-    root.style.setProperty('--menu-selected-gradient-end', 'transparent')
-    root.style.setProperty('--menu-selected-shadow', 'none')
-    root.style.setProperty('--menu-selected-blur', '0px')
-    root.style.setProperty('--menu-selected-saturate', '100%')
-    root.style.setProperty('--menu-selected-border-width', '0px')
-    root.style.setProperty('--menu-selected-border-color', 'transparent')
-    root.style.setProperty('--menu-parent-blur', '0px')
-    root.style.setProperty('--menu-parent-saturate', '100%')
-    root.style.setProperty('--menu-parent-border-width', '0px')
-    root.style.setProperty('--menu-parent-border-color', 'transparent')
-    root.style.setProperty('--menu-border-radius', '6px')
-  }
-
   /** 同步菜单属性和布局包消费的 CSS 变量。 */
   const syncMenuPresentation = (): void => {
     if (typeof document === 'undefined') return
     const root = document.documentElement
     root.setAttribute('data-menu-theme', menuTheme.value)
 
-    if (menuTheme.value === 'signature') {
-      root.style.setProperty('--app-bg-menu', '#0d1425')
-      root.style.setProperty('--app-menu-bg', '#0d1425')
-      root.style.removeProperty('--app-menu-text')
-      root.style.removeProperty('--app-menu-text-sub')
-      root.style.removeProperty('--app-menu-border')
-      removeMenuEffectVariables(root)
-      return
+    const appearance = isDark.value ? 'dark' : 'light'
+    const bg =
+      menuTheme.value === 'signature'
+        ? SIDEBAR_BACKGROUND[appearance]
+        : themeOverrides.value.common?.cardColor
+    for (const name of ['--app-bg-menu', '--app-menu-bg']) {
+      if (bg) root.style.setProperty(name, bg)
+      else root.style.removeProperty(name)
     }
-
-    const light = !isDark.value
-    root.style.setProperty('--app-bg-menu', light ? '#ffffff' : '#1c1c1c')
-    root.style.setProperty('--app-menu-bg', light ? '#ffffff' : '#1c1c1c')
-    root.style.setProperty('--app-menu-text', light ? '#333333' : '#e0e0e0')
-    root.style.setProperty('--app-menu-text-sub', light ? '#999999' : '#888888')
-    root.style.setProperty('--app-menu-border', light ? '#e5e7eb' : '#333333')
-    setStandardMenuVariables(root)
   }
 
   /** 清理本层写入的菜单 DOM 状态。 */
@@ -196,10 +147,9 @@ export const s_themeStore = defineStore('theme-extended', () => {
     if (typeof document === 'undefined') return
     const root = document.documentElement
     root.removeAttribute('data-menu-theme')
-    for (const variable of MENU_COLOR_VARIABLES) {
+    for (const variable of ['--app-bg-menu', '--app-menu-bg']) {
       root.style.removeProperty(variable)
     }
-    removeMenuEffectVariables(root)
   }
 
   /** 将包内主题模式投影到布局设置，保持设置抽屉与快捷入口一致。 */

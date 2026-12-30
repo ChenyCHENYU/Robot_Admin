@@ -59,10 +59,11 @@ async function bootstrap() {
   // Pinia 与请求核心必须先于 Router，避免初始导航守卫访问未初始化依赖
   setupRequestCore(app) // 配置 Request Core（axios + 拦截器）
   setupDictionaries(app) // 字典只读消费按需加载，与身份和公司隔离
+  // 先创建带应用默认值的设置实例，避免观测插件提前初始化同名 Pinia Store。
+  setupLayoutSystem(app)
+  setupThemeSystem(app) // 初始化主题 Store、DOM 属性和生命周期
   setupObservability(router)
   app.use(router)
-  setupLayoutSystem(app) // 🆕 配置布局系统（设置管理 + 主题同步）
-  setupThemeSystem(app) // 初始化主题 Store、DOM 属性和生命周期
   setupNaiveUI(app)
   setupMachTable(app)
   app.use(AsyncMachReportPlugin, {

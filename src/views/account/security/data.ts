@@ -105,7 +105,6 @@ export const SECURITY_SETTINGS: SecuritySetting[] = [
     description: '已绑定邮箱：ycyplus@gmail.com',
     icon: 'i-mdi-email-check-outline',
     enabled: true,
-    action: '更换',
   },
   {
     key: 'phoneBind',
@@ -113,7 +112,6 @@ export const SECURITY_SETTINGS: SecuritySetting[] = [
     description: '已绑定手机：138****8000',
     icon: 'i-mdi-cellphone-check',
     enabled: true,
-    action: '更换',
   },
 ]
 

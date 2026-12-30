@@ -24,6 +24,7 @@
         v-for="item in DIAGRAM_TYPES"
         :key="item.value"
         type="button"
+        :title="item.note"
         :aria-pressed="page.type === item.value"
         @click="page.type = item.value"
         ><C_Icon
@@ -140,10 +141,12 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import { s_themeStore } from '@/stores/theme'
   import { DIAGRAM_TYPES } from './data'
   import { useDiagramWorkspace } from './useDiagramWorkspace'
   defineOptions({ name: 'Demo29AntvX6Editor' })
+  addCollection(__DIAGRAM_ICONS__)
   const themeStore = s_themeStore()
   const showReset = ref(false)
   const controller = useDiagramWorkspace()

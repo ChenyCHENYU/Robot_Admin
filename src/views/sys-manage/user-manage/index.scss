@@ -45,8 +45,7 @@
 }
 
 %disabled-base {
-  opacity: 0.6;
-  color: #999 !important;
+  color: var(--app-text-secondary);
 }
 
 %disabled-strikethrough {
@@ -64,12 +63,7 @@
 }
 
 %disabled-card {
-  opacity: 0.7;
-  background-color: #fafafa;
-
-  :deep(.n-card__header) {
-    background-color: #f0f0f0;
-  }
+  background: var(--app-bg-surface);
 }
 
 %content-card {
@@ -84,17 +78,23 @@
 // ==================== 主容器样式 ====================
 .user-management {
   @extend %flex-column;
-  padding: 16px;
-  height: calc(100vh - 120px);
+  container-type: inline-size;
   gap: 16px;
 
-  .main-content {
-    @extend %flex-full;
-    min-height: 0;
+  .user-workspace {
+    display: grid;
+    grid-template-columns: clamp(210px, 18%, 280px) minmax(0, 1fr);
+    gap: 16px;
   }
 
   .content-card {
+    min-width: 0;
+    container-type: inline-size;
     @extend %content-card;
+  }
+
+  .content-card :deep(.table-toolbar) {
+    padding: 12px 6px 0;
   }
 
   // ==================== 部门树样式 ====================
@@ -123,39 +123,18 @@
   }
 
   // ==================== 用户表格样式 ====================
-  // 禁用行样式
+  // 固定列与普通单元格共用不透明底色，横滚时不透出底下的文字。
   :deep(.disabled-row) {
-    background-color: #fafafa !important;
-    opacity: 0.7;
-
+    --row-bg: var(--app-bg-surface);
     &:hover {
-      background-color: #f0f0f0 !important;
+      --row-bg: var(--app-bg-surface-hover);
     }
-
     td {
-      background-color: transparent !important;
+      background-color: var(--row-bg);
+      color: var(--app-text-secondary);
     }
-  }
-
-  // ==================== 用户名特殊样式 ====================
-  .username-cell {
-    &.disabled-user {
-      position: relative;
-      font-weight: 500;
-
-      &::after {
-        content: '已禁用';
-        position: absolute;
-        top: -2px;
-        right: -8px;
-        font-size: 10px;
-        color: #ff4d4f;
-        background: #fff1f0;
-        border: 1px solid #ffccc7;
-        border-radius: 2px;
-        padding: 0 2px;
-        transform: scale(0.8);
-      }
+    .disabled-text {
+      text-decoration: line-through;
     }
   }
 
@@ -187,7 +166,7 @@
       top: 50%;
       left: 50%;
       transform: translate(-50%, -50%);
-      background-color: rgba(255, 255, 255, 0.8);
+      background-color: var(--app-bg-content);
       border-radius: 50%;
       padding: 8px;
       display: flex;
@@ -201,6 +180,33 @@
 
     .disabled-tag {
       @extend %disabled-tag;
+    }
+  }
+}
+@container (max-width: 799px) {
+  .user-management .user-workspace {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .user-management .dept-tree {
+    max-height: 160px;
+  }
+}
+// 容器不足以并排展示身份列和操作列时，允许操作列随表格横滚。
+@container (max-width: 520px) {
+  .content-card :deep(.n-data-table-td--fixed-left),
+  .content-card :deep(.n-data-table-th--fixed-left),
+  .content-card :deep(.c-table-actions-column) {
+    position: static;
+    box-shadow: none;
+  }
+}
+@media (max-width: 720px) {
+  .user-management {
+    padding: 0;
+    gap: 10px;
+    .header-card :deep(.n-card__content),
+    .content-card :deep(.n-card__content) {
+      padding: 10px;
     }
   }
 }

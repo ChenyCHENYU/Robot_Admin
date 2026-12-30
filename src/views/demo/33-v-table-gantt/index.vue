@@ -154,8 +154,10 @@
   </div>
 </template>
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import '@/styles/detail-layout.scss'
   defineOptions({ name: 'Demo33VTableGantt' })
+  addCollection(__GANTT_ICONS__)
   import { s_themeStore } from '@/stores/theme'
   import {
     type GanttExpose,

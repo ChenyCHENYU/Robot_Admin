@@ -16,7 +16,7 @@
       description="通过 v-drag 指令让任意元素支持自由拖拽，支持约束轴向与边界限制"
     />
     <NGrid
-      :cols="2"
+      cols="1 820:2"
       :x-gap="24"
       :y-gap="16"
     >

@@ -8,6 +8,7 @@
 
 import type { App } from 'vue'
 import type { GlobalThemeOverrides } from '@robot-admin/theme/naive'
+import { chartSecondary } from '@/config/theme/tokens'
 import { s_themeStore } from '@/stores/theme'
 import { discreteTheme } from './discrete'
 
@@ -21,7 +22,7 @@ const APP_THEME_FIELDS = {
   '--app-warning': 'warningColor',
   '--app-error': 'errorColor',
   '--app-info': 'infoColor',
-  '--app-bg-body': 'bodyColor',
+  '--app-bg-body': 'cardColor',
   '--app-bg-content': 'cardColor',
   '--app-bg-surface': 'actionColor',
   '--app-bg-layout': 'bodyColor',
@@ -41,6 +42,8 @@ const APP_THEME_FIELDS = {
   '--app-shadow-md': 'boxShadow2',
   '--app-shadow-lg': 'boxShadow3',
   '--app-radius': 'borderRadius',
+  '--app-radius-small': 'borderRadiusSmall',
+  '--app-on-primary': 'robotComponentOnSolidColor',
 } as const satisfies Record<
   string,
   keyof NonNullable<GlobalThemeOverrides['common']>
@@ -50,7 +53,10 @@ const APP_THEME_FIELDS = {
 function bindAppThemeVariables(themeStore: ReturnType<typeof s_themeStore>) {
   if (typeof document === 'undefined') return () => undefined
   const { style } = document.documentElement
-  const previous = Object.keys(APP_THEME_FIELDS).map(name => ({
+  const previous = [
+    ...Object.keys(APP_THEME_FIELDS),
+    '--app-chart-secondary',
+  ].map(name => ({
     name,
     value: style.getPropertyValue(name),
     priority: style.getPropertyPriority(name),
@@ -58,6 +64,12 @@ function bindAppThemeVariables(themeStore: ReturnType<typeof s_themeStore>) {
   const stop = watch(
     () => themeStore.themeOverrides.common,
     common => {
+      if (common?.primaryColor) {
+        style.setProperty(
+          '--app-chart-secondary',
+          chartSecondary(common.primaryColor, themeStore.isDark)
+        )
+      }
       for (const [name, field] of Object.entries(APP_THEME_FIELDS)) {
         const value = common?.[field]
         if (typeof value === 'string') style.setProperty(name, value)

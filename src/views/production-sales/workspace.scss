@@ -15,7 +15,7 @@
     padding-bottom: 2px;
     h1 {
       margin: 0;
-      font-size: 21px;
+      font-size: 24px;
       line-height: 1.4;
       font-weight: 650;
     }
@@ -47,13 +47,9 @@
   @include heading;
   .ps-page {
     --ps-accent: var(--app-primary);
-    --ps-border: color-mix(
-      in srgb,
-      var(--ps-accent) 12%,
-      var(--app-border-default)
-    );
-    --ps-soft: color-mix(in srgb, var(--ps-accent) 4%, var(--app-bg-content));
-    padding: 16px 20px 24px;
+    --ps-border: var(--app-border-light);
+    --ps-soft: var(--app-bg-surface);
+    padding: 12px 14px 20px;
     min-width: 0;
     display: flex;
     flex-direction: column;
@@ -98,11 +94,7 @@
   .ps-metrics {
     display: grid;
     grid-template-columns: repeat(4, minmax(0, 1fr));
-    background: linear-gradient(
-      115deg,
-      var(--ps-soft),
-      var(--app-bg-content) 70%
-    );
+    background: var(--app-bg-content);
     border: 1px solid var(--ps-border);
     border-radius: 10px;
     padding: 13px 0;
@@ -157,6 +149,25 @@
   }
   .ps-page :deep(.mach-root) {
     --mach-primary: var(--app-primary);
+    --mach-cell-focus-color: var(--app-primary);
+    --mach-selection-fg: var(--app-on-primary);
+    --mach-header-bg: var(--app-bg-surface);
+    --mach-header-fg: var(--app-text-secondary);
+    --mach-body-bg: var(--app-bg-content);
+    --mach-body-fg: var(--app-text-secondary);
+    --mach-border-color: var(--ps-border);
+    --mach-row-border-color: var(--ps-border);
+    --mach-row-hover-bg: var(--app-hover-bg);
+    --mach-row-selected-bg: color-mix(
+      in srgb,
+      var(--app-primary) 10%,
+      var(--app-bg-content)
+    );
+    --mach-zebra-bg: color-mix(
+      in srgb,
+      var(--app-bg-surface) 55%,
+      var(--app-bg-content)
+    );
     border: 0;
   }
   .ps-page :deep(.ps-record-link) {

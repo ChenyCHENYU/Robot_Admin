@@ -29,6 +29,69 @@ test.beforeEach(async ({ page }) => {
   await page.setViewportSize({ width: 1480, height: 1000 })
 })
 
+test('公司成员双状态同排居中，多角色不撑高表格且可查看全部', async ({
+  page,
+}) => {
+  await page.goto('/#/sys-manage/user-manage')
+  const table = page.locator('.user-management .n-data-table')
+  const row = table.locator('tbody tr').filter({ hasText: 'lisi' })
+  const status = row.locator('td').filter({ hasText: '账号停用' })
+  await expect(status.locator('.n-tag')).toHaveText(['禁用', '账号停用'])
+  const geometry = await status.evaluate(cell => {
+    const [first, last] = Array.from(cell.querySelectorAll('.n-tag'), tag =>
+      tag.getBoundingClientRect()
+    )
+    const rect = cell.getBoundingClientRect()
+    return {
+      offset: Math.abs(first.top - last.top),
+      center: Math.abs(first.left + last.right - rect.left - rect.right) / 2,
+      extraHeight:
+        rect.height -
+        cell.closest('tbody')!.rows[0].getBoundingClientRect().height,
+    }
+  })
+  expect(geometry.offset).toBeLessThan(1)
+  expect(geometry.center).toBeLessThan(1)
+  expect(geometry.extraHeight).toBeLessThanOrEqual(1)
+
+  const roles = [
+    '跨部门生产排程协调部高级业务管理员',
+    '普通员工',
+    '审核人',
+    '质量监督',
+  ]
+  await page.evaluate(roleNames => {
+    localStorage.setItem(
+      'robot-admin:mock-users:v1',
+      JSON.stringify([
+        {
+          id: 'user_3',
+          username: 'lisi',
+          nickname: '李四',
+          userType: 'internal',
+          deptId: 'dept_4',
+          status: 0,
+          roleNames,
+          createTime: '2024-01-03 09:00:00',
+        },
+      ])
+    )
+  }, roles)
+  await page.reload()
+  const group = row.locator('.table-tag-group')
+  await expect(group.locator('.tag-count')).toHaveText('+3')
+  const name = group.locator('.n-tag__content').first()
+  expect(
+    await name.evaluate(
+      el =>
+        el.scrollWidth > el.clientWidth &&
+        getComputedStyle(el).textOverflow === 'ellipsis'
+    )
+  ).toBe(true)
+  await group.hover()
+  await expect(page.getByText(roles.join('、'), { exact: true })).toBeVisible()
+})
+
 for (const route of [
   '/sys-manage/dictionary-manage',
   '/sys-manage/user-manage',
@@ -281,4 +344,27 @@ test('Excel 导入、处理预览与历史统一居中，导出数据不包含�
   const rows = exported[excel.sheets.value[0]]
   expect(rows).toHaveLength(2)
   expect(rows.every(row => !Object.hasOwn(row, '__previewRowKey'))).toBe(true)
+})
+test('窄屏能切换编辑模式，动态行列表能直接看见姓名', async ({ page }) => {
+  await page.setViewportSize({ width: 390, height: 844 })
+  await page.goto('/#/demo/table-manage/table')
+  const mode = page
+    .locator('.mode-selection')
+    .getByText('禁用编辑', { exact: true })
+  await mode.scrollIntoViewIfNeeded()
+  const group = page.locator('.mode-selection')
+  await expect
+    .poll(() => group.evaluate(el => el.scrollHeight - el.clientHeight))
+    .toBeLessThanOrEqual(1)
+  await expect(mode).toBeInViewport({ ratio: 1 })
+  await mode.click()
+  await expect(
+    page.getByRole('button', { name: '新增员工' }).first()
+  ).toBeDisabled()
+
+  await page.goto('/#/demo/table-manage/table-dynamic')
+  const table = page.locator('.table-dynamic-demo .n-data-table').first()
+  const name = table.getByText('姓名', { exact: true }).first()
+  await expect(name).toBeInViewport({ ratio: 1 })
+  await name.click({ trial: true, timeout: 4000 })
 })

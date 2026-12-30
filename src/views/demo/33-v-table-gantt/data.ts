@@ -35,12 +35,6 @@ export interface TabConfig {
     GanttOptions<DemoGanttTask> | ComputedRef<GanttOptions<DemoGanttTask>>
 }
 
-export interface PresetDescription {
-  name: string
-  description: string
-  note?: string
-}
-
 // ==================== 常量配置 ====================
 
 // 颜色配置 - 移除 as const，让其可变

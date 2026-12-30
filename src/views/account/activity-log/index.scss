@@ -18,8 +18,9 @@
 
   // -------- 统计概览 --------
   .stats-bar {
-    display: flex;
-    gap: 16px;
+    display: grid;
+    grid-template-columns: repeat(auto-fit, minmax(min(100%, 172px), 1fr));
+    gap: 12px;
     flex-shrink: 0;
   }
 
@@ -68,6 +69,7 @@
   }
 
   .stat-value {
+    white-space: nowrap;
     font-size: 22px;
     font-weight: 700;
     line-height: 1.2;
@@ -81,12 +83,41 @@
   // -------- 表格区 --------
   .table-card {
     flex: 1;
-    min-height: 0;
+    min-height: 320px;
 
     :deep(.n-card__content) {
       @extend %flex-column;
       flex: 1;
       overflow: hidden;
+    }
+  }
+}
+@media (max-width: 720px) {
+  .activity-log-page {
+    padding: 0;
+    height: auto;
+    .stats-bar {
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 8px;
+    }
+    .stat-card {
+      padding: 10px 8px;
+      gap: 6px;
+    }
+    .stat-icon {
+      width: 24px;
+      height: 24px;
+      font-size: 15px;
+    }
+    .stat-value {
+      font-size: 18px;
+    }
+    .stat-label {
+      font-size: 12px;
+    }
+    .table-card {
+      flex: none;
+      height: 450px;
     }
   }
 }

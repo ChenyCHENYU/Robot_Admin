@@ -11,7 +11,8 @@
 .demo-row {
   display: flex;
   align-items: center;
-  gap: 16px;
+  flex-wrap: wrap;
+  gap: 10px 16px;
   margin-bottom: 16px;
 
   &:last-child {
@@ -29,7 +30,9 @@
 // 响应式设计
 @media (max-width: 768px) {
   .debounce-demo-page {
-    padding: 16px;
+    padding: 0;
+  }
+  .demo-container {
+    padding: 10px;
   }
 }
-

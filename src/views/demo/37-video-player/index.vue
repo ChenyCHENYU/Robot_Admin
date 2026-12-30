@@ -69,16 +69,24 @@
           >
         </div>
         <div
-          v-if="
-            playback.playerState === 'error' && source.sourceChoice !== 'local'
-          "
+          v-if="playback.playerState === 'error'"
           class="video-recovery"
           role="status"
-          ><span>公开源暂时无法播放，可以先体验内置视频。</span
+          ><span>{{
+            source.sourceChoice === 'local'
+              ? '浏览器未能播放内置视频。'
+              : '公开源暂时无法播放，可以先体验内置视频。'
+          }}</span
           ><NButton
             size="small"
-            @click="source.changeSource('local')"
-            >切换内置视频</NButton
+            @click="
+              source.changeSource(
+                source.sourceChoice === 'local' ? 'scene' : 'local'
+              )
+            "
+            >{{
+              source.sourceChoice === 'local' ? '切换场景源' : '切换内置视频'
+            }}</NButton
           ></div
         >
         <div class="video-progress"

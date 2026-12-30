@@ -258,7 +258,10 @@
           </div>
           <p class="card-desc">提供清空、设置默认值、获取数据等操作</p>
         </template>
-        <C_ActionBar :actions="dateActions" />
+        <C_ActionBar
+          :actions="dateActions"
+          :config="{ wrap: true }"
+        />
 
         <!-- 数据展示 -->
         <div class="data-display">

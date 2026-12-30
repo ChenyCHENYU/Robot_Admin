@@ -10,30 +10,32 @@
 
 <template>
   <div class="h-full p-4">
-    <!-- 外部跳转提示（仅在禁用自动打开时显示） -->
-    <div
-      v-if="isExternal && !autoOpen"
-      class="flex items-center justify-center h-full"
+    <!-- 新窗口可能被拦截，保留可直接操作的链接。 -->
+    <section
+      v-if="isExternal && frameSrc"
+      class="flex flex-col items-center justify-center gap-4 h-full"
     >
-      <div class="text-center">
-        <div class="mb-4">
-          <i class="mdi mdi-open-in-new text-4xl text-blue-500"></i>
-        </div>
-        <p class="text-lg mb-4">{{ routeTitle }}</p>
-        <button
-          @click="openExternal"
-          class="px-6 py-3 bg-blue-500 text-white rounded hover:bg-blue-600 transition-colors"
-        >
-          <i class="mdi mdi-open-in-new mr-2"></i>
-          打开页面
-        </button>
-        <p class="text-sm text-gray-500 mt-2 break-all">{{ frameSrc }}</p>
-      </div>
-    </div>
+      <h2 class="text-lg font-medium">{{ routeTitle }}</h2>
+      <NButton
+        tag="a"
+        type="primary"
+        :href="frameSrc"
+        :target="target"
+        rel="noopener noreferrer"
+      >
+        <template #icon><C_Icon name="mdi:open-in-new" /></template>
+        {{ target === '_blank' ? '在新窗口打开' : '打开页面' }}
+      </NButton>
+      <NText
+        depth="3"
+        class="text-sm break-all"
+        >{{ frameSrc }}</NText
+      >
+    </section>
 
     <!-- 内嵌 iframe（仅在设置为非外部时显示） -->
     <section
-      v-else-if="!isExternal && frameSrc"
+      v-else-if="frameSrc"
       class="flex flex-col h-full min-h-0 gap-3"
     >
       <header class="flex items-center justify-between gap-3">
@@ -61,11 +63,14 @@
 
     <!-- 无内容 -->
     <div
-      v-else-if="!frameSrc"
+      v-else
       class="flex items-center justify-center h-full text-gray-500"
     >
       <div class="text-center">
-        <i class="mdi mdi-file-question text-4xl mb-4"></i>
+        <C_Icon
+          name="mdi:file-question"
+          :size="36"
+        />
         <p>暂无内容</p>
       </div>
     </div>
@@ -98,57 +103,26 @@
     return route.meta?.external !== false
   })
 
-  // 默认自动打开，只有明确设置 autoOpen: false 才显示按钮
-  const autoOpen = computed(() => {
-    return route.meta?.autoOpen !== false
-  })
-
-  // 处理自动跳转的函数
-  const handleAutoRedirect = () => {
-    if (isExternal.value && autoOpen.value && frameSrc.value) {
-      const target = route.meta?.target
-      const targetWindow = target === '_self' ? '_self' : '_blank'
-
-      if (targetWindow === '_self') {
-        // 同窗口跳转，直接替换当前页面
-        window.location.replace(frameSrc.value)
-      } else {
-        // 新窗口打开
-        window.open(frameSrc.value, targetWindow, 'noopener,noreferrer')
-
-        // 自动返回上一页
-        nextTick(() => {
-          if (window.history.length > 1) {
-            router.back()
-          } else {
-            router.push('/')
-          }
-        })
-      }
-    }
-  }
-
-  // 使用 watchEffect 只监听相关的响应式数据变化
-  // 这样只有当这个组件的相关数据变化时才会触发
-  watchEffect(() => {
-    // 确保所有响应式数据都已就绪
-    if (frameSrc.value && isExternal.value && autoOpen.value) {
-      // 使用 nextTick 确保DOM更新完成
-      nextTick(() => {
-        handleAutoRedirect()
-      })
-    }
-  })
-
+  const target = computed(() =>
+    route.meta.target === '_self' ? '_self' : '_blank'
+  )
   const sandboxRules = computed(() =>
     resolveIframeSandbox(frameSrc.value, window.location.origin)
   )
 
-  const openExternal = () => {
-    if (frameSrc.value) {
-      const target = route.meta?.target
-      const targetWindow = target === '_self' ? '_self' : '_blank'
-      window.open(frameSrc.value, targetWindow, 'noopener,noreferrer')
-    }
-  }
+  // noopener 下新窗口成功打开也可能返回 null，不用返回值判断拦截。
+  watch(
+    () =>
+      isExternal.value && route.meta.autoOpen !== false ? frameSrc.value : '',
+    url => {
+      if (!url) return
+      if (target.value === '_self') return window.location.replace(url)
+      // 站内点击沿用原页面；直达和刷新保留中转页，允许手动打开。
+      const fromMenu =
+        navigator.userActivation?.isActive && router.options.history.state.back
+      window.open(url, '_blank', 'noopener,noreferrer')
+      if (fromMenu) router.back()
+    },
+    { immediate: true }
+  )
 </script>

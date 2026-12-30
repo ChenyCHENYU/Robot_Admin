@@ -57,3 +57,28 @@
     max-height: 240px;
   }
 }
+@container (min-width: 701px) and (max-width: 1000px) {
+  .gantt-layout {
+    grid-template-columns: minmax(0, 1fr);
+  }
+  .gantt-layout > aside:first-child {
+    display: grid;
+    grid-template-columns: 160px minmax(0, 1fr);
+    .workspace-section {
+      padding: 12px;
+      min-width: 0;
+    }
+  }
+  .gantt-task-list {
+    display: flex;
+    overflow-x: auto;
+    max-height: none;
+    gap: 6px;
+    margin-top: 6px;
+    .workspace-choice {
+      flex: 0 0 172px;
+      margin: 0;
+      padding: 6px;
+    }
+  }
+}

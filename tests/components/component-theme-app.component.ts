@@ -125,11 +125,11 @@ test('原生与自绘主题响应设置，嵌套 Provider 保留独立颜色和�
     ).toBe('#ffff00')
     expect(
       document.documentElement.style.getPropertyValue('--app-bg-content')
-    ).toBe('#1f2937')
+    ).toBe('#161f30')
     expect(getComputedStyle(input).getPropertyValue('--n-color')).toBe(
-      '#1f2937'
+      '#161f30'
     )
-    expect(skeleton.style.getPropertyValue('--c-theme-bg-card')).toBe('#1f2937')
+    expect(skeleton.style.getPropertyValue('--c-theme-bg-card')).toBe('#161f30')
     expect(nestedSkeleton.style.getPropertyValue('--c-theme-bg-card')).toBe(
       '#fffabc'
     )

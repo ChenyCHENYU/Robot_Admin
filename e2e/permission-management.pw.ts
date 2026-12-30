@@ -122,7 +122,10 @@ test('审计在首次进入时加载，切回时复用结果，手动刷新再�
   const loading = page.getByText('正在加载审计日志', { exact: true })
   const entries = page.locator('.n-timeline-item')
 
-  await page.clock.install()
+  // 固定时钟再触发 60ms 模拟读取，避免测试进程繁忙时错过加载态。
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
   await audit.click()
   await expect(loading).toBeVisible()
   await page.clock.runFor(500)

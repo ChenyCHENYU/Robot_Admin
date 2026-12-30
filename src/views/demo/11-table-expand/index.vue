@@ -56,7 +56,7 @@
       >
         <C_ActionBar
           :actions="toolbarActions"
-          :config="{ size: controlSize }"
+          :config="{ size: controlSize, wrap: true }"
           class="mt-4"
         />
       </NCard>

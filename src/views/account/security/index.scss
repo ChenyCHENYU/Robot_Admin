@@ -85,3 +85,15 @@
     }
   }
 }
+@media (max-width: 640px) {
+  .security-page {
+    padding: 0;
+    .security-item {
+      padding: 12px 0;
+      gap: 8px;
+    }
+    .security-item-desc {
+      overflow-wrap: anywhere;
+    }
+  }
+}

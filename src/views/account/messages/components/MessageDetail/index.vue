@@ -48,7 +48,7 @@
           <div class="detail-heading">
             <span
               class="detail-heading-icon"
-              :class="page.getNotificationIcon(page.detail)"
+              :class="getNotificationIcon(page.detail)"
               aria-hidden="true"
             />
             <div class="detail-heading-copy">
@@ -58,9 +58,7 @@
                   :type="page.workflow ? 'info' : 'default'"
                   size="small"
                   >{{
-                    page.getNotificationTopicLabel(
-                      page.getNotificationTopic(page.detail)
-                    )
+                    getNotificationTopicLabel(getNotificationTopic(page.detail))
                   }}</NTag
                 ><NTag
                   :bordered="false"
@@ -83,7 +81,7 @@
               <h2>{{ page.detail.title }}</h2>
               <p class="detail-meta"
                 >{{ page.detail.source }}<span>·</span
-                >{{ page.formatMessageTime(page.detail.createdAt) }}</p
+                >{{ formatMessageTime(page.detail.createdAt) }}</p
               >
             </div>
           </div>
@@ -93,16 +91,14 @@
               :bordered="false"
               size="small"
               >{{
-                page.getOptionLabel(page.CATEGORY_OPTIONS, page.detail.category)
+                getOptionLabel(CATEGORY_OPTIONS, page.detail.category)
               }}</NTag
             ><span class="summary-strip-divider" /><span>优先级</span
             ><NTag
               :bordered="false"
-              :type="page.getNotificationPriorityTone(page.detail.priority)"
+              :type="getNotificationPriorityTone(page.detail.priority)"
               size="small"
-              >{{
-                page.getNotificationPriorityLabel(page.detail.priority)
-              }}</NTag
+              >{{ getNotificationPriorityLabel(page.detail.priority) }}</NTag
             ></div
           >
           <section
@@ -127,9 +123,9 @@
                 <NTag
                   :bordered="false"
                   size="small"
-                  :type="page.getNotificationWorkflowTone(page.workflow.status)"
+                  :type="getNotificationWorkflowTone(page.workflow.status)"
                   >{{
-                    page.getNotificationWorkflowLabel(page.workflow.status)
+                    getNotificationWorkflowLabel(page.workflow.status)
                   }}</NTag
                 >
               </NSpace></header
@@ -153,7 +149,7 @@
               <div
                 ><dt>参与关系</dt
                 ><dd>{{
-                  page.getNotificationWorkflowRelationLabel(
+                  getNotificationWorkflowRelationLabel(
                     page.workflow.relationship
                   )
                 }}</dd></div
@@ -161,7 +157,7 @@
               <div v-if="page.workflow.dueAt"
                 ><dt>截止时间</dt
                 ><dd :class="{ 'is-overdue': page.isOverdue }"
-                  >{{ page.formatMessageTime(page.workflow.dueAt)
+                  >{{ formatMessageTime(page.workflow.dueAt)
                   }}<span
                     v-if="page.isOverdue"
                     class="workflow-overdue-badge"
@@ -187,7 +183,7 @@
             <div
               v-if="page.detail.contentType === 'html'"
               class="message-body"
-              v-html="page.sanitizeNotificationHtml(page.detail.content)"
+              v-html="sanitizeNotificationHtml(page.detail.content)"
             />
             <div
               v-else
@@ -250,9 +246,9 @@
                   aria-hidden="true"
                 />
                 <div class="workflow-event-heading"
-                  ><strong>{{ page.historyLabels[entry.action] }}</strong
+                  ><strong>{{ workflowHistoryLabels[entry.action] }}</strong
                   ><time :datetime="entry.at">{{
-                    page.formatMessageTime(entry.at)
+                    formatMessageTime(entry.at)
                   }}</time></div
                 >
                 <p class="workflow-event-meta"
@@ -357,7 +353,7 @@
                 aria-hidden="true"
               /><span>{{
                 page.workflow.status !== 'pending'
-                  ? `流程${page.getNotificationWorkflowLabel(page.workflow.status)}，可查看审批结果与历史记录。`
+                  ? `流程${getNotificationWorkflowLabel(page.workflow.status)}，可查看审批结果与历史记录。`
                   : page.workflow.relationship === 'cc'
                     ? '此消息为抄送通知，可查看流程进度，无需执行审批。'
                     : page.detail.archivedAt
@@ -378,10 +374,8 @@
               ><NTag
                 size="small"
                 :bordered="false"
-                :type="page.getNotificationTaskTone(page.detail.taskStatus)"
-                >{{
-                  page.getNotificationTaskLabel(page.detail.taskStatus)
-                }}</NTag
+                :type="getNotificationTaskTone(page.detail.taskStatus)"
+                >{{ getNotificationTaskLabel(page.detail.taskStatus) }}</NTag
               ></header
             >
             <p>{{ page.taskDescription }}</p>
@@ -441,7 +435,28 @@
   import '@/styles/detail-layout.scss'
   import type { NotificationRecord } from '@/api/notifications.contract'
   import { useMessageDetail } from './useMessageDetail'
-  import { createMessageApprovalSource } from './approvalViewerSource'
+  import {
+    createMessageApprovalSource,
+    workflowHistoryLabels,
+  } from './approvalViewerSource'
+  import { sanitizeNotificationHtml } from '@/utils/d_notificationHtml'
+  import {
+    CATEGORY_OPTIONS,
+    formatMessageTime,
+    getOptionLabel,
+  } from '../../data'
+  import {
+    getNotificationIcon,
+    getNotificationTopic,
+    getNotificationTopicLabel,
+    getNotificationTaskLabel,
+    getNotificationTaskTone,
+    getNotificationWorkflowLabel,
+    getNotificationWorkflowTone,
+    getNotificationWorkflowRelationLabel,
+    getNotificationPriorityLabel,
+    getNotificationPriorityTone,
+  } from '@/utils/d_notificationPresentation'
 
   defineOptions({ name: 'MessageDetail' })
   const props = defineProps<{ id: string | null }>()

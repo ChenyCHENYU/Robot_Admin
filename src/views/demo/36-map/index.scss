@@ -79,7 +79,10 @@
   margin-top: 8px;
 }
 @container (max-width:700px) {
+  .workspace-grid > main {
+    grid-row: 1;
+  }
   .map-canvas {
-    height: 420px;
+    height: clamp(400px, 50dvh, 480px);
   }
 }

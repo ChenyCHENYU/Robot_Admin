@@ -159,7 +159,7 @@ test('单一 Provider 接入项目配色；设置和明暗原地生效，Dialog 
     variable(wrapper.element, '.n-dialog__action button', '--n-border-radius')
   ).toBe('6px')
   expect(theme.themeOverrides.Card?.borderRadius).toBe('8px')
-  expect(theme.themeOverrides.Menu?.color).toBe('#0d1425')
+  expect(theme.themeOverrides.Menu?.color).toBe('#111b30')
 
   await theme.setMode('dark')
   settings.primaryColor = '#7c3aed'

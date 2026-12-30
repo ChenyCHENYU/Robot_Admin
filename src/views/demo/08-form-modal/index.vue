@@ -63,10 +63,14 @@
             <template #trigger>
               <NButton
                 type="primary"
+                secondary
                 block
               >
                 <template #icon>
-                  <C_Icon :name="card.icon" />
+                  <C_Icon
+                    :name="card.icon"
+                    aria-hidden="true"
+                  />
                 </template>
                 {{ card.buttonText }}
               </NButton>
@@ -101,16 +105,18 @@
           <NButton
             v-else
             type="primary"
+            :secondary="card.key !== 'modal'"
             block
           >
             <template #icon>
-              <C_Icon :name="card.icon" />
+              <C_Icon
+                :name="card.icon"
+                aria-hidden="true"
+              />
             </template>
             {{
-              card.key === 'sidebar'
-                ? showSidebar
-                  ? '收起侧边栏'
-                  : card.buttonText
+              card.key === 'sidebar' && showSidebar
+                ? '收起侧边栏'
                 : card.buttonText
             }}
           </NButton>

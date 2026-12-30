@@ -18,13 +18,13 @@ interface ErrorContent {
 export const errorContent: Record<ErrorCode, ErrorContent> = {
   '401': {
     title: '访问被拒绝',
-    description: '抱歉，您没有权限访问此页面，请先登录或联系管理员',
+    description: '请先登录，或检查当前账号是否仍有访问权限。',
     icon: 'i-mdi-shield-lock',
     decorations: ['i-mdi-key-chain', 'i-mdi-lock'],
   },
   '403': {
     title: '禁止访问',
-    description: '抱歉，您的访问权限不足，无法查看此页面内容',
+    description: '当前身份缺少此页面的访问权限，请联系管理员申请授权。',
     icon: 'i-mdi-shield-lock-outline',
     decorations: ['i-mdi-shield-alert', 'i-mdi-shield-lock'],
   },
@@ -35,7 +35,7 @@ export const errorContent: Record<ErrorCode, ErrorContent> = {
   },
   '500': {
     title: '服务器错误',
-    description: '抱歉，服务器遇到了问题，我们正在努力修复中...',
+    description: '服务暂时无法响应，请稍后刷新重试。',
     icon: 'i-mdi-server-network-off',
     decorations: ['i-mdi-server', 'i-mdi-alert-octagon'],
   },

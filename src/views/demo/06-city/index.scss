@@ -9,8 +9,7 @@
 */
 
 .city-demo-page {
-  padding: 24px;
-  min-height: 100vh;
+  padding: clamp(0px, 4vw - 20px, 24px);
 
   .demo-card {
     height: 100%;
@@ -44,9 +43,5 @@
   // 响应式布局
   @media (max-width: 768px) {
     padding: 16px;
-
-    :deep(.n-grid) {
-      --n-item-col: 1 !important;
-    }
   }
 }

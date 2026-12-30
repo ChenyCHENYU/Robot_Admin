@@ -49,7 +49,7 @@ for (const initialMode of ['light', 'dark'] as const) {
     await expect(input).toHaveValue('主题切换保留条件')
     await expect(form.locator('.n-input').first()).toHaveCSS(
       'background-color',
-      mode === 'dark' ? 'rgb(31, 41, 55)' : 'rgb(255, 255, 255)'
+      mode === 'dark' ? 'rgb(22, 31, 48)' : 'rgb(255, 255, 255)'
     )
     await expect(form).toHaveCSS('--c-theme-primary', '#a16207')
     await page.locator('.navbar-right .user-info').click()
@@ -57,7 +57,7 @@ for (const initialMode of ['light', 'dark'] as const) {
     await expect(panel).toBeVisible()
     await expect(panel).toHaveCSS(
       'background-color',
-      mode === 'dark' ? 'rgb(37, 50, 70)' : 'rgb(255, 255, 255)'
+      mode === 'dark' ? 'rgb(28, 39, 58)' : 'rgb(255, 255, 255)'
     )
     expect(
       await panel.evaluate(element =>
@@ -162,4 +162,74 @@ for (const density of ['紧凑', '标准', '舒适']) {
     await expect(demo.locator('.n-data-table')).toHaveCount(2)
     await page.screenshot({ path: info.outputPath('table-expand-spacing.png') })
   })
+}
+test('首次访问使用深蓝，抽屉切换主题与圆角后刷新保留设置', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.emulateMedia({ colorScheme: 'light', reducedMotion: 'reduce' })
+  await page.goto('/#/sys-manage/user-manage')
+  const root = page.locator('html')
+  const input = page.locator('.header-card .n-input').first()
+  await expect(input).toBeVisible()
+  await expect(root).toHaveCSS('--app-primary', '#305ae8')
+  await page.getByRole('button', { name: '布局配置', exact: true }).click()
+  const drawer = page.locator('.n-drawer')
+  await drawer.getByText('深色', { exact: true }).click()
+  await expect(root).toHaveCSS('--app-primary', '#91aeff')
+  await drawer.getByText('松青', { exact: true }).click()
+  await expect(root).toHaveCSS('--app-primary', '#51d7bf')
+  await drawer.getByText('浅色', { exact: true }).click()
+  await drawer.getByText('大 (8px)', { exact: true }).click()
+  await expect(input).toHaveCSS('border-radius', '8px')
+  await page.reload()
+  await expect(input).toBeVisible()
+  await expect(root).toHaveCSS('--app-primary', '#087667')
+  await expect(input).toHaveCSS('border-radius', '8px')
+})
+for (const style of ['glass-morphism', 'corporate-minimal', 'dark-tech']) {
+  test(
+    style + ' 的表单控件遵循圆角设置，容器保留独立圆角',
+    async ({ page }) => {
+      await installMockAdminSession(page)
+      await page.addInitScript(value => {
+        localStorage.setItem('robot-admin-design-style', value)
+        localStorage.setItem(
+          'theme-mode',
+          value === 'dark-tech' ? 'dark' : 'light'
+        )
+      }, style)
+      await page.goto('/#/sys-manage/user-manage')
+      const card = page.locator('.header-card').first()
+      await expect(card).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute(
+        'data-design-style',
+        style
+      )
+      const cardRadius = await card.evaluate(
+        el => getComputedStyle(el).borderRadius
+      )
+      await page.getByRole('button', { name: '布局配置', exact: true }).click()
+      const checkRadius = async (choice: string, radius: string) => {
+        await page
+          .locator('.n-drawer')
+          .getByText(choice, { exact: true })
+          .click()
+        await expect(card.locator('.n-input').first()).toHaveCSS(
+          'border-radius',
+          radius
+        )
+        await expect(card.locator('.n-base-selection').first()).toHaveCSS(
+          'border-radius',
+          radius
+        )
+        await expect(card.locator('.n-button--primary-type').first()).toHaveCSS(
+          'border-radius',
+          radius
+        )
+        await expect(card).toHaveCSS('border-radius', cardRadius)
+      }
+      await checkRadius('小 (4px)', '4px')
+      await checkRadius('中 (6px)', '6px')
+      await checkRadius('大 (8px)', '8px')
+    }
+  )
 }

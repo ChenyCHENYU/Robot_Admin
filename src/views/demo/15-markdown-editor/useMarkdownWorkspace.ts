@@ -12,7 +12,9 @@ export function useMarkdownWorkspace() {
   const message = useMessage()
   const dialog = useDialog()
   const selectedId = ref('notes')
-  const mode = ref<'edit' | 'editable' | 'preview'>('editable')
+  const mode = ref<'edit' | 'editable' | 'preview'>(
+    matchMedia('(max-width: 1200px)').matches ? 'edit' : 'editable'
+  )
   const autoSave = ref(true)
   const fileRef = ref<HTMLInputElement | null>(null)
   const savedState = ref('内置示例')

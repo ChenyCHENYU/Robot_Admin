@@ -514,3 +514,16 @@ test('旧工作台入口转到产销模块，六个业务页经 tags 往返不�
   }
   /* eslint-enable no-await-in-loop */
 })
+test('短屏首屏可核对前三条计划并使用批量核对', async ({ page }) => {
+  await page.setViewportSize({ width: 1280, height: 720 })
+  await openPage(page, '/#/production-sales/production-plan', 'production-plan')
+  const ledger = page.getByRole('region', { name: '排产计划台账' })
+  await expect(
+    ledger.getByRole('button', { name: '批量核对计划' })
+  ).toBeInViewport({ ratio: 1 })
+  // 台账可以横滚，计划号在左侧固定区，按前三行的完整单元格判断。
+  const numbers = ledger.locator('.mach-row[data-id] [data-col-id="planNo"]')
+  await Promise.all(
+    [0, 1, 2].map(i => expect(numbers.nth(i)).toBeInViewport({ ratio: 1 }))
+  )
+})

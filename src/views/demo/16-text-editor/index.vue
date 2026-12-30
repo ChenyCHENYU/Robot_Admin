@@ -181,7 +181,6 @@
 
   const handleEditorMounted = () => {
     isEditorReady.value = true
-    message.success('富文本编辑器已成功初始化！')
   }
 
   const handleSetContent = () => {

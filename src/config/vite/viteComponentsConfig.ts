@@ -12,6 +12,8 @@ import { resolve } from 'node:path'
 import { readFileSync, readdirSync } from 'node:fs'
 import { pathToFileURL } from 'node:url'
 import { icons as mdi } from '@iconify-json/mdi'
+import { icons as ic } from '@iconify-json/ic'
+import { icons as carbon } from '@iconify-json/carbon'
 import Components from 'unplugin-vue-components/vite'
 import { NaiveUiResolver } from 'unplugin-vue-components/resolvers'
 import routes from '../../assets/data/dynamicRouter.json' with { type: 'json' }
@@ -57,17 +59,22 @@ export const projectComponentGlobs = [
   'src/components/local/c_*/index.vue',
 ]
 
-/** 只在构建端读取 MDI，按登录页和布局拆分，浏览器无需请求图标服务或下载全集。 */
-function mdiSubset(names: string[]) {
+/** 构建端按页面挑选图标，浏览器无需请求图标服务或下载全集。 */
+function iconSubset(source: typeof mdi, names: string[]) {
   const icons = Object.fromEntries(
     names.map(name => {
-      const key = mdi.aliases?.[name]?.parent ?? name
-      const icon = mdi.icons[key]
-      if (!icon) throw new Error(`缺少本地图标 mdi:${name}`)
+      const key = source.aliases?.[name]?.parent ?? name
+      const icon = source.icons[key]
+      if (!icon) throw new Error(`缺少本地图标 ${source.prefix}:${name}`)
       return [name, icon]
     })
   )
-  return { prefix: 'mdi', width: mdi.width, height: mdi.height, icons }
+  return {
+    prefix: source.prefix,
+    width: source.width,
+    height: source.height,
+    icons,
+  }
 }
 
 interface MenuEntry {
@@ -85,8 +92,60 @@ function menuIcons(items: MenuEntry[]): string[] {
   })
 }
 
+// 组件预览不经过后台布局，只共用两端实际出现的控件图标。
+const controlIcons = [
+  'archive-outline',
+  'arrow-left',
+  'arrow-right',
+  'arrow-top-right',
+  'barcode-scan',
+  'bookmark-plus-outline',
+  'calendar-clock-outline',
+  'check-circle-outline',
+  'chevron-down',
+  'circle-outline',
+  'code-json',
+  'cog',
+  'cog-outline',
+  'content-copy',
+  'delete-outline',
+  'download',
+  'draw',
+  'eraser',
+  'eye',
+  'flip-horizontal',
+  'flip-vertical',
+  'format-align-left',
+  'fullscreen',
+  'language-javascript',
+  'lightning-bolt',
+  'magnify',
+  'magnify-minus-outline',
+  'magnify-plus-outline',
+  'nodejs',
+  'numeric',
+  'numeric-1-box',
+  'pencil',
+  'play',
+  'playlist-music',
+  'plus-circle',
+  'progress-check',
+  'redo',
+  'refresh',
+  'rotate-left',
+  'rotate-right',
+  'share-variant',
+  'skip-next',
+  'skip-previous',
+  'source-commit',
+  'undo',
+  'unfold-less-horizontal',
+  'volume-high',
+  'vuejs',
+]
+
 export const shellIcons = {
-  __LOGIN_ICONS__: mdiSubset([
+  __LOGIN_ICONS__: iconSubset(mdi, [
     'account-outline',
     'lock-outline',
     'lock-check-outline',
@@ -94,7 +153,7 @@ export const shellIcons = {
     'shield-key-outline',
   ]),
   // 树的免登录预览不加载工作台，需独立提供节点和搜索图标。
-  __TREE_ICONS__: mdiSubset([
+  __TREE_ICONS__: iconSubset(mdi, [
     'account',
     'circle-outline',
     'domain',
@@ -102,7 +161,7 @@ export const shellIcons = {
     'file-tree-outline',
     'magnify',
   ]),
-  __SPLIT_PANE_ICONS__: mdiSubset([
+  __SPLIT_PANE_ICONS__: iconSubset(mdi, [
     'arrow-collapse-left',
     'arrow-collapse-right',
     'arrow-expand-horizontal',
@@ -125,30 +184,172 @@ export const shellIcons = {
     'unfold-more-vertical',
     'view-column-outline',
   ]),
-  __WORKSPACE_ICONS__: mdiSubset([
+  __CHAT_ICONS__: iconSubset(mdi, [
+    'chat-outline',
+    'emoticon-happy-outline',
+    'magnify',
+    'paperclip',
+    'send',
+  ]),
+  __COLLAPSE_ICONS__: iconSubset(mdi, [
+    'account-outline',
+    'account-plus-outline',
+    'calendar-range',
+    'chart-box-outline',
+    'chart-line',
+    'check-circle-outline',
+    'chevron-right',
+    'cog-outline',
+    'eye-outline',
+    'filter-outline',
+    'flash-outline',
+    'frequently-asked-questions',
+    'history',
+    'lock-outline',
+    'numeric-1-circle-outline',
+    'numeric-2-circle-outline',
+    'numeric-3-circle-outline',
+    'numeric-4-circle-outline',
+    'recycle',
+    'shield-key-outline',
+    'tag-outline',
+    'trending-up',
+    'tune',
+  ]),
+  __TRANSFER_ICONS__: iconSubset(mdi, [
+    'account-group-outline',
+    'chart-box-outline',
+    'chevron-down',
+    'chevron-left',
+    'chevron-right',
+    'home-outline',
+    'magnify',
+    'puzzle-outline',
+    'shield-key-outline',
+  ]),
+  __FLOW_ICONS__: iconSubset(mdi, [
+    'account-check',
+    'account-check-outline',
+    'calendar-remove',
+    'cart',
+    'check-circle',
+    'close',
+    'content-save',
+    'delete-sweep',
+    'drawing',
+    'email-outline',
+    'eye',
+    'file-document-edit',
+    'fit-to-screen',
+    'play-circle-outline',
+    'plus',
+    'receipt',
+    'source-branch',
+  ]),
+  __DIAGRAM_ICONS__: iconSubset(mdi, [
+    'database-outline',
+    'delete-outline',
+    'export',
+    'fit-to-screen',
+    'image-filter-center-focus',
+    'source-branch',
+    'vector-square',
+  ]),
+  __FILE_PREVIEW_ICONS__: iconSubset(ic, [
+    'outline-fit-screen',
+    'outline-list',
+    'outline-zoom-in',
+    'outline-zoom-out',
+  ]),
+  __GANTT_ICONS__: iconSubset(carbon, ['maximize']),
+  __AVATAR_ICONS__: iconSubset(mdi, [
+    'account-group',
+    'account-multiple',
+    'circle-slice-8',
+    'clipboard-account',
+    'counter',
+    'cursor-default-click',
+    'format-letter-case',
+    'puzzle-outline',
+    'shape',
+    'source-branch',
+    'television-play',
+  ]),
+  __SKELETON_ICONS__: iconSubset(mdi, [
+    'account-circle',
+    'card-outline',
+    'form-textbox',
+    'format-list-bulleted',
+    'image',
+    'shape-outline',
+    'text',
+    'text-box-outline',
+  ]),
+  __PREVIEW_ICONS__: iconSubset(mdi, [
+    ...controlIcons,
+    'cloud-upload-outline',
+    'file-document-outline',
+    'information-outline',
+    'language-markdown',
+    'view-dashboard-outline',
+  ]),
+  __WORKSPACE_ICONS__: iconSubset(mdi, [
     ...menuIcons(routes.data),
-    'home',
-    'open-in-new',
-    'arrow-right',
-    'dock-right',
-    'tooltip-outline',
-    'play',
-    'select-all',
-    'selection-remove',
-    'cog',
-    'plus-circle',
-    'delete',
-    'refresh',
-    'bell-outline',
-    'language',
-    'white-balance-sunny',
-    'moon-and-stars',
-    'sun-moon-stars',
-    'sign-routes',
+    ...controlIcons,
+    'account',
+    'account-cog-outline',
+    'account-key',
     'alpha-c',
-    'alpha-u',
     'alpha-j',
     'alpha-k',
+    'alpha-u',
+    'api',
+    'arrow-down',
+    'arrow-up',
+    'auto-fix',
+    'bell-outline',
+    'book-open-variant-outline',
+    'check-circle',
+    'clock',
+    'code-braces',
+    'compare-horizontal',
+    'delete',
+    'dock-right',
+    'download-multiple-outline',
+    'email-open-outline',
+    'email-outline',
+    'file-csv-outline',
+    'file-delimited',
+    'file-pdf-box',
+    'file-question',
+    'file-tree-outline',
+    'filter',
+    'folder-table-outline',
+    'gesture-tap',
+    'home',
+    'language',
+    'language-html5',
+    'layers-outline',
+    'moon-and-stars',
+    'office-building',
+    'open-in-new',
+    'pause',
+    'pause-circle',
+    'pencil-outline',
+    'plus',
+    'printer',
+    'select-all',
+    'selection-remove',
+    'shield-key-outline',
+    'sign-routes',
+    'square-edit-outline',
+    'sun-moon-stars',
+    'sync',
+    'table-row-plus-after',
+    'tooltip-outline',
+    'upload',
+    'view-dashboard',
+    'white-balance-sunny',
   ]),
 }
 

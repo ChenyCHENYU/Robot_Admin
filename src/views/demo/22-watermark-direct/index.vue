@@ -13,11 +13,11 @@
     <c_vTitle
       title="v-watermark 水印指令场景示例"
       icon="mdi:watermark"
-      description="通过 v-watermark 指令为任意容器添加防篹改水印，支持动态更新和多种样式"
+      description="通过 v-watermark 指令为任意容器添加防篡改水印，支持动态更新和多种样式"
     />
 
     <NGrid
-      :cols="2"
+      cols="1 820:2"
       :x-gap="24"
       :y-gap="16"
     >
@@ -116,7 +116,7 @@
                 <NColorPicker
                   v-model:value="watermarkColor"
                   :show-alpha="true"
-                  class="mr-140px"
+                  style="width: 140px"
                 />
                 <NInputNumber
                   v-model:value="watermarkSize"

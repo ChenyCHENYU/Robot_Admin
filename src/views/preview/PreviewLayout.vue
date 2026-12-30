@@ -46,7 +46,9 @@
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   defineOptions({ name: 'ComponentPreviewLayout' })
+  addCollection(__PREVIEW_ICONS__)
 
   const router = useRouter()
   const error = ref<Error | null>(null)

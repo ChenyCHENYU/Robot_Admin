@@ -28,11 +28,11 @@
           :actions="table.actions"
           :config="{ size: 'tiny', wrap: true }"
         >
-          <template #center>
-            <NSpace
-              v-if="table.selectionCount > 0"
-              align="center"
-            >
+          <template
+            v-if="table.selectionCount > 0"
+            #center
+          >
+            <NSpace align="center">
               <NText depth="3">已选择:</NText>
               <NTag
                 type="primary"
@@ -93,7 +93,7 @@
 
     <!-- 两列布局 -->
     <NGrid
-      :cols="2"
+      cols="1 840:2"
       :x-gap="24"
       :y-gap="24"
     >
@@ -115,7 +115,7 @@
             />
             <C_ActionBar
               :actions="form.actions"
-              :config="{ align: 'center' }"
+              :config="{ align: 'center', wrap: true }"
             />
           </div>
         </NCard>
@@ -143,7 +143,7 @@
             <C_ActionBar
               :actions="detailActions"
               @action-click="announceAction"
-              :config="{ showDivider: true }"
+              :config="{ showDivider: true, wrap: true }"
               class="mt-14"
             />
           </div>
@@ -170,6 +170,7 @@
             </NSteps>
             <C_ActionBar
               :actions="stepActions"
+              :config="{ wrap: true }"
               class="mt-4"
             />
           </div>
@@ -192,7 +193,10 @@
               >
               <NCheckbox v-model:checked="states.isEditing">编辑模式</NCheckbox>
             </NSpace>
-            <C_ActionBar :actions="reactiveActions" />
+            <C_ActionBar
+              :actions="reactiveActions"
+              :config="{ wrap: true }"
+            />
           </div>
         </NCard>
       </NGridItem>
@@ -212,6 +216,7 @@
             </p>
             <C_ActionBar
               :actions="dropdownActions"
+              :config="{ wrap: true }"
               @dropdown-click="announceDropdown"
               class="mt-4"
             />

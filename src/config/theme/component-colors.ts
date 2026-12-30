@@ -10,7 +10,6 @@ import type {
   ComponentColorMode,
   ComponentThemeColors,
 } from '@robot-admin/naive-ui-components/config'
-import { DARK_BACKGROUND, LIGHT_BACKGROUND } from './tokens'
 
 /**
  * 项目只在这里覆盖需要改变的角色，支持 #RGB / #RRGGBB。
@@ -20,6 +19,32 @@ export const PROJECT_COMPONENT_COLORS: Record<
   ComponentColorMode,
   Partial<ComponentThemeColors>
 > = {
-  light: { bgBody: LIGHT_BACKGROUND.body },
-  dark: { bgBody: DARK_BACKGROUND.body },
+  light: {
+    bgBody: '#f4f6fb',
+    bgCard: '#ffffff',
+    bgSurface: '#ffffff',
+    bgMuted: '#f6f8fc',
+    bgHover: '#eef2fa',
+    bgActive: '#e3ebfc',
+    text1: '#111c31',
+    text2: '#394762',
+    text3: '#62718a',
+    text4: '#909db4',
+    border: '#d7deeb',
+    skeletonBg: '#e5eaf3',
+  },
+  dark: {
+    bgBody: '#0d1421',
+    bgCard: '#161f30',
+    bgSurface: '#1c273a',
+    bgMuted: '#1c273a',
+    bgHover: '#23324a',
+    bgActive: '#293e5f',
+    text1: '#f0f5ff',
+    text2: '#c8d4e9',
+    text3: '#9caec9',
+    text4: '#7586a4',
+    border: '#34435c',
+    skeletonBg: '#253147',
+  },
 }

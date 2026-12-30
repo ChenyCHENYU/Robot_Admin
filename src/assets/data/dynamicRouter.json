@@ -464,7 +464,7 @@
               "component": "/demo/11-table-expand/index",
               "meta": {
                 "icon": "mdi:table-pivot",
-                "title": "Expand表格",
+                "title": "展开行表格",
                 "hidden": false,
                 "full": false,
                 "affix": false,
@@ -1021,7 +1021,7 @@
           "component": "/demo/17-export-zip/index",
           "meta": {
             "icon": "mdi:file-export-outline",
-            "title": "导出 Zip",
+            "title": "ZIP 打包",
             "hidden": false,
             "full": false,
             "affix": false,
@@ -1034,7 +1034,7 @@
           "component": "/demo/18-copy-text/index",
           "meta": {
             "icon": "mdi:alpha-t-circle",
-            "title": "复制 Text",
+            "title": "复制内容",
             "hidden": false,
             "full": false,
             "affix": false,
@@ -1047,7 +1047,7 @@
           "component": "/demo/19-download-all/index",
           "meta": {
             "icon": "mdi:download-circle-outline",
-            "title": "下载 All",
+            "title": "文件下载",
             "hidden": false,
             "full": false,
             "affix": false,
@@ -1060,7 +1060,7 @@
           "component": "/demo/30-excel-all/index",
           "meta": {
             "icon": "mdi:microsoft-excel",
-            "title": "Excel All",
+            "title": "Excel 导入导出",
             "hidden": false,
             "full": false,
             "affix": false,
@@ -1374,7 +1374,7 @@
           "component": "/iframe/blank-docs",
           "meta": {
             "icon": "mdi:github",
-            "title": "Github 仓库",
+            "title": "GitHub 仓库",
             "link": "https://github.com/ChenyCHENYU/Robot_Admin",
             "hidden": false,
             "full": false,

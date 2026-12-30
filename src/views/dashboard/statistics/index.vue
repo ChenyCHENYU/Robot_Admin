@@ -8,10 +8,9 @@
 <template>
   <div class="observatory usage-statistics">
     <header class="obs-header"
-      ><div
-        ><span class="obs-kicker">PRODUCT OBSERVATORY</span
-        ><h1>看见真实的使用轨迹。</h1
-        ><p>页面访问、登录与功能使用，来自实际发生的事件。</p></div
+      ><div>
+        <h1>使用统计</h1>
+        <p>查看页面访问、登录与功能使用情况。</p> </div
       ><div class="obs-controls"
         ><select
           v-model="usage.source"
@@ -36,7 +35,7 @@
           @click="usage.refresh"
           ><span class="i-mdi:refresh" />刷新</button
         ><button
-          class="obs-button"
+          class="obs-button obs-button--primary"
           type="button"
           :disabled="!usage.summary"
           @click="usage.exportReport"
@@ -49,7 +48,7 @@
         ><i />{{
           usage.source === 'browser'
             ? config.enabled
-              ? '本机真实记录 · 实时更新'
+              ? '本机记录 · 实时更新'
               : '本机历史记录 · 采集已停用'
             : usage.loading
               ? '正在查询全站汇总'
@@ -59,7 +58,7 @@
         }}</span
       ><span>{{
         usage.source === 'browser'
-          ? '最多保留 7 天 / 1000 条，不代表其他访客'
+          ? '仅统计本机访问，最多保留 7 天、1,000 条'
           : '权限与数据范围由服务端核验'
       }}</span></div
     >
@@ -99,7 +98,7 @@
           ><div
             ><h2>事件分布</h2
             ><p>横向比较访问、认证与功能操作的真实次数。</p></div
-          ><span class="obs-chip">{{ eventTotal }} events</span></div
+          ><span class="obs-chip">共 {{ eventTotal }} 次</span></div
         ><div class="event-chart"
           ><c_chart
             :option="eventsOption"

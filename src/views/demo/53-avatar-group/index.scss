@@ -10,7 +10,7 @@
   // ========== 功能特性网格 ==========
   .feature-grid {
     display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(280px, 1fr));
+    grid-template-columns: repeat(auto-fill, minmax(min(100%, 280px), 1fr));
     gap: 16px;
     margin-top: 16px;
   }
@@ -37,7 +37,11 @@
       width: 40px;
       height: 40px;
       border-radius: 10px;
-      background: color-mix(in srgb, var(--primary-color) 10%, var(--card-color));
+      background: color-mix(
+        in srgb,
+        var(--primary-color) 10%,
+        var(--card-color)
+      );
       color: var(--primary-color);
       font-size: 20px;
     }
@@ -103,7 +107,8 @@
     font-size: 13px;
     line-height: 1.7;
     color: var(--text-color-3);
-    border-bottom: 1px dashed color-mix(in srgb, var(--border-color) 60%, transparent);
+    border-bottom: 1px dashed
+      color-mix(in srgb, var(--border-color) 60%, transparent);
   }
 
   // ========== 场景切换卡片 ==========
@@ -134,7 +139,8 @@
 
     &.is-active {
       border-color: var(--primary-color);
-      box-shadow: 0 0 0 3px color-mix(in srgb, var(--primary-color) 12%, transparent);
+      box-shadow: 0 0 0 3px
+        color-mix(in srgb, var(--primary-color) 12%, transparent);
     }
 
     &__icon {

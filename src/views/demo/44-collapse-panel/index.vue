@@ -437,7 +437,9 @@
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   defineOptions({ name: 'Demo44CollapsePanel' })
+  addCollection(__COLLAPSE_ICONS__)
   import type { CollapsePanelExpose } from '@robot-admin/naive-ui-components/C_CollapsePanel'
   import {
     basicItems,

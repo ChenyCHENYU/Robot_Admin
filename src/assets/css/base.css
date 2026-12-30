@@ -14,12 +14,12 @@
   --color-gray-3: #ebebeb;
   --color-gray-8: #282828;
 
-  /* 主题色 - 与 config/theme/tokens.ts 中的 PRIMARY_COLORS 保持一致 */
-  --color-primary: #2080f0;
-  --primary-color-pressed: #9fc1e7;
-  --color-primary-hover: #4098fc;
-  --color-primary-pressed: #f5f7fa;
-  --color-primary-suppl: #4098fc;
+  /* 旧页面沿用原变量名，随当前主题变化。 */
+  --color-primary: var(--app-primary, #305ae8);
+  --primary-color-pressed: var(--app-primary-pressed);
+  --color-primary-hover: var(--app-primary-hover);
+  --color-primary-pressed: var(--app-primary-pressed);
+  --color-primary-suppl: var(--app-primary-suppl);
 
   /* 语义化变量 (默认浅色模式) */
   --color-bg: var(--color-white);

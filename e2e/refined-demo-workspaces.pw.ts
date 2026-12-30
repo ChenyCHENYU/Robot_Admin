@@ -325,7 +325,10 @@ test('Markdown 自动保存合并连续输入，立即切换文档也保留草�
   await page.goto('/#/editor/markdown-editor')
   const editor = page.locator('.cm-content[contenteditable=true]')
   await expect(editor).toBeVisible()
-  await page.clock.install()
+  // 只推进测试指定的间隔，避免键盘操作和并发负载耗时占用 700ms 保存窗口。
+  const now = Date.now()
+  await page.clock.install({ time: now })
+  await page.clock.pauseAt(now + 1000)
   const savedDraft = () =>
     page.evaluate(
       () =>

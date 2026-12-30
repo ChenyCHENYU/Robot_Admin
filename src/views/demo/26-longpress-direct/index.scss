@@ -1,11 +1,11 @@
 .longpress-demo-page {
-  padding: 24px;
-  min-height: 100vh;
+  padding: clamp(0px, 4vw - 20px, 24px);
 }
 
 .demo-row {
   display: flex;
   align-items: center;
+  flex-wrap: wrap;
   gap: 16px;
   margin-bottom: 16px;
 
@@ -14,7 +14,7 @@
   }
 
   .n-button {
-    min-width: 180px;
+    min-width: min(180px, 100%);
     transition: all 0.3s ease;
 
     &:hover {
@@ -36,9 +36,11 @@
       left: 0;
       height: 100%;
       width: var(--progress, 0%);
-      background: linear-gradient(90deg, 
-        rgba(255, 255, 255, 0.2) 0%, 
-        rgba(255, 255, 255, 0.3) 100%);
+      background: linear-gradient(
+        90deg,
+        rgba(255, 255, 255, 0.2) 0%,
+        rgba(255, 255, 255, 0.3) 100%
+      );
       transition: width 0.1s ease;
       z-index: 1;
     }
