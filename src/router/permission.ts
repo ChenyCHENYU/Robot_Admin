@@ -7,6 +7,7 @@
  * @Description: 路由权限控制 — 认证 + 动态路由 + 路由鉴权
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
+import { robotBrand } from '@/robot-brand'
 import router from '@/router'
 import {
   getAuthorizedLandingPath,
@@ -40,7 +41,7 @@ const disposePageLoading = installPageLoading(router)
 if (import.meta.hot) import.meta.hot.dispose(disposePageLoading)
 const LOGIN_PATH = '/login'
 const PUBLIC_ERROR_PATHS = new Set(['/401', '/404'])
-const DEFAULT_TITLE = 'Robot Admin'
+const DEFAULT_TITLE = robotBrand.title
 
 /**
  * * @description: 统一错误处理

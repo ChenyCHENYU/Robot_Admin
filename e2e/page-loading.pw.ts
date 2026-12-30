@@ -4,7 +4,8 @@
  * @Description: 首屏交互接管、真实路由等待、快速跳转和失败恢复的加载反馈回归
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
-import { test, expect, type Page } from '@playwright/test'
+import brandConfig from '../src/brand.config.json' with { type: 'json' }
+import { test, expect, type Locator, type Page } from '@playwright/test'
 import { readFileSync } from 'node:fs'
 import { installMockAdminSession } from './auth-fixture'
 
@@ -47,6 +48,17 @@ const holdModule = async (page: Page, pattern: RegExp) => {
     await route.continue()
   })
   return release
+}
+
+/** 校验内置图案和自定义品牌图案不会同时加载。 */
+async function expectBrandMark(splash: Locator, mark: Locator) {
+  await expect(splash.locator('img, image')).toHaveCount(
+    brandConfig.logo ? 1 : 0
+  )
+  if (brandConfig.logo) {
+    const href = await mark.locator('image').getAttribute('href')
+    expect(href?.endsWith('/' + brandConfig.logo)).toBe(true)
+  }
 }
 
 for (const { mode, reduced } of [
@@ -112,7 +124,7 @@ for (const { mode, reduced } of [
       const background =
         mode === 'dark' ? 'rgb(13, 20, 32)' : 'rgb(243, 246, 252)'
       if (reduced) {
-        await expect(brand).toHaveText('Robot Admin')
+        await expect(brand).toHaveText(brandConfig.title)
         await expect(brand).toBeVisible()
         await expect(mark).toBeVisible()
         await expect(welcome).toBeHidden()
@@ -131,7 +143,13 @@ for (const { mode, reduced } of [
         await expect(welcome).toBeInViewport({ ratio: 1 })
         await expect(splash).toHaveCSS('background-image', /radial-gradient/)
       }
-      expect(requests.some(path => path.includes('login-logo'))).toBe(false)
+      expect(
+        requests.some(
+          path =>
+            path.includes('login-logo') &&
+            !(brandConfig.logo && path.endsWith('/' + brandConfig.logo))
+        )
+      ).toBe(false)
       expect(requests.some(path => path.includes('login-horizon'))).toBe(
         !reduced
       )
@@ -139,7 +157,7 @@ for (const { mode, reduced } of [
         'background-color',
         background
       )
-      await expect(splash.locator('img, image')).toHaveCount(0)
+      await expectBrandMark(splash, mark)
       const animations = await splash.evaluate(el =>
         el
           .getAnimations({ subtree: true })

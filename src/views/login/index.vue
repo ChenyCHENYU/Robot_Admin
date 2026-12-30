@@ -63,8 +63,8 @@
         v-if="!page.hasPendingActivation"
         :key="loginFormGeneration"
         ref="loginRef"
-        title="Robot Admin"
-        subtitle="欢迎回来，登录后开启从容的一天"
+        :title="robotBrand.title"
+        :subtitle="robotBrand.subtitle || '欢迎回来，登录后开启从容的一天'"
         :features="LOGIN_FEATURES"
         storage-key="robot-admin-enterprise-login"
         :loading="loading"
@@ -81,6 +81,18 @@
         @username-change="page.username = $event"
         @captcha-visible-change="captchaVisible = $event"
       >
+        <template
+          v-if="robotBrand.logo"
+          #logo
+        >
+          <img
+            :src="robotBrand.logo"
+            class="mx-auto mb-2 block object-contain"
+            width="44"
+            height="44"
+            alt=""
+          />
+        </template>
         <template #password-fields>
           <div
             class="login-workspace"
@@ -194,6 +206,7 @@
 </template>
 
 <script setup lang="ts">
+  import { robotBrand } from '@/robot-brand'
   import { addCollection } from '@iconify/vue'
   import { useMediaQuery } from '@vueuse/core'
   import { holdLoginWelcome } from '@/plugins/loading'

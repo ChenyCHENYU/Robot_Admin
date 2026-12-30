@@ -13,6 +13,7 @@
  * ```
  */
 
+import { robotBrand } from '@/robot-brand'
 import {
   createLayoutContext,
   provideLayoutContext,
@@ -46,15 +47,18 @@ export function useLayoutBridge(): LayoutContext {
     menus: () => permissionStore.showMenuListGet,
     isDark: () => themeStore.isDark,
     brand: {
-      name: 'Robot Admin',
-      subtitle: '机器人管理系统',
+      name: robotBrand.title,
+      subtitle: robotBrand.subtitle || '机器人管理系统',
       /** 减少动画时，其他布局与侧栏共用静态品牌图标。 */
       get logoSrc() {
-        return staticLogo.value ? '/robot-admin.svg' : '/menu-logo.webm'
+        return (
+          robotBrand.logo ||
+          (staticLogo.value ? '/robot-admin.svg' : '/menu-logo.webm')
+        )
       },
       /** 让布局包按资源类型渲染对应元素。 */
       get logoType(): 'image' | 'video' {
-        return staticLogo.value ? 'image' : 'video'
+        return robotBrand.logo || staticLogo.value ? 'image' : 'video'
       },
       logoSize: 36,
       /** 根据当前授权清单更新品牌返回入口。 */

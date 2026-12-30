@@ -14,9 +14,9 @@
     }"
   >
     <img
-      v-if="reduceMotion || videoFailed"
+      v-if="robotBrand.logo || reduceMotion || videoFailed"
       class="menu-top__logo"
-      :src="reduceMotion ? '/robot-admin.svg' : logoPoster"
+      :src="robotBrand.logo || (reduceMotion ? '/robot-admin.svg' : logoPoster)"
       width="36"
       height="36"
       alt=""
@@ -39,18 +39,21 @@
       v-if="!collapsed"
       class="menu-top__copy"
     >
-      <span class="menu-top__title">Robot Admin</span>
-      <span class="menu-top__subtitle">机器人管理系统</span>
+      <span class="menu-top__title">{{ robotBrand.title }}</span>
+      <span class="menu-top__subtitle">{{
+        robotBrand.subtitle || '机器人管理系统'
+      }}</span>
     </div>
     <span
       v-else
       class="sr-only"
-      >Robot Admin</span
+      >{{ robotBrand.title }}</span
     >
   </div>
 </template>
 
 <script setup lang="ts">
+  import { robotBrand } from '@/robot-brand'
   import { useMediaQuery } from '@vueuse/core'
   import { s_themeStore } from '@/stores/theme'
 
