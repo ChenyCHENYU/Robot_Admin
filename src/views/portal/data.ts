@@ -49,14 +49,6 @@ export interface Message {
   color: string
 }
 
-// 日历日期接口
-export interface CalendarDate {
-  day: number
-  isOtherMonth: boolean
-  isToday: boolean
-  key: string
-}
-
 // 系统列表
 export const systems: App[] = [
   {

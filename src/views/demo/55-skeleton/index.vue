@@ -203,6 +203,7 @@
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   import { useTimeoutFn } from '@vueuse/core'
   import { DEMO_SCENES, ANIMATION_OPTIONS } from './data'
   import LoadedContent from './components/LoadedContent/index.vue'
@@ -212,8 +213,7 @@
   } from '@robot-admin/naive-ui-components'
 
   defineOptions({ name: 'Demo55Skeleton' })
-
-  const message = useMessage()
+  addCollection(__SKELETON_ICONS__)
 
   // ─── State ───
   const isLoading = ref(true)
@@ -223,7 +223,6 @@
   const loadingDemo = useTimeoutFn(
     () => {
       isLoading.value = false
-      message.success('数据加载完成')
     },
     2000,
     { immediate: false }
@@ -244,7 +243,6 @@
    */
   const simulateLoading = () => {
     isLoading.value = true
-    message.info('开始加载数据...')
     loadingDemo.start()
   }
 

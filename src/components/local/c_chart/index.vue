@@ -78,8 +78,8 @@
           ? 0
           : 420,
         color: [
-          '#4b7bec',
-          '#21b7a8',
+          css.getPropertyValue('--app-primary').trim(),
+          css.getPropertyValue('--app-chart-secondary').trim(),
           '#8c6eea',
           '#e7ad43',
           '#ec7089',
@@ -134,7 +134,11 @@
   onDeactivated(dispose)
   onBeforeUnmount(dispose)
   watch(
-    [() => props.option, () => theme.isDark, () => theme.mode],
+    [
+      () => props.option,
+      () => theme.isDark,
+      () => theme.themeOverrides.common?.primaryColor,
+    ],
     () => void nextTick(render),
     { flush: 'post' }
   )

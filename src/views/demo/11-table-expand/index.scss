@@ -6,7 +6,7 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 .table-expand-demo {
-  padding: 20px;
+  padding: clamp(0px, 4vw - 20px, 20px);
 
   :deep(.nested-table-detail) {
     padding: 8px 12px;

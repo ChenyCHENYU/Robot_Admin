@@ -16,6 +16,16 @@ declare global {
   const __LOGIN_ICONS__: import('@iconify-json/mdi').IconifyJSON
   const __TREE_ICONS__: import('@iconify-json/mdi').IconifyJSON
   const __SPLIT_PANE_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __CHAT_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __COLLAPSE_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __TRANSFER_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __FLOW_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __DIAGRAM_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __FILE_PREVIEW_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __GANTT_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __AVATAR_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __SKELETON_ICONS__: import('@iconify-json/mdi').IconifyJSON
+  const __PREVIEW_ICONS__: import('@iconify-json/mdi').IconifyJSON
   const __WORKSPACE_ICONS__: import('@iconify-json/mdi').IconifyJSON
 }
 

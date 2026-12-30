@@ -62,7 +62,8 @@ export function createGovernanceColumns(actions: {
     {
       title: '字段权限',
       key: 'fieldPermissions',
-      minWidth: 120,
+      minWidth: 220,
+      ellipsis: { tooltip: true },
       render: (row: DataPermissionRule) => {
         if (!actions.canReadFields()) return '字段权限模型未接入'
         const total = row.fieldPermissions.length
@@ -72,27 +73,37 @@ export function createGovernanceColumns(actions: {
         const hidden = row.fieldPermissions.filter(
           (f: FieldPermissionItem) => !f.visible
         ).length
-        return h(NSpace, { size: 4, justify: 'center' }, () => [
-          h(
-            NTag,
-            { type: 'info', size: 'small' },
-            { default: () => `${total} 字段` }
-          ),
-          masked > 0
-            ? h(
-                NTag,
-                { type: 'warning', size: 'small' },
-                { default: () => `${masked} 脱敏` }
-              )
-            : null,
-          hidden > 0
-            ? h(
-                NTag,
-                { type: 'error', size: 'small' },
-                { default: () => `${hidden} 隐藏` }
-              )
-            : null,
-        ])
+        return h(
+          NSpace,
+          {
+            size: 4,
+            inline: true,
+            wrapItem: false,
+            wrap: false,
+            align: 'center',
+          },
+          () => [
+            h(
+              NTag,
+              { type: 'info', size: 'small' },
+              { default: () => `${total} 字段` }
+            ),
+            masked > 0
+              ? h(
+                  NTag,
+                  { type: 'warning', size: 'small' },
+                  { default: () => `${masked} 脱敏` }
+                )
+              : null,
+            hidden > 0
+              ? h(
+                  NTag,
+                  { type: 'error', size: 'small' },
+                  { default: () => `${hidden} 隐藏` }
+                )
+              : null,
+          ]
+        )
       },
     },
     {
@@ -103,32 +114,43 @@ export function createGovernanceColumns(actions: {
     {
       title: '操作',
       key: 'actions',
-      width: 120,
+      width: 160,
+      minWidth: 160,
       render: (row: DataPermissionRule) =>
-        h(NSpace, { size: 8, justify: 'center' }, () => [
-          h(
-            NButton,
-            {
-              text: true,
-              type: 'primary',
-              size: 'small',
-              disabled: !actions.canEditFields(),
-              onClick: () => handleEditDataPermission(row),
-            },
-            { default: () => '配置字段' }
-          ),
-          h(
-            NButton,
-            {
-              text: true,
-              type: 'info',
-              size: 'small',
-              disabled: !actions.canEditScope(),
-              onClick: () => handleEditScope(row),
-            },
-            { default: () => '修改范围' }
-          ),
-        ]),
+        h(
+          NSpace,
+          {
+            size: 8,
+            inline: true,
+            wrapItem: false,
+            wrap: false,
+            align: 'center',
+          },
+          () => [
+            h(
+              NButton,
+              {
+                text: true,
+                type: 'primary',
+                size: 'small',
+                disabled: !actions.canEditFields(),
+                onClick: () => handleEditDataPermission(row),
+              },
+              { default: () => '配置字段' }
+            ),
+            h(
+              NButton,
+              {
+                text: true,
+                type: 'info',
+                size: 'small',
+                disabled: !actions.canEditScope(),
+                onClick: () => handleEditScope(row),
+              },
+              { default: () => '修改范围' }
+            ),
+          ]
+        ),
     },
   ]
 

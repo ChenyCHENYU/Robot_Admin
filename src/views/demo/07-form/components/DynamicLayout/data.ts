@@ -9,23 +9,12 @@
  */
 
 import type {
-  FormModel,
   FormOption,
   DynamicFormConfig,
 } from '@robot-admin/naive-ui-components'
 import { PRESET_RULES } from '@robot-admin/naive-ui-components/C_Form'
 
 const { required } = PRESET_RULES
-
-// ================= 表单初始数据 =================
-export const INITIAL_FORM_DATA: FormModel = {
-  name: '',
-  gender: null,
-  age: 18,
-  isActive: false,
-  rating: 0,
-  description: '',
-}
 
 // ================= 动态表单配置 =================
 export const DYNAMIC_FORM_CONFIG: DynamicFormConfig = {
@@ -106,52 +95,6 @@ export const createLayoutConfig = (config: DynamicFormConfig) => ({
     },
   },
 })
-
-// ================= 预设配置选项 =================
-export const PRESET_CONFIGS = {
-  // 基础配置
-  basic: {
-    maxFields: 10,
-    autoSave: false,
-    enableSort: false,
-    showControls: true,
-    showItemControls: false,
-  },
-  // 标准配置
-  standard: {
-    maxFields: 20,
-    autoSave: true,
-    enableSort: true,
-    showControls: true,
-    showItemControls: true,
-  },
-  // 高级配置
-  advanced: {
-    maxFields: 50,
-    autoSave: true,
-    enableSort: true,
-    showControls: true,
-    showItemControls: true,
-  },
-} as const
-
-// ================= 表单验证配置 =================
-export const VALIDATION_CONFIG = {
-  // 提交延迟模拟
-  SUBMIT_DELAY: 1500,
-
-  // 验证消息
-  MESSAGES: {
-    SUBMIT_SUCCESS: '表单提交成功',
-    SUBMIT_ERROR: '表单提交失败',
-    VALIDATION_SUCCESS: '验证成功',
-    VALIDATION_ERROR: '验证失败',
-    FIELD_ADD: '字段添加成功',
-    FIELD_REMOVE: '字段移除成功',
-    FIELD_TOGGLE: '字段状态切换',
-    FIELDS_CLEAR: '所有动态字段已清空',
-  },
-} as const
 
 // ================= 预览数据配置 =================
 export const PREVIEW_TABS = [
@@ -245,43 +188,3 @@ export const formatFieldsForPreview = (fields: FormOption[]) =>
     required: Boolean(f.required || f.rules?.some(rule => rule.required)),
     span: f.layout?.span || 12,
   }))
-
-// ================= 演示用的扩展字段模板 =================
-export const DEMO_FIELD_TEMPLATES: Partial<FormOption>[] = [
-  {
-    type: 'input',
-    label: '邮箱地址',
-    placeholder: '请输入邮箱地址',
-    layout: { span: 12 },
-  },
-  {
-    type: 'input',
-    label: '电话号码',
-    placeholder: '请输入电话号码',
-    layout: { span: 12 },
-  },
-  {
-    type: 'datePicker',
-    label: '出生日期',
-    placeholder: '请选择出生日期',
-    layout: { span: 12 },
-  },
-  {
-    type: 'select',
-    label: '所在城市',
-    placeholder: '请选择所在城市',
-    children: [
-      { label: '北京', value: 'beijing' },
-      { label: '上海', value: 'shanghai' },
-      { label: '广州', value: 'guangzhou' },
-      { label: '深圳', value: 'shenzhen' },
-    ],
-    layout: { span: 12 },
-  },
-  {
-    type: 'textarea',
-    label: '个人简介',
-    placeholder: '请输入个人简介',
-    layout: { span: 24 },
-  },
-]

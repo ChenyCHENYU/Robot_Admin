@@ -12,7 +12,12 @@ const errorPages = [
   { code: '401', from: 'rgb(248', via: 'rgb(127', icon: 'rgb(251, 146, 60)' },
   { code: '403', from: 'rgb(96', via: 'rgb(30', icon: 'rgb(129, 140, 248)' },
   { code: '404', from: 'rgb(34', via: 'rgb(88', icon: 'rgb(192, 132, 252)' },
-  { code: '500', from: 'rgb(52', via: 'rgb(6', icon: 'rgb(45, 212, 191)' },
+  {
+    code: '500',
+    from: 'rgb(251, 113, 133)',
+    via: 'rgb(30, 41, 59)',
+    icon: 'rgb(253, 164, 175)',
+  },
 ]
 for (const error of errorPages) {
   test(`${error.code} 冷加载、刷新和跨页面返回保持彩色渐变`, async ({
@@ -107,3 +112,14 @@ for (const path of ['/401', '/404']) {
     await expect(code).toHaveCSS('background-image', /linear-gradient/)
   })
 }
+test('暂停返回后可以阅读错误说明，继续时沿用剩余时间', async ({ page }) => {
+  await installMockAdminSession(page)
+  await page.clock.install()
+  await page.goto('/#/error-page/404')
+  await page.getByRole('button', { name: '暂停', exact: true }).click()
+  await page.clock.fastForward(6000)
+  await expect(page.locator('.error-screen__countdown')).toContainText('已暂停')
+  await page.getByRole('button', { name: '继续', exact: true }).click()
+  await page.clock.runFor(5100)
+  await expect(page).toHaveURL('/#/home')
+})

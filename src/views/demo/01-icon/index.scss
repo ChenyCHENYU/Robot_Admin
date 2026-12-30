@@ -9,27 +9,15 @@
 */
 
 .demo-container {
-  padding: 20px;
+  padding: clamp(0px, 4vw - 20px, 20px);
 }
 
 // 演示卡片网格
 .demo-grid {
   display: grid;
-  grid-template-columns: repeat(4, 1fr);
+  grid-template-columns: repeat(auto-fit, minmax(min(100%, 285px), 1fr));
   gap: 16px;
   margin-bottom: 24px;
-
-  @media (max-width: 1200px) {
-    grid-template-columns: repeat(3, 1fr);
-  }
-
-  @media (max-width: 900px) {
-    grid-template-columns: repeat(2, 1fr);
-  }
-
-  @media (max-width: 600px) {
-    grid-template-columns: 1fr;
-  }
 }
 
 .demo-card {
@@ -307,5 +295,34 @@
   }
   50% {
     transform: scale(1.2);
+  }
+}
+@media (max-width: 768px) {
+  .code-panel-header,
+  .demo-card .card-header {
+    flex-wrap: wrap;
+    gap: 8px;
+  }
+  .demo-card .card-title {
+    flex-basis: 100%;
+    order: 1;
+    white-space: normal;
+  }
+  .code-content {
+    flex-direction: column;
+    height: auto;
+    gap: 12px;
+    :deep(.n-divider) {
+      display: none;
+    }
+  }
+  .icon-showcase {
+    min-width: 0;
+    max-width: none;
+    max-height: 220px;
+  }
+  .code-block {
+    flex: auto;
+    max-height: 380px;
   }
 }

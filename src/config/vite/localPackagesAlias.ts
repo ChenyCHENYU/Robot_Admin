@@ -215,6 +215,17 @@ const addMonorepoAliases = (
     // 子入口先注册，防止 /vue、/axios、/core 等静默回落到 node_modules。
     collectSourceSubpathAliases(packageRoot, srcPath, fullPackageName, aliases)
 
+    // 布局源码入口已加载骨架和抽屉样式，不能再叠加上个发布版的聚合 CSS。
+    if (pkgName === 'layout') {
+      aliases.push({
+        find: /^@robot-admin\/layout\/(?:naive\/)?style$/,
+        replacement: resolve(
+          process.cwd(),
+          'src/styles/local-package-style-noop.css'
+        ),
+      })
+    }
+
     aliases.push({
       find: new RegExp(`^${escapeRegExp(fullPackageName)}$`),
       replacement: resolve(srcPath, 'index.ts'),

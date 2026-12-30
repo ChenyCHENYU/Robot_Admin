@@ -232,3 +232,19 @@
     padding: 4px;
   }
 }
+.navbar-right :deep(.robot-search-trigger) {
+  background: var(--app-bg-surface);
+  border: 1px solid var(--app-border-light);
+  border-radius: var(--app-radius);
+  color: var(--app-text-secondary);
+  box-shadow: none;
+  &:hover,
+  &:focus-visible {
+    border-color: var(--app-primary);
+  }
+  .robot-trigger-shortcut {
+    background: var(--app-bg-content);
+    border-color: var(--app-border-default);
+    color: var(--app-text-tertiary);
+  }
+}

@@ -15,9 +15,12 @@
 
     <NCard class="mb-4">
       <template #header>
-        <div class="flex justify-between items-center">
+        <div class="flex flex-wrap gap-2 justify-between items-center">
           <h3 class="text-lg font-semibold">员工信息管理（例）</h3>
-          <C_ActionBar :actions="headerActions" />
+          <C_ActionBar
+            :actions="headerActions"
+            :config="{ wrap: true }"
+          />
         </div>
       </template>
 

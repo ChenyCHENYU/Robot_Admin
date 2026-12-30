@@ -46,7 +46,7 @@ const defaultVehicle: VehicleForm = {
   ...emptyVehicle,
   plate: '样车-3510',
   driver: '驾驶员01',
-  phone: '10000000001',
+  phone: '13800000000',
   capacity: 32,
   gate: 'A-01',
 }

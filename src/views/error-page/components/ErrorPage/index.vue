@@ -60,7 +60,16 @@
           class="error-screen__countdown flex items-center justify-center space-x-2"
         >
           <div class="i-mdi-timer-outline text-xl"></div>
-          <span class="text-lg">{{ countdown }}秒后自动跳转首页</span>
+          <span>{{
+            isActive ? countdown + '秒后自动返回首页' : '自动返回已暂停'
+          }}</span>
+          <button
+            type="button"
+            class="underline underline-offset-4"
+            @click="isActive ? stop() : resume()"
+          >
+            {{ isActive ? '暂停' : '继续' }}
+          </button>
         </div>
 
         <div class="flex flex-col sm:flex-row gap-4 justify-center">

@@ -15,7 +15,7 @@ import type {
 } from '@robot-admin/naive-ui-components'
 import type { TimelineItem } from '@robot-admin/naive-ui-components/C_Timeline'
 import { defineTableConfig } from '@robot-admin/naive-ui-components/C_Table'
-import { createSpec, SPEC_RULES } from '@robot-admin/form-validate'
+import { REGEX_PATTERNS, SPEC_RULES } from '@robot-admin/form-validate'
 import { createNumberCodec } from '@robot-admin/naive-ui-components/data'
 
 const { format: formatTonnes } = createNumberCodec({
@@ -219,14 +219,12 @@ export const VEHICLE_FIELDS: FormOption<VehicleForm>[] = [
     label: '联系电话',
     type: 'input',
     rules: [
-      {
-        ...createSpec(
-          [],
-          value => /^1\d{10}$/.test(String(value)),
-          '请填写 11 位手机号'
-        ),
-        required: true,
-      },
+      SPEC_RULES.requiredText('请填写联系电话'),
+      SPEC_RULES.pattern(
+        '联系电话',
+        REGEX_PATTERNS.CHINA_MOBILE,
+        '请填写 11 位手机号'
+      ),
     ],
   },
   {

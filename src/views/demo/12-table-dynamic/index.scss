@@ -6,7 +6,8 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 .table-dynamic-demo {
-  padding: 20px;
+  container-type: inline-size;
+  padding: clamp(0px, 4vw - 20px, 20px);
 }
 .table-dynamic-demo :deep(.employee-row-drag-handle) {
   display: inline-grid;
@@ -41,4 +42,19 @@
 .log-time {
   font-size: 12px;
   color: var(--app-text-tertiary);
+}
+@container (max-width: 520px) {
+  .table-dynamic-demo :deep(.c-table-actions-column) {
+    position: static;
+    box-shadow: none;
+  }
+
+  .table-dynamic-demo :deep(.dynamic-rows-toolbar) {
+    justify-content: flex-start;
+    overflow-x: auto;
+    .n-button-group {
+      flex-wrap: wrap;
+      row-gap: 4px;
+    }
+  }
 }

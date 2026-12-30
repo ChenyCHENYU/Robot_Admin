@@ -18,7 +18,6 @@ import {
   summarizeRows,
   type SummaryNumericStrategy,
 } from '@agile-team/mach-table-vue/business'
-import { ORDER_STATUS_OPTIONS } from '@/config/enums'
 import { delayWithSignal } from '@/utils/abort'
 
 export interface Customer {
@@ -99,7 +98,6 @@ export interface WorkbenchQuery {
   status: number | null
   deliveryRange: [string, string] | null
 }
-export const STATUS_OPTIONS = ORDER_STATUS_OPTIONS
 export const customerLabels = new Map(
   CUSTOMERS.map(customer => [customer.id, customer.name])
 )

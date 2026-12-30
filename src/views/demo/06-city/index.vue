@@ -17,10 +17,9 @@
     />
 
     <NGrid
-      :cols="2"
+      cols="1 700:2"
       :x-gap="16"
       :y-gap="16"
-      responsive="screen"
     >
       <!-- 场景1: 默认样式 -->
       <NGridItem>
@@ -507,7 +506,8 @@
       </template>
 
       <NGrid
-        :cols="3"
+        cols="1 560:2 850:3"
+        :y-gap="12"
         :x-gap="16"
       >
         <NGridItem>
@@ -516,6 +516,7 @@
               <NThing title="组件引入">
                 <template #description>
                   <NCode
+                    word-wrap
                     code="import { C_City } from '@robot-admin/naive-ui-components/C_City'"
                     language="typescript"
                   />
@@ -531,6 +532,7 @@
               <NThing title="基础用法">
                 <template #description>
                   <NCode
+                    word-wrap
                     code="<C_City v-model='city' />"
                     language="html"
                   />
@@ -546,6 +548,7 @@
               <NThing title="自定义触发器">
                 <template #description>
                   <NCode
+                    word-wrap
                     code="<template #trigger='{ value }'>...</template>"
                     language="html"
                   />

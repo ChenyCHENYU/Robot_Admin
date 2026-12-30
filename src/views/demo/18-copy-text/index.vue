@@ -11,7 +11,7 @@
 <template>
   <div class="copy-demo-container">
     <c_vTitle
-      title="复制 Text - [useCopy] 场景示例"
+      title="复制内容 · useCopy"
       icon="mdi:content-copy"
       description="基于原生 Clipboard API 封装的 useCopy Hook，支持文本、URL、JSON、代码、CSV等多种格式复制"
     />
@@ -124,7 +124,10 @@
             :rows="6"
             class="json-textarea"
           />
-          <C_ActionBar :actions="jsonCopyActions" />
+          <C_ActionBar
+            :actions="jsonCopyActions"
+            :config="{ wrap: true }"
+          />
         </div>
 
         <div class="json-examples">
@@ -215,6 +218,7 @@
         <C_ActionBar
           class="mt-3"
           :actions="csvCopyActions"
+          :config="{ wrap: true }"
         />
       </NCard>
 

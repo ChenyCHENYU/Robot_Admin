@@ -101,7 +101,7 @@ export const TABLE_COLUMN_CONFIG = {
   phone: { title: '手机号', width: 130 },
   deptName: { title: '部门/公司', width: 150 },
   roleNames: { title: '角色', width: 180 },
-  status: { title: '状态', width: 90 },
+  status: { title: '本公司成员', width: 160 },
   createTime: { title: '创建时间', width: 180 },
 } as const
 

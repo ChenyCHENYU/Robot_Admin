@@ -29,7 +29,7 @@ export function useVideoWorkspace() {
   /* ======================== 状态 ======================== */
 
   const activeScene = ref<DemoSceneKey>('basic')
-  const sourceChoice = ref<VideoSourceChoice>('scene')
+  const sourceChoice = ref<VideoSourceChoice>('local')
   const sourceCleared = ref(false)
   const playerRef = ref<VideoPlayerExpose | null>(null)
   const playerProps = computed(() => {

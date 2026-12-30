@@ -39,14 +39,14 @@ $palettes: (
     #c084fc,
   ),
   '500': (
-    #064e3b,
-    #134e4a,
-    #34d399,
-    #2dd4bf,
-    #4ade80,
-    #10b981,
-    #14b8a6,
-    #34d399,
+    #1e293b,
+    #3f2739,
+    #fb7185,
+    #fda4af,
+    #fdba74,
+    #be123c,
+    #9f1239,
+    #fda4af,
   ),
 );
 @each $code, $colors in $palettes {

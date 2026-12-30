@@ -118,42 +118,11 @@
 .flow-scenarios {
   display: flex;
   gap: 10px;
-  margin-bottom: 18px;
+  @include workspace.canvas-scenarios;
   overflow-x: auto;
   padding-bottom: 4px;
   button {
-    flex: 1 0 180px;
-    display: flex;
-    align-items: center;
-    gap: 12px;
-    padding: 14px 16px;
-    border: 1px solid var(--app-border-default);
-    border-radius: 12px;
-    background: var(--app-bg-content);
-    color: var(--app-text-secondary);
-    text-align: left;
-    cursor: pointer;
-    strong {
-      display: block;
-      font-size: 13px;
-      color: var(--app-text-primary);
-    }
-    small {
-      display: block;
-      font-size: 11px;
-      margin-top: 4px;
-    }
-    &[aria-pressed='true'] {
-      border-color: var(--app-primary);
-      background: color-mix(
-        in srgb,
-        var(--app-primary) 6%,
-        var(--app-bg-content)
-      );
-      color: var(--app-primary);
-      box-shadow: 0 3px 12px
-        color-mix(in srgb, var(--app-primary) 10%, transparent);
-    }
+    flex: 1 0 164px;
   }
 }
 .flow-inspector-heading {

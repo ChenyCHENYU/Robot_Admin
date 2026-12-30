@@ -39,10 +39,6 @@
               <span class="i-mdi-domain meta-icon" />
               {{ profileData.department }}
             </span>
-            <span class="meta-item">
-              <span class="i-mdi-clock-outline meta-icon" />
-              上次登录：{{ profileData.lastLoginTime }}
-            </span>
           </div>
         </div>
       </div>
@@ -149,7 +145,7 @@
   const formConfig = computed<FormConfig<ProfileFormData>>(() => ({
     disabled: profileLoading.value,
     layout: 'grid',
-    grid: { cols: 2, gutter: 24 },
+    grid: { cols: 2, minItemWidth: 260, xGap: 24 },
     labelPlacement: 'left',
     labelWidth: 80,
     preserveRemovedFields: true,

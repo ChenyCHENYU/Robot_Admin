@@ -172,6 +172,29 @@
     text-align: center;
     color: var(--app-text-tertiary);
   }
+  @media (max-height: 800px) {
+    @container (min-width: 701px) {
+      .workspace-heading {
+        margin-bottom: 12px;
+        gap: 12px;
+        h1 {
+          font-size: 20px;
+          margin: 0 0 3px;
+        }
+        small {
+          display: none;
+        }
+      }
+      .workspace-toolbar,
+      .workspace-section {
+        padding: 12px 14px;
+      }
+      .workspace-choice {
+        padding: 8px;
+        margin-block: 2px;
+      }
+    }
+  }
   @container (max-width:700px) {
     .workspace-grid {
       grid-template-columns: minmax(0, 1fr);
@@ -192,6 +215,263 @@
     }
     .workspace-choice {
       padding: 8px;
+    }
+  }
+}
+// 流程设计与图编辑均通过一排场景按钮切换画布。
+@mixin canvas-scenarios {
+  margin-bottom: 18px;
+  button {
+    display: flex;
+    align-items: center;
+    gap: 12px;
+    padding: 14px 16px;
+    border: 1px solid var(--app-border-default);
+    border-radius: 12px;
+    background: var(--app-bg-content);
+    color: var(--app-text-secondary);
+    text-align: left;
+    cursor: pointer;
+    strong {
+      display: block;
+      font-size: 13px;
+      color: var(--app-text-primary);
+    }
+    small {
+      display: block;
+      margin-top: 4px;
+      font-size: 11px;
+    }
+    &[aria-pressed='true'] {
+      color: var(--app-primary);
+      border-color: var(--app-primary);
+      background: color-mix(
+        in srgb,
+        var(--app-primary) 6%,
+        var(--app-bg-content)
+      );
+    }
+  }
+  @media (max-height: 800px) {
+    margin-bottom: 8px;
+    button {
+      padding: 8px 12px;
+      border-radius: 8px;
+      small {
+        display: none;
+      }
+    }
+  }
+}
+
+// 条码和二维码共用参数区与输出区，扫码回读由条码页单独维护。
+@mixin code-generator {
+  .generator-presets {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    flex-wrap: wrap;
+    margin: 0 0 20px;
+    > span {
+      font-size: 11px;
+      color: var(--app-text-tertiary);
+    }
+    button {
+      border: 1px solid var(--app-border-default);
+      background: var(--app-bg-content);
+      border-radius: 8px;
+      padding: 10px 14px;
+      color: var(--app-text-primary);
+      cursor: pointer;
+      text-align: left;
+      strong {
+        font-size: 12px;
+        font-weight: 500;
+      }
+      small {
+        display: block;
+        font-size: 10px;
+        color: var(--app-text-tertiary);
+        margin-top: 4px;
+      }
+      &[aria-pressed='true'] {
+        border-color: var(--app-primary);
+      }
+    }
+  }
+  .generator-grid {
+    display: grid;
+    grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);
+    gap: 20px;
+    align-items: start;
+  }
+  .demo-section {
+    padding: 22px;
+    border: 1px solid var(--app-border-default);
+    background: var(--app-bg-content);
+    border-radius: 12px;
+    min-width: 0;
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+      font-size: 14px;
+      font-weight: 600;
+      margin: 0 0 12px;
+    }
+    .section-desc {
+      font-size: 11px;
+      line-height: 1.8;
+      color: var(--app-text-tertiary);
+      margin-bottom: 20px;
+    }
+  }
+  .control-row {
+    display: grid;
+    gap: 10px;
+    padding: 15px 0;
+    border-bottom: 1px solid var(--app-border-light);
+  }
+  .control-label {
+    font-size: 11px;
+    color: var(--app-text-secondary);
+  }
+  .control-content {
+    display: flex;
+    gap: 10px;
+    align-items: center;
+    flex-wrap: wrap;
+    min-width: 0;
+    > .n-input,
+    > .n-select {
+      max-width: 100%;
+    }
+    .n-color-picker {
+      width: 60px !important;
+    }
+    .slider-label,
+    .hint-text {
+      font-size: 10px;
+      color: var(--app-text-tertiary);
+    }
+  }
+  .color-presets {
+    display: flex;
+    gap: 8px;
+  }
+  .color-preset {
+    width: 24px;
+    height: 24px;
+    border-radius: 6px;
+    cursor: pointer;
+    padding: 0;
+
+    &[aria-pressed='true'],
+    &:focus-visible {
+      outline: 2px solid var(--app-primary);
+      outline-offset: 2px;
+    }
+  }
+  .preview-section {
+    padding: 20px 0;
+  }
+  .preview-title {
+    font-size: 12px;
+    font-weight: 500;
+    color: var(--app-text-secondary);
+    margin: 0 0 20px;
+  }
+  .preview-barcode,
+  .preview-qrcode {
+    display: flex;
+    justify-content: center;
+    align-items: center;
+    min-height: 230px;
+    overflow: auto;
+    max-width: 100%;
+    padding: 16px;
+    border: 1px dashed var(--app-border-default);
+    border-radius: 10px;
+    background: #fff;
+  }
+  .preview-info {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 14px;
+    margin-top: 24px;
+  }
+  .info-item {
+    font-size: 11px;
+    overflow-wrap: anywhere;
+  }
+  .info-label {
+    color: var(--app-text-tertiary);
+    margin-right: 6px;
+  }
+  .action-buttons {
+    padding-top: 18px;
+    border-top: 1px solid var(--app-border-light);
+  }
+  @container (max-width:750px) {
+    .generator-grid {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+  @container (max-width:360px) {
+    .demo-section {
+      padding: 14px;
+    }
+    .preview-info {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+}
+@mixin demo-cards {
+  container-type: inline-size;
+  padding: clamp(0px, 4vw - 20px, 20px);
+
+  // 网格布局
+  .demo-grid {
+    display: grid;
+    grid-template-columns: repeat(2, minmax(0, 1fr));
+    gap: 20px;
+    margin-top: 20px;
+
+    @container (max-width: 800px) {
+      grid-template-columns: minmax(0, 1fr);
+    }
+  }
+
+  // 卡片样式
+  .demo-card {
+    border-radius: 12px !important;
+    transition: box-shadow 0.25s ease;
+
+    &:hover {
+      box-shadow: 0 4px 16px rgba(0, 0, 0, 0.08);
+    }
+
+    .card-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 6px;
+      margin-bottom: 8px;
+
+      h3 {
+        margin: 0;
+        font-size: 16px;
+        font-weight: 600;
+        color: var(--app-text-primary);
+      }
+    }
+
+    .card-desc {
+      margin: 0;
+      font-size: 13px;
+      color: var(--app-text-secondary);
+      line-height: 1.5;
     }
   }
 }

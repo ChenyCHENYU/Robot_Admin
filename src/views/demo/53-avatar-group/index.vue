@@ -153,7 +153,9 @@
 </template>
 
 <script setup lang="ts">
+  import { addCollection } from '@iconify/vue'
   defineOptions({ name: 'Demo53AvatarGroup' })
+  addCollection(__AVATAR_ICONS__)
   import type { AvatarItem } from '@robot-admin/naive-ui-components'
   import { DEMO_SCENES, FEATURE_LIST, TAG_TYPE_MAP } from './data'
 

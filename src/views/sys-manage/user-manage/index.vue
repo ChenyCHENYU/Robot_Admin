@@ -18,7 +18,7 @@
             v-model:value="view.ledger.searchModel.keyword"
             placeholder="搜索用户名、昵称、邮箱"
             clearable
-            style="width: 300px"
+            style="width: min(300px, 100%)"
             @keyup.enter="view.ledger.search"
           >
             <template #prefix>
@@ -65,98 +65,78 @@
     </NCard>
 
     <!-- 主要内容区域 -->
-    <div class="main-content">
-      <NGrid
-        :cols="24"
-        :x-gap="16"
-        responsive="screen"
+    <div class="user-workspace">
+      <NCard
+        title="组织架构"
+        class="content-card"
       >
-        <!-- 左侧部门树 -->
-        <NGi
-          :span="6"
-          :md="8"
-          :sm="24"
-        >
-          <NCard
-            title="组织架构"
-            class="content-card"
+        <C_Tree
+          ref="deptTreeRef"
+          mode="custom"
+          :data="view.departments.rows"
+          :searchable="false"
+          :show-toolbar="false"
+          :icon-config="view.departments.iconConfig"
+          :default-expanded-keys="view.departments.expanded"
+          :default-selected-keys="view.departments.selected"
+          @node-select="view.departments.select"
+          class="dept-tree"
+        />
+      </NCard>
+      <NCard class="content-card">
+        <template #header>
+          <NSpace
+            justify="space-between"
+            align="center"
           >
-            <C_Tree
-              ref="deptTreeRef"
-              mode="custom"
-              :data="view.departments.rows"
-              :searchable="false"
-              :show-toolbar="false"
-              :icon-config="view.departments.iconConfig"
-              :default-expanded-keys="view.departments.expanded"
-              :default-selected-keys="view.departments.selected"
-              @node-select="view.departments.select"
-              class="dept-tree"
-            />
-          </NCard>
-        </NGi>
-
-        <!-- 右侧用户列表 -->
-        <NGi
-          :span="18"
-          :md="16"
-          :sm="24"
-        >
-          <NCard class="content-card">
-            <template #header>
-              <NSpace
-                justify="space-between"
-                align="center"
+            <NText>
+              {{
+                view.departments.current
+                  ? `${view.departments.current.name} - 用户列表`
+                  : '用户列表'
+              }}
+              <NTag
+                type="info"
+                size="small"
+                style="margin-left: 8px"
               >
-                <NText>
-                  {{
-                    view.departments.current
-                      ? `${view.departments.current.name} - 用户列表`
-                      : '用户列表'
-                  }}
-                  <NTag
-                    type="info"
-                    size="small"
-                    style="margin-left: 8px"
-                  >
-                    共 {{ view.ledger.pagination.total }} 人
-                  </NTag>
-                </NText>
-                <C_ActionBar
-                  v-if="view.ledger.selected.length > 0"
-                  :actions="view.ledger.batchActions"
-                  :config="{ compact: true, size: 'small' }"
-                />
-              </NSpace>
-            </template>
-
-            <!-- 用户表格 -->
-            <C_Table
-              ref="userTableRef"
-              :columns="view.ledger.columns"
-              :data="view.ledger.rows"
-              :loading="view.ledger.loading"
-              :row-key="view.ledger.rowKey"
-              :row-class-name="view.ledger.rowClass"
-              :config="{
-                actions: view.ledger.actions,
-                edit: true,
-                selection: true,
-                pagination: view.ledger.pagination,
-                display: { scrollX: 1500 },
-              }"
-              @pagination-change="view.ledger.changePage"
-              @selection-change="view.ledger.changeSelection"
+                共 {{ view.ledger.pagination.total }} 人
+              </NTag>
+            </NText>
+            <C_ActionBar
+              v-if="view.ledger.selected.length > 0"
+              :actions="view.ledger.batchActions"
+              :config="{ compact: true, size: 'small' }"
             />
-          </NCard>
-        </NGi>
-      </NGrid>
+          </NSpace>
+        </template>
+
+        <!-- 用户表格 -->
+        <C_Table
+          ref="userTableRef"
+          :columns="view.ledger.columns"
+          :data="view.ledger.rows"
+          :loading="view.ledger.loading"
+          :row-key="view.ledger.rowKey"
+          :row-class-name="view.ledger.rowClass"
+          :config="{
+            density: 'compact',
+            actions: view.ledger.actions,
+            edit: true,
+            selection: true,
+            pagination: view.ledger.pagination,
+            display: { scrollX: 1500 },
+          }"
+          @pagination-change="view.ledger.changePage"
+          @selection-change="view.ledger.changeSelection"
+        />
+      </NCard>
     </div>
 
     <!-- 用户详情抽屉 -->
     <NDrawer
       v-model:show="view.inspection.visible"
-      :width="600"
+      width="min(600px, 100vw)"
       placement="right"
     >
       <NDrawerContent
@@ -214,7 +194,7 @@
                 </NSpace>
 
                 <NGrid
-                  :cols="2"
+                  cols="1 500:2"
                   :x-gap="16"
                   :y-gap="12"
                 >

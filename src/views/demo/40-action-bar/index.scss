@@ -9,7 +9,8 @@
 */
 
 .action-bar-demo-page {
-  padding: 20px;
+  container-type: inline-size;
+  padding: clamp(0px, 4vw - 20px, 20px);
 
   // 卡片标题右侧说明文字
   :deep(.n-card-header__extra) {
@@ -20,6 +21,7 @@
 // 由宿主布局提供间距，不与操作栏 inline 模式的零外边距竞争。
 .action-bar-demo-table-example {
   display: grid;
+  grid-template-columns: minmax(0, 1fr);
   row-gap: 12px;
 }
 
@@ -155,5 +157,19 @@
     &.is-narrow {
       width: min(100%, 320px);
     }
+  }
+}
+@container (max-width: 480px) {
+  .action-bar-demo-page :deep(.n-card-header) {
+    flex-wrap: wrap;
+    gap: 4px;
+  }
+  .action-bar-demo-page :deep(.n-card-header__extra) {
+    width: 100%;
+    white-space: normal;
+    margin: 0;
+  }
+  .action-bar-demo-page :deep(.n-card__content) {
+    padding-inline: 12px;
   }
 }

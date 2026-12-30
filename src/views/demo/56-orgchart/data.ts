@@ -112,36 +112,3 @@ export const DIRECTION_OPTIONS = [
   { value: 'vertical', label: '垂直布局' },
   { value: 'horizontal', label: '水平布局' },
 ]
-
-/** 连线样式选项 */
-export const LINE_STYLE_OPTIONS = [
-  { value: 'rounded', label: '圆角连线' },
-  { value: 'straight', label: '直角连线' },
-  { value: 'stepped', label: '阶梯连线' },
-]
-
-/** 功能特性列表 */
-export const FEATURES = [
-  { icon: 'mdi:cursor-move', title: '拖拽平移', desc: '按住鼠标拖动画布' },
-  {
-    icon: 'mdi:magnify-plus-outline',
-    title: '滚轮缩放',
-    desc: '滚轮控制缩放比例',
-  },
-  {
-    icon: 'mdi:unfold-less-horizontal',
-    title: '节点折叠',
-    desc: '点击 +/- 折叠子树',
-  },
-  {
-    icon: 'mdi:arrow-decision-outline',
-    title: '双向布局',
-    desc: '支持垂直 / 水平方向',
-  },
-  {
-    icon: 'mdi:cursor-default-click-outline',
-    title: '节点交互',
-    desc: '点击节点查看详情',
-  },
-  { icon: 'mdi:palette-outline', title: 'CSS 变量', desc: '支持主题自适应' },
-]

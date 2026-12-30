@@ -7,6 +7,7 @@
 import type { App } from 'vue'
 import { setupLayout } from '@robot-admin/layout/naive'
 import { useThemeStore } from '@robot-admin/theme/naive'
+import { BRAND_BLUE } from '@/config/theme/tokens'
 import { setupAppearanceSettingsPersistence } from '@/stores/settings/persistence'
 
 /**
@@ -22,7 +23,7 @@ export function setupLayoutSystem(app: App) {
     },
     defaults: {
       layoutMode: 'side',
-      primaryColor: '#409eff',
+      primaryColor: BRAND_BLUE,
       showTagsView: true,
       fixedHeader: true,
     },

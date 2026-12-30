@@ -384,12 +384,3 @@ export const createFormOptions = (): FormOption[] => [
     },
   },
 ]
-
-// ================= 模拟数据 =================
-export const mockDraftData = {
-  realName: '张三',
-  nickname: '小张',
-  gender: 'male',
-  mobile: '13800138000',
-  email: 'zhangsan@example.com',
-}

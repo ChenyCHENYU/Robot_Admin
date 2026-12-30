@@ -28,11 +28,11 @@
             v-model:value="view.resources.searchForm.keyword"
             placeholder="搜索权限名称、编码、描述"
             clearable
-            style="width: 300px"
+            style="width: min(300px, 100%)"
           >
             <template #prefix>
               <C_Icon
-                name="material-symbols:search"
+                name="mdi:magnify"
                 :size="16"
               />
             </template>
@@ -67,7 +67,7 @@
           >
             <template #icon>
               <C_Icon
-                name="material-symbols:add"
+                name="mdi:plus"
                 :size="16"
               />
             </template>
@@ -82,7 +82,7 @@
           >
             <template #icon>
               <C_Icon
-                name="material-symbols:download"
+                name="mdi:download"
                 :size="16"
               />
             </template>
@@ -99,7 +99,7 @@
           >
             <template #icon>
               <C_Icon
-                name="material-symbols:upload"
+                name="mdi:upload"
                 :size="16"
               />
             </template>
@@ -108,7 +108,7 @@
           <NButton @click="view.handleRefresh">
             <template #icon>
               <C_Icon
-                name="material-symbols:refresh"
+                name="mdi:refresh"
                 :size="16"
               />
             </template>
@@ -141,8 +141,9 @@
         tab="权限资源库"
       >
         <NGrid
-          :cols="4"
-          :x-gap="16"
+          cols="2 760:4"
+          :x-gap="12"
+          :y-gap="12"
           class="stat-grid"
         >
           <NGi
@@ -157,6 +158,15 @@
                   view.resources.searchForm.type === stat.type,
               }"
               class="stat-card-clickable"
+              role="button"
+              tabindex="0"
+              :aria-pressed="view.resources.searchForm.type === stat.type"
+              @keydown.enter.prevent="
+                view.resources.handleStatCardClick(stat.type)
+              "
+              @keydown.space.prevent="
+                view.resources.handleStatCardClick(stat.type)
+              "
               @click="view.resources.handleStatCardClick(stat.type)"
             >
               <NSpace align="center">
@@ -306,7 +316,7 @@
               >
                 <template #icon>
                   <C_Icon
-                    name="material-symbols:add"
+                    name="mdi:plus"
                     :size="14"
                   />
                 </template>
@@ -354,7 +364,7 @@
           </template>
 
           <NGrid
-            :cols="3"
+            cols="1 560:2 840:3"
             :x-gap="24"
           >
             <NGi
@@ -510,7 +520,7 @@
         />
         <NGrid
           v-else
-          :cols="2"
+          cols="1 560:2"
           :x-gap="16"
         >
           <!-- 互斥关系 -->
@@ -777,7 +787,7 @@
 
           <div v-if="view.comparison.result">
             <NGrid
-              :cols="3"
+              cols="1 560:2 840:3"
               :x-gap="16"
             >
               <NGi>

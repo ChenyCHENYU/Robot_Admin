@@ -6,7 +6,8 @@
  * Copyright (c) 2026 by CHENY, All Rights Reserved 😎.
  */
 .assignment-workspace {
-  padding: clamp(20px, 2.4vw, 40px);
+  container-type: inline-size;
+  padding: clamp(0px, 4vw - 18px, 32px);
   color: var(--app-text-primary);
   .eyebrow {
     font-size: 10px;
@@ -224,7 +225,7 @@
     font-size: 12px;
   }
 }
-@media (max-width: 1400px) {
+@container (max-width: 1120px) {
   .assignment-layout {
     grid-template-columns: 205px minmax(0, 1fr);
   }
@@ -237,7 +238,7 @@
     }
   }
 }
-@media (max-width: 900px) {
+@container (max-width: 820px) {
   .assignment-layout {
     grid-template-columns: 1fr;
   }
@@ -268,7 +269,7 @@
     }
   }
 }
-@media (max-width: 520px) {
+@container (max-width: 550px) {
   .assignment-heading {
     align-items: start;
     flex-direction: column;
@@ -276,9 +277,28 @@
   .assignment-preview ul {
     grid-template-columns: 1fr;
   }
+  .assignment-heading {
+    gap: 8px;
+    margin-bottom: 10px;
+  }
+  .assignment-context {
+    padding-top: 0;
+    gap: 5px;
+  }
   .assignment-context > button {
-    padding: 12px 7px;
+    flex-direction: column;
+    gap: 4px;
+    padding: 8px 2px;
+    > span:last-child {
+      display: none;
+    }
     font-size: 12px;
+  }
+  .assignment-editor {
+    padding: 12px;
+    > header {
+      flex-wrap: wrap;
+    }
   }
   .assignment-editor :deep(.c-transfer) {
     flex-direction: column;

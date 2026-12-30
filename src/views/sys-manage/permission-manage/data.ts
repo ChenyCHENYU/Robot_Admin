@@ -53,28 +53,28 @@ export const PERMISSION_TYPE_CONFIG = {
   module: {
     text: '模块权限',
     type: 'info',
-    icon: 'material-symbols:dashboard',
+    icon: 'mdi:view-dashboard',
     color: '#1890ff',
     description: '系统功能模块访问权限',
   },
   function: {
     text: '功能权限',
     type: 'success',
-    icon: 'material-symbols:settings',
+    icon: 'mdi:cog',
     color: '#52c41a',
     description: '具体功能操作权限',
   },
   button: {
     text: '按钮权限',
     type: 'warning',
-    icon: 'material-symbols:touch-app',
+    icon: 'mdi:gesture-tap',
     color: '#fa8c16',
     description: '页面按钮操作权限',
   },
   api: {
     text: 'API权限',
     type: 'error',
-    icon: 'material-symbols:api',
+    icon: 'mdi:api',
     color: '#f5222d',
     description: '接口访问权限',
   },
@@ -86,15 +86,15 @@ export const STATUS_CONFIG = {
 }
 
 export const UI_CONFIG = {
-  permissionType: [
-    { label: '模块权限', value: 'module' },
-    { label: '功能权限', value: 'function' },
-    { label: '按钮权限', value: 'button' },
-    { label: 'API权限', value: 'api' },
-  ],
+  permissionType: Object.entries(PERMISSION_TYPE_CONFIG).map(
+    ([value, config]) => ({
+      label: config.text,
+      value,
+    })
+  ),
   permissionStatus: [
-    { label: '启用', value: 1 },
-    { label: '禁用', value: 0 },
+    { label: STATUS_CONFIG[1].text, value: 1 },
+    { label: STATUS_CONFIG[0].text, value: 0 },
   ],
 }
 
@@ -518,25 +518,6 @@ export const MOCK_PERMISSION_RESOURCES: PermissionData[] = [
     remark: '默认禁用',
   },
 ]
-
-// ==================== 数据权限配置 ====================
-
-// ==================== 权限互斥与继承 ====================
-
-export const CONSTRAINT_TYPE_CONFIG = {
-  mutual_exclusion: {
-    text: '互斥关系',
-    type: 'error' as const,
-    icon: 'mdi:swap-horizontal',
-    description: '两个权限不能同时授予同一角色',
-  },
-  inheritance: {
-    text: '继承关系',
-    type: 'info' as const,
-    icon: 'mdi:arrow-down',
-    description: '拥有父权限自动继承子权限',
-  },
-}
 
 // ==================== 审计日志 ====================
 

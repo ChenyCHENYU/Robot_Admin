@@ -7,7 +7,6 @@
 -->
 <template>
   <NLayoutHeader
-    bordered
     position="absolute"
     :class="[
       'layout-header',
@@ -16,6 +15,7 @@
     ]"
     :style="{
       '--header-control-radius': themeVars.borderRadius,
+      boxShadow: 'inset 0 -1px var(--app-border-default)',
       height: `${settingsStore.headerHeight + (settingsStore.showTagsView ? settingsStore.tagsViewHeight : 0)}px`,
     }"
   >

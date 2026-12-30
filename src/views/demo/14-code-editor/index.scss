@@ -41,3 +41,33 @@
     height: 780px;
   }
 }
+@container (max-width: 700px) {
+  .workspace-grid > aside .workspace-section:first-child {
+    display: flex;
+    overflow-x: auto;
+    gap: 8px;
+    padding: 10px;
+    align-items: center;
+    > h2 {
+      flex: none;
+      margin: 0;
+    }
+    .workspace-choice {
+      flex: none;
+      width: auto;
+      margin: 0;
+    }
+  }
+  .workspace-grid > aside .workspace-section:last-child {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 8px 16px;
+    padding: 10px;
+    > h2,
+    > p,
+    .workspace-label {
+      margin: 0;
+    }
+  }
+}

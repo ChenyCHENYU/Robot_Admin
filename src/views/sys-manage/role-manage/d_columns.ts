@@ -18,6 +18,13 @@ export function createRoleColumns(
 ) {
   const tableColumns = computed<TableColumn<RoleData>[]>(() => [
     {
+      key: 'name',
+      title: '角色名称',
+      minWidth: 120,
+      editable: true,
+      required: true,
+    },
+    {
       key: 'type',
       title: '角色类型',
       minWidth: 100,
@@ -34,13 +41,6 @@ export function createRoleColumns(
         )
       },
     },
-    {
-      key: 'name',
-      title: '角色名称',
-      minWidth: 120,
-      editable: true,
-      required: true,
-    },
     { key: 'code', title: '角色编码', minWidth: 120, editable: false },
     {
       key: 'description',
@@ -51,6 +51,8 @@ export function createRoleColumns(
     },
     {
       key: 'permissionNames',
+      autoWidth: false,
+      ellipsis: false,
       title: '权限',
       minWidth: 200,
       align: 'center',
@@ -61,17 +63,22 @@ export function createRoleColumns(
           return h('div', { style: { textAlign: 'center' } }, '-')
         }
 
-        return h('div', { style: { textAlign: 'center' } }, [
-          h(
-            NTooltip,
-            {
-              trigger: 'hover',
-              placement: 'top',
-              style: { maxWidth: '300px' },
-            },
-            {
-              trigger: () =>
-                h(NSpace, { size: 4, justify: 'center' }, () => [
+        return h(
+          NTooltip,
+          { style: { maxWidth: 'min(360px, 85vw)', overflowWrap: 'anywhere' } },
+          {
+            trigger: () =>
+              h(
+                NSpace,
+                {
+                  inline: true,
+                  size: 4,
+                  align: 'center',
+                  wrapItem: false,
+                  wrap: false,
+                  class: 'table-tag-group',
+                },
+                () => [
                   h(
                     NTag,
                     { size: 'small', type: 'primary' },
@@ -80,52 +87,18 @@ export function createRoleColumns(
                   permissionNames.length > 1 &&
                     h(
                       NTag,
-                      { size: 'small', type: 'default' },
+                      { size: 'small', class: 'tag-count' },
                       () => `+${permissionNames.length - 1}`
                     ),
-                ]),
-              default: () =>
-                h('div', { style: { padding: '8px' } }, [
-                  h(
-                    'div',
-                    {
-                      style: {
-                        fontWeight: 'bold',
-                        marginBottom: '8px',
-                        borderBottom: '1px solid #f0f0f0',
-                        paddingBottom: '4px',
-                      },
-                    },
-                    `权限列表 (${permissionNames.length})`
-                  ),
-                  h(
-                    'div',
-                    { style: { maxHeight: '200px', overflowY: 'auto' } },
-                    permissionNames.map(name =>
-                      h(
-                        'div',
-                        {
-                          style: {
-                            padding: '2px 0',
-                            display: 'flex',
-                            alignItems: 'center',
-                          },
-                        },
-                        [
-                          h(C_Icon, {
-                            name: 'mdi:shield-check',
-                            size: 12,
-                            style: { marginRight: '6px', color: '#18a058' },
-                          }),
-                          h('span', name),
-                        ]
-                      )
-                    )
-                  ),
-                ]),
-            }
-          ),
-        ])
+                ]
+              ),
+            default: () =>
+              h('div', { style: { maxHeight: '200px', overflowY: 'auto' } }, [
+                h('strong', `权限列表 (${permissionNames.length})`),
+                ...permissionNames.map(name => h('div', name)),
+              ]),
+          }
+        )
       },
     },
     {

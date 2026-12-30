@@ -39,14 +39,13 @@
                 <div
                   v-if="!collapsed"
                   class="menu-group-title"
-                  :style="{ '--group-dot-color': getGroupColor(gIdx) }"
                 >
                   {{ group.label }}
                 </div>
                 <div
                   v-else
                   class="menu-group-dot"
-                  :style="{ background: getGroupColor(gIdx) }"
+                  :style="{ background: getMenuGroupColor(gIdx) }"
                 ></div>
                 <C_Menu
                   data-ra-sidebar-menu
@@ -210,7 +209,12 @@
   const isMenuLight = computed(() => themeStore.isMenuLight)
   // 侧栏独立消费同一主色；显式实例配色避免深色品牌背景依赖页面明暗模式。
   const sidebarMenuTheme = computed(() =>
-    createSidebarMenuTheme(isMenuLight.value, settingsStore.primaryColor)
+    createSidebarMenuTheme(
+      isMenuLight.value,
+      themeStore.themeOverrides.common?.primaryColor ??
+        settingsStore.primaryColor,
+      themeStore.isDark
+    )
   )
 
   /**
@@ -221,8 +225,6 @@
   )
 
   const groupedMenuData = computed(() => buildGroupedMenuData(menuData.value))
-
-  const getGroupColor = (i: number) => getMenuGroupColor(i)
 
   // 设置抽屉状态 - 提升到全局
   const showSettings = ref(false)

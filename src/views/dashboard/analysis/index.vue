@@ -8,11 +8,10 @@
 <template>
   <div class="observatory project-analysis">
     <header class="obs-header">
-      <div
-        ><span class="obs-kicker">ENGINEERING OBSERVATORY</span
-        ><h1>读懂项目的每一层。</h1
-        ><p>从插件生态到加载链路，用真实工程数据观察 Robot Admin。</p></div
-      >
+      <div>
+        <h1>工程分析</h1>
+        <p>查看项目规模、构建产物与当前页面的加载表现。</p>
+      </div>
       <div class="obs-controls"
         ><span class="obs-chip">v{{ projectInfo.version }}</span
         ><button
