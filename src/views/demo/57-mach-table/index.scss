@@ -129,6 +129,7 @@
 
   :deep(.mach-root) {
     --mach-primary: var(--app-primary);
+    --mach-selection-fg: var(--app-on-primary);
     --mach-radius: 6px;
     --mach-radius-lg: 10px;
 

@@ -17,7 +17,7 @@
     }"
     @reset-appearance="themeStore.setMenuTheme('signature')"
   >
-    <template #appearance-prepend="{ settings, ...options }">
+    <template #appearance-prepend>
       <div class="setting-item">
         <span>菜单风格</span>
         <NRadioGroup
@@ -29,26 +29,6 @@
           <NRadioButton value="signature">个性</NRadioButton>
           <NRadioButton value="standard">标准</NRadioButton>
         </NRadioGroup>
-      </div>
-      <!-- 3.3.5 尚未提供自定义色板，正式升级后可移除。 -->
-      <div
-        v-if="!('presets' in options)"
-        class="setting-item"
-      >
-        <span>工作台配色</span>
-        <NButtonGroup size="small">
-          <NButton
-            v-for="item in brandColors"
-            :key="item.primaryColor"
-            :type="
-              settings.primaryColor === item.primaryColor
-                ? 'primary'
-                : 'default'
-            "
-            @click="settings.primaryColor = item.primaryColor"
-            >{{ item.name }}</NButton
-          >
-        </NButtonGroup>
       </div>
     </template>
   </SettingsDrawer>
@@ -83,9 +63,9 @@
     reloadPage: () => window.location.reload(),
   }
 
-  const brandColors = [
+  const presets = [
     { name: '深蓝', primaryColor: BRAND_BLUE, icon: 'mdi:water' },
     { name: '松青', primaryColor: PINE_GREEN, icon: 'mdi:leaf' },
+    ...THEME_PRESETS,
   ]
-  const presets = [...brandColors, ...THEME_PRESETS]
 </script>

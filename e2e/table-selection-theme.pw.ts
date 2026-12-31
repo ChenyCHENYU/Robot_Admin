@@ -9,7 +9,12 @@ import { expect, test } from '@playwright/test'
 import { installMockAdminSession } from './auth-fixture'
 
 for (const mode of ['light', 'dark'] as const) {
-  test(`${mode} 表格使用紧凑默认、白勾与独立行标识`, async ({ page }, info) => {
+  test(`${mode} 表格使用紧凑默认、主题勾选色与独立行标识`, async ({
+    page,
+  }, info) => {
+    const onPrimary = mode === 'dark' ? '#0d1830' : '#ffffff'
+    const foreground =
+      mode === 'dark' ? 'rgb(13, 24, 48)' : 'rgb(255, 255, 255)'
     await installMockAdminSession(page)
     await page.addInitScript(value => {
       localStorage.setItem('theme-mode', value)
@@ -41,7 +46,7 @@ for (const mode of ['light', 'dark'] as const) {
           .getPropertyValue('--n-check-mark-color')
           .trim()
       )
-    ).toBe('#ffffff')
+    ).toBe(onPrimary)
     await page.screenshot({ path: info.outputPath(`table-${mode}.png`) })
     await control.click()
     await expect(checked.locator('td').first()).toHaveCSS('box-shadow', 'none')
@@ -52,11 +57,8 @@ for (const mode of ['light', 'dark'] as const) {
     })
     await expect(page.locator('.app-loading,.c-page-loading')).toHaveCount(0)
     const add = page.getByRole('button', { name: '新增发运任务', exact: true })
-    await expect(add).toHaveCSS('color', 'rgb(255, 255, 255)')
-    await expect(add.locator('svg').first()).toHaveCSS(
-      'color',
-      'rgb(255, 255, 255)'
-    )
+    await expect(add).toHaveCSS('color', foreground)
+    await expect(add.locator('svg').first()).toHaveCSS('color', foreground)
     const queueRow = page.locator('.shipping-queue tbody tr').first()
     expect((await queueRow.boundingBox())!.height).toBeLessThan(40)
     await page.screenshot({ path: info.outputPath(`shipping-${mode}.png`) })
@@ -76,7 +78,7 @@ for (const mode of ['light', 'dark'] as const) {
       await machControl.evaluate(
         input => getComputedStyle(input, '::before').backgroundColor
       )
-    ).toBe('rgb(255, 255, 255)')
+    ).toBe(foreground)
     await grid.screenshot({ path: info.outputPath(`mach-${mode}.png`) })
   })
 }

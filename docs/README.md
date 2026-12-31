@@ -127,10 +127,10 @@
 | 生态包                             | 版本    |
 | ---------------------------------- | ------- |
 | `@robot-admin/naive-ui-components` | 0.43.10 |
-| `@robot-admin/layout`              | 3.3.5   |
+| `@robot-admin/layout`              | 3.4.0   |
 | `@robot-admin/dictionary`          | 0.6.1   |
 | `@robot-admin/request-core`        | 0.7.0   |
-| `@robot-admin/theme`               | 0.6.1   |
+| `@robot-admin/theme`               | 0.6.3   |
 | `@robot-admin/directives`          | 2.1.0   |
 | `@robot-admin/form-validate`       | 3.5.0   |
 | `@robot-admin/file-utils`          | 3.1.1   |
