@@ -102,6 +102,10 @@ export const s_themeStore = defineStore('theme-extended', () => {
     })
     return mergeNaiveThemeOverrides(componentTheme.themeOverrides, {
       common: { dividerColor: isDark.value ? '#253147' : '#e4e9f2' },
+      Button: {
+        borderRadiusSmall:
+          componentTheme.themeOverrides.common?.borderRadiusSmall,
+      },
       // Radio 的按钮圆角不是 common 字段，保留设置抽屉的原有控制能力。
       Radio: {
         buttonBorderRadius: borderRadius,
