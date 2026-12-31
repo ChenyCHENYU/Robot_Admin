@@ -64,15 +64,12 @@
     --mach-primary: var(--app-primary);
   }
 }
-// theme 0.6.1 的三个风格读取此变量；仅在控件自身对齐 Provider，不改卡片与浮层圆角。
-html[data-design-style] {
-  :is(.n-input, .n-base-selection, .n-button) {
-    --dt-radius-sm: var(--app-radius);
-  }
-  :is(.n-input--small-size, .n-button--small-type) {
-    --dt-radius-sm: var(--app-radius-small);
-  }
+
+// Naive Input 各尺寸共用内联圆角，仅紧凑输入框取项目的小号值。
+.n-input--small-size:not(.n-input--round) {
+  --n-border-radius: var(--app-radius-small) !important;
 }
+
 // Header 和布局插槽都使用标签栏，焦点和活动线不改变标签宽度。
 [data-guide='tags'] {
   --tag-active-bg: transparent;
