@@ -105,6 +105,41 @@ test('首次空闲预热仪表盘和图表，菜单停留复用下载，点击�
   ).toBeVisible()
 })
 
+test('菜单只在明确停留后预取 Word 解析器，点击前不读取文档', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '4g' },
+    })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+  })
+  const requests: string[] = []
+  page.on('request', request => {
+    if (request.resourceType() === 'fetch')
+      requests.push(new URL(request.url()).pathname)
+  })
+  await page.goto('/#/home')
+  await expect(page.locator('#app-loading')).toHaveCount(0)
+  const menu = page.locator('#guide-menu')
+  const preview = menuItem(menu, '文件预览')
+  if (!(await preview.isVisible()))
+    await menu.getByText('插件组件', { exact: true }).click()
+  const readers = () =>
+    requests.filter(path => /\/js\/lib-[^/]+\.js$/.test(path))
+  expect(readers()).toHaveLength(0)
+  await preview.hover()
+  await expect.poll(readers).toHaveLength(1)
+  expect(requests).not.toContain('/demo-files/project-brief.docx')
+  await expect(page.locator('.document-workspace')).toHaveCount(0)
+  await preview.click()
+  await expect(page.locator('.document-preview')).toContainText(
+    '把需求、设计与交付'
+  )
+  expect(readers()).toHaveLength(1)
+})
+
 test('减少动效时只取静态品牌，头像不可用时仍可从键盘打开账户', async ({
   page,
 }) => {

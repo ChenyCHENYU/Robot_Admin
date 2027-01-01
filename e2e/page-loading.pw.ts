@@ -81,7 +81,11 @@ async function expectPatrol(mark: Locator) {
         getComputedStyle(el.querySelector(selector)!).transform
       )
     return [750, 3250, 2500].map(time => {
-      for (const animation of animations) animation.currentTime = time
+      for (const animation of animations) {
+        const timing = animation.effect!.getTiming()
+        animation.currentTime =
+          timing.iterations === 1 ? time / 5 : time + timing.delay
+      }
       return {
         face: matrix('.visor').m41,
         chest: matrix('.chest').m41,
@@ -97,6 +101,50 @@ async function expectPatrol(mark: Locator) {
   expect(spread.arm).toBeGreaterThan(0.5)
   expect(spread.opposite).toBeLessThan(-0.5)
 }
+
+test('工作台热刷新完整播放一次短巡视，首轮播放期间应用已在挂载', async ({
+  page,
+}) => {
+  test.skip(!!brandConfig.logo, '自定义品牌图案没有机甲巡视')
+  await installMockAdminSession(page)
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  await page.goto('/#/home')
+  await expect(page.locator('#app-loading')).toHaveCount(0)
+  await page.addInitScript(() => {
+    document.addEventListener('animationend', event => {
+      if (event.animationName === 'patrol-lift')
+        performance.mark('patrol-complete')
+    })
+    new MutationObserver(() => {
+      if (
+        document.querySelector('#app-loading[data-leaving]') &&
+        !performance.getEntriesByName('leaving').length
+      )
+        performance.mark('leaving')
+    }).observe(document, {
+      subtree: true,
+      attributes: true,
+      attributeFilter: ['data-leaving'],
+    })
+  })
+  await page.reload()
+  await expect(page.locator('#app-loading')).toHaveCount(0)
+  const timings = await page.evaluate(() => {
+    const time = (name: string) =>
+      performance.getEntriesByName(name)[0]?.startTime
+    return {
+      mounted: time('robot:mounted'),
+      intro: time('patrol-complete'),
+      fade: time('leaving'),
+    }
+  })
+  expect(timings.intro).toBeGreaterThanOrEqual(950)
+  expect(timings.fade).toBeGreaterThanOrEqual(timings.intro - 40)
+  expect(timings.fade - Math.max(timings.mounted, timings.intro)).toBeLessThan(
+    250
+  )
+  await expect(page.locator('#app')).toHaveJSProperty('inert', false)
+})
 
 for (const mode of ['light', 'dark']) {
   test(`工作台 ${mode} 主题启动时使用深蓝极光，机甲和脉冲在视频到达前已运动`, async ({
@@ -146,7 +194,9 @@ for (const mode of ['light', 'dark']) {
           const [motion] = el
             .querySelector('.app-loading__patrol')!
             .getAnimations()
-          const phase = (Number(motion.currentTime) / 1000) % video.duration
+          const elapsed =
+            Number(motion.currentTime) - motion.effect!.getTiming().delay
+          const phase = (elapsed / 1000) % video.duration
           const delta = Math.abs(phase - video.currentTime)
           return Math.min(delta, video.duration - delta)
         })

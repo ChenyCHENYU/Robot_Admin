@@ -106,10 +106,12 @@
       if (!video.isConnected) return
       const patrol = mascot
         .querySelector('.app-loading__patrol')
-        .getAnimations()[0]
+        .getAnimations()
+        .find(animation => animation.effect.getTiming().iterations === Infinity)
       if (!patrol) return
       try {
-        video.currentTime = (patrol.currentTime / 1000) % video.duration
+        const elapsed = patrol.currentTime - patrol.effect.getTiming().delay
+        video.currentTime = (Math.max(0, elapsed) / 1000) % video.duration
         await video.play()
         mascot.dataset.playing = ''
       } catch {
@@ -128,7 +130,7 @@
       window.navigator.connection?.saveData
     )
       return
-    window.setTimeout(playPatrol, 160)
+    window.setTimeout(playPatrol, 1400)
   }
   if (!window.location) return
   prepareLogin(document.currentScript?.dataset.login)

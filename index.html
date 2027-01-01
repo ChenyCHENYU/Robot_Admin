@@ -74,6 +74,11 @@
         font-family: system-ui, sans-serif;
       }
 
+      /* 刷新时工作台保持布局，首轮巡视交接前不绘制尚不可交互的控件。 */
+      html:not([data-login-intro]) #app[inert] {
+        visibility: hidden;
+      }
+
       .app-loading[data-leaving] {
         pointer-events: none;
       }
@@ -215,7 +220,11 @@
 
       .app-loading__patrol,
       .app-loading__patrol i {
-        animation: patrol-lift 5s ease-in-out infinite;
+        /* 首轮与三点脉冲同长，慢启动时无缝转入常速巡视。 */
+        --motion: patrol-lift;
+        animation:
+          var(--motion) 1s ease-in-out,
+          var(--motion) 5s 1s ease-in-out infinite;
       }
 
       .app-loading__patrol i {
@@ -225,7 +234,7 @@
 
       .app-loading__patrol .leg {
         transform-origin: 44.3% 55.6%;
-        animation-name: patrol-stride;
+        --motion: patrol-stride;
         --angle: 8deg;
       }
 
@@ -238,7 +247,7 @@
       .app-loading__patrol .arm {
         background-position: 66.667% 0;
         transform-origin: 33.8% 28.6%;
-        animation-name: patrol-spread;
+        --motion: patrol-spread;
         animation-timing-function: cubic-bezier(0.63, 0, 0.7, 1);
         --angle: 37deg;
       }
@@ -258,8 +267,7 @@
         background-position: 33.333% 100%;
         --turn: 3.6%;
         --yaw: 26deg;
-        animation-name: patrol-turn;
-        animation-delay: -4.13s;
+        --motion: patrol-turn;
       }
 
       .app-loading__patrol .helmet {
@@ -271,8 +279,7 @@
         background-position: 100% 100%;
         --turn: 5.1%;
         --yaw: 42deg;
-        animation-name: patrol-turn;
-        animation-delay: -4.27s;
+        --motion: patrol-turn;
       }
 
       .app-loading__title {
@@ -489,9 +496,13 @@
       @keyframes patrol-turn {
         0%,
         100% {
+          transform: translateX(calc(var(--turn) / 2))
+            rotateY(calc(var(--yaw) / 2));
+        }
+        16% {
           transform: translateX(var(--turn)) rotateY(var(--yaw));
         }
-        50% {
+        66% {
           transform: translateX(calc(-1 * var(--turn)))
             rotateY(calc(-1 * var(--yaw)));
         }

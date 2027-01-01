@@ -19,26 +19,35 @@ export function holdLoginWelcome() {
         animation instanceof CSSAnimation &&
         animation.animationName === 'welcome-type'
     )
-  if (!typing || typing.playState === 'finished') return
+  if (typing && typing.playState !== 'finished') {
+    onBeforeUnmount(holdIntro(app, typing))
+  }
+}
+
+/** 动画运行时应用已在后台挂载，交互只在首屏交接时启用。 */
+function holdIntro(app: HTMLElement, animation: Animation) {
   app.inert = true
   const finish = () => {
     if (!app.inert) return
     app.inert = false
     removeLoading()
   }
-  onBeforeUnmount(finish)
-  void typing.finished.then(finish, finish)
+  void animation.finished.then(finish, finish)
+  return finish
 }
 
-/** 普通页面挂载即淡出，登录页等待交互就绪。 */
-export function removeLoading(): void {
+const firstPatrol = (workspace?: boolean) =>
+  workspace &&
+  document
+    .querySelector('.app-loading__patrol')
+    ?.getAnimations()
+    .find(animation => animation.effect?.getTiming().iterations === 1)
+
+/** 工作台刷新只补齐尚未结束的首轮巡视，登录和嵌入预览各自独立。 */
+export function removeLoading(workspace?: boolean): void {
   const loading = document.getElementById('app-loading')
-  if (
-    !loading ||
-    loading.hasAttribute('data-leaving') ||
-    document.getElementById('app')?.inert
-  )
-    return
+  const app = document.getElementById('app')
+  if (!loading || loading.hasAttribute('data-leaving') || app?.inert) return
 
   const cleanUp = () => {
     loading.remove()
@@ -54,10 +63,16 @@ export function removeLoading(): void {
     return
   }
 
+  const intro = firstPatrol(workspace)
+  if (intro && app) {
+    holdIntro(app, intro)
+    return
+  }
+
   loading.setAttribute('data-leaving', '')
   loading.setAttribute('aria-hidden', 'true')
   const fade = loading.animate([{ opacity: 1 }, { opacity: 0 }], {
-    duration: document.documentElement.dataset.loginIntro ? 420 : 140,
+    duration: document.documentElement.dataset.loginIntro ? 420 : 180,
     easing: 'ease-in-out',
     fill: 'forwards',
   })
