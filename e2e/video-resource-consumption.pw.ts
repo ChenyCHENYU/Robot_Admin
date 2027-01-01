@@ -13,7 +13,7 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
 }) => {
   await installMockAdminSession(page)
   // 使用已验证可解码的 VP9/WebM 样例映射公开源，响应 MIME 与实际容器一致。
-  const response = await page.request.get('/menu-too-logo.webm')
+  const response = await page.request.get('/robot-flight.webm')
   const sample = await response.body()
   await page.route('https://vjs.zencdn.net/v/oceans.mp4*', route =>
     route.fulfill({
@@ -41,7 +41,7 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
     .toBeGreaterThanOrEqual(1)
   await expect
     .poll(() => video.evaluate(el => (el as HTMLVideoElement).currentSrc))
-    .toContain('/menu-too-logo.webm')
+    .toContain('/robot-flight.webm')
   const select = page.getByLabel('演示视频源')
   await select.click()
   await page.getByText('当前场景源', { exact: true }).click()
@@ -62,7 +62,7 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
     .poll(() =>
       video.evaluate(element => (element as HTMLVideoElement).currentSrc)
     )
-    .toContain('/menu-too-logo.webm')
+    .toContain('/robot-flight.webm')
   await expect
     .poll(() =>
       video.evaluate(element => (element as HTMLVideoElement).readyState)
@@ -83,5 +83,5 @@ test('视频工作台使用正式组件切换本地源并释放空源，不依�
     .poll(() =>
       video.evaluate(element => (element as HTMLVideoElement).currentSrc)
     )
-    .toContain('/menu-too-logo.webm')
+    .toContain('/robot-flight.webm')
 })
