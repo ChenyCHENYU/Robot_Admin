@@ -66,20 +66,11 @@
         place-items: center;
         overflow: hidden;
         padding: 16px;
-        color: light-dark(#122244, #eef4ff);
+        /* 极光启动场景固定为深蓝，工作台继续使用用户主题。 */
+        color: #eef4ff;
         background:
-          radial-gradient(
-            ellipse 48% 66% at 50% 39%,
-            light-dark(#fff, #152f53),
-            transparent 87%
-          ),
-          linear-gradient(
-            light-dark(#e2ecfc, #050c1c),
-            light-dark(#d1e2fa, #15325a) 53%,
-            light-dark(#f6faff, #132343) 72%,
-            light-dark(#eef4fe, #070f1d)
-          ),
-          var(--startup-background);
+          radial-gradient(ellipse 48% 66% at 50% 39%, #152f53, transparent 87%),
+          linear-gradient(#050c1c, #15325a 53%, #132343 72%, #070f1d), #0d1420;
         font-family: system-ui, sans-serif;
       }
 
@@ -105,15 +96,15 @@
       /* 光环跟随机甲脚下的位置，窄屏只收窄轨道，不压扁机身。 */
       .app-loading__mark {
         --size: min(46svh, 78vw, 352px);
-        --ice: light-dark(#fff, #3f72a5);
-        --mist: light-dark(#7daffa, #3b8df1);
+        --ice: #3f72a5;
+        --mist: #3b8df1;
         position: relative;
         display: grid;
         place-items: center;
         width: min(92vw, var(--size) * 2.55);
         height: var(--size);
         margin-bottom: calc(var(--size) * 0.18);
-        color: light-dark(#2d73cd, #84d5ff);
+        color: #84d5ff;
         isolation: isolate;
       }
 
@@ -126,11 +117,7 @@
         height: 152%;
         mask-image: linear-gradient(#000 85%, transparent);
         background:
-          radial-gradient(
-            ellipse 10% 3% at 50% 81%,
-            light-dark(#3671b28c, #000b20),
-            transparent
-          ),
+          radial-gradient(ellipse 10% 3% at 50% 81%, #000b20, transparent),
           radial-gradient(ellipse 80% 8% at 50% 83%, var(--ice), transparent),
           radial-gradient(ellipse 60% 26% at 50% 77%, var(--ice), transparent);
       }
@@ -194,6 +181,13 @@
         object-fit: contain;
       }
 
+      /* 首帧和播放中的机甲共用悬浮轨迹，弱网等视频时仍在运动。 */
+      @media (prefers-reduced-motion: no-preference) {
+        video.app-loading__mascot {
+          animation: startup-hover 1.25s ease-in-out -0.3s infinite alternate;
+        }
+      }
+
       img.app-loading__mascot {
         width: 70%;
         height: 70%;
@@ -217,7 +211,7 @@
 
       .app-loading__caption {
         margin-top: clamp(6px, 1.2svh, 14px);
-        color: light-dark(#465e7e, #b1c4df);
+        color: #b1c4df;
         font-size: clamp(12px, 1.35vw, 16px);
         font-weight: 500;
         letter-spacing: 0.4em;
@@ -229,7 +223,7 @@
         justify-content: center;
         gap: 10px;
         margin-top: clamp(14px, 2.4svh, 24px);
-        color: light-dark(#2563df, #82d8ff);
+        color: #82d8ff;
       }
 
       .app-loading__pulse i {
@@ -373,6 +367,12 @@
       @keyframes startup-orbit {
         to {
           transform: rotate(1turn);
+        }
+      }
+
+      @keyframes startup-hover {
+        to {
+          transform: translateY(-2%);
         }
       }
 

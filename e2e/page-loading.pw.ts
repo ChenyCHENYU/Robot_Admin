@@ -67,42 +67,60 @@ async function expectBrandMark(splash: Locator, mark: Locator) {
   }
 }
 
-test('工作台启动时副标题下方三点依次脉动，应用就绪后立即退出', async ({
-  page,
-}) => {
-  await installMockAdminSession(page)
-  await page.emulateMedia({ reducedMotion: 'no-preference' })
-  const release = await holdModule(page, entryModule)
-  const splash = page.locator('#app-loading')
-  try {
-    await page.goto('/#/home', { waitUntil: 'commit' })
-    await expect(splash.getByRole('status', { name: '加载中' })).toBeVisible()
-    const mark = splash.locator('.app-loading__mark')
-    await expectBrandMark(splash, mark)
-    const caption = splash.locator('.app-loading__caption')
-    await expect(caption).toHaveText(brandConfig.subtitle || '机器人管理系统')
-    const pulse = caption.locator('.app-loading__pulse')
-    await expect(pulse).toBeInViewport({ ratio: 1 })
-    const animations = await pulse.evaluate(el =>
-      el.getAnimations({ subtree: true }).map(animation => ({
-        delay: animation.effect?.getTiming().delay,
-        state: animation.playState,
-      }))
+for (const mode of ['light', 'dark']) {
+  test(`工作台 ${mode} 主题启动时使用深蓝极光，机甲和脉冲在视频到达前已运动`, async ({
+    page,
+  }) => {
+    await installMockAdminSession(page)
+    await page.addInitScript(
+      theme => localStorage.setItem('theme-mode', theme),
+      mode
     )
-    expect(animations).toHaveLength(3)
-    expect(new Set(animations.map(a => a.delay)).size).toBe(3)
-    expect(animations.every(a => a.state === 'running')).toBe(true)
-    if (!brandConfig.logo) {
-      const video = mark.locator('video')
-      await expect
-        .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-        .toBeGreaterThan(0)
+    await page.emulateMedia({ reducedMotion: 'no-preference' })
+    const release = await holdModule(page, entryModule)
+    const releaseVideo = await holdModule(page, /\/boot-robot[^/]*\.webm$/)
+    const splash = page.locator('#app-loading')
+    try {
+      await page.goto('/#/home', { waitUntil: 'commit' })
+      await expect(splash.getByRole('status', { name: '加载中' })).toBeVisible()
+      await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+      await expect(splash).toHaveCSS('background-image', /rgb\(21, 47, 83\)/)
+      await expect(splash).toHaveCSS('color', 'rgb(238, 244, 255)')
+      const mark = splash.locator('.app-loading__mark')
+      await expectBrandMark(splash, mark)
+      const caption = splash.locator('.app-loading__caption')
+      await expect(caption).toHaveText(brandConfig.subtitle || '机器人管理系统')
+      const pulse = caption.locator('.app-loading__pulse')
+      await expect(pulse).toBeInViewport({ ratio: 1 })
+      const animations = await pulse.evaluate(el =>
+        el.getAnimations({ subtree: true }).map(animation => ({
+          delay: animation.effect?.getTiming().delay,
+          state: animation.playState,
+        }))
+      )
+      expect(animations).toHaveLength(3)
+      expect(new Set(animations.map(a => a.delay)).size).toBe(3)
+      expect(animations.every(a => a.state === 'running')).toBe(true)
+      if (!brandConfig.logo) {
+        const video = mark.locator('video')
+        await expect(video).toHaveJSProperty('readyState', 0)
+        const initial = await video.evaluate(
+          el => getComputedStyle(el).transform
+        )
+        await expect(video).not.toHaveCSS('transform', initial)
+        releaseVideo()
+        await expect
+          .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
+          .toBeGreaterThan(0)
+      }
+    } finally {
+      releaseVideo()
+      release()
     }
-  } finally {
-    release()
-  }
-  await expect(splash).toHaveCount(0)
-})
+    await expect(splash).toHaveCount(0)
+    await expect(page.locator('html')).toHaveAttribute('data-theme', mode)
+  })
+}
 
 for (const { mode, reduced } of [
   { mode: 'light', reduced: false },
