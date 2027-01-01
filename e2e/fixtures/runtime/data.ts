@@ -36,7 +36,7 @@ export const markdown = Array.from(
     `## 第 ${index + 1} 节\n\n这是本地文档内容，用于验证编辑器反复初始化与释放。\n\n- 明确资源所有权\n- 保留业务数据\n`
 ).join('\n')
 export const videoUrl = new URL(
-  '../../../public/menu-too-logo.webm',
+  '../../../public/robot-flight.webm',
   import.meta.url
 ).href
 

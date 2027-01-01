@@ -172,7 +172,7 @@ export function resolveDemoPlayerProps(
   if (source === 'scene') return configured
   return {
     ...BASE_PLAYER_PROPS,
-    url: source === 'local' ? '/menu-too-logo.webm' : DEMO_SOURCES.mp4Alt,
+    url: source === 'local' ? '/robot-flight.webm' : DEMO_SOURCES.mp4Alt,
     // WebM 交给浏览器原生媒体引擎按 MIME 解码，不强制标记为 MP4。
     sourceType: source === 'local' ? undefined : 'mp4',
     autoplayMuted: false,

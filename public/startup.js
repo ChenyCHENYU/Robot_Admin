@@ -86,5 +86,25 @@
       document.head.append(link)
     })
   }
-  if (window.location) prepareLogin(document.currentScript?.dataset.login)
+
+  /** 首帧和脉冲随 HTML 显示。快开页面不下载视频，慢启动也不等待视频。 */
+  function prepareMascot() {
+    if (
+      root.dataset.loginIntro ||
+      matchesMedia('(prefers-reduced-motion: reduce)') ||
+      window.navigator.connection?.saveData
+    )
+      return
+    window.setTimeout(() => {
+      const robot = document.querySelector(
+        '#app-loading:not([data-leaving]) video'
+      )
+      robot?.play().catch(() => {
+        // 禁止自动播放或无法解码时继续显示首帧。
+      })
+    }, 160)
+  }
+  if (!window.location) return
+  prepareLogin(document.currentScript?.dataset.login)
+  document.addEventListener('readystatechange', prepareMascot, { once: true })
 })()

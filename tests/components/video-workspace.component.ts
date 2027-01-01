@@ -76,7 +76,7 @@ test('同 URL 场景切换保留进度与播放状态，HLS 切换才重置展�
   const wrapper = mountPage()
   const player = wrapper.getComponent(PlayerProbe)
   const identity = player.vm.$.uid
-  expect(player.props('url')).toBe('/menu-too-logo.webm')
+  expect(player.props('url')).toBe('/robot-flight.webm')
   wrapper.getComponent(NSelect).vm.$emit('update:value', 'scene')
   await flushPromises()
   expect(player.props('url')).toBe(DEMO_SOURCES.mp4)
@@ -110,7 +110,7 @@ test('清空与恢复保留 C_VideoPlayer 实例，备用和本地源不携带�
   expect(player.props('quizzes')).toBeUndefined()
   wrapper.getComponent(NSelect).vm.$emit('update:value', 'local')
   await flushPromises()
-  expect(player.props('url')).toBe('/menu-too-logo.webm')
+  expect(player.props('url')).toBe('/robot-flight.webm')
   expect(player.props('sourceType')).toBeUndefined()
   await wrapper
     .findAll('button')
@@ -128,7 +128,7 @@ test('清空与恢复保留 C_VideoPlayer 实例，备用和本地源不携带�
     .findAll('button')
     .find(button => button.text() === '恢复视频源')!
     .trigger('click')
-  expect(player.props('url')).toBe('/menu-too-logo.webm')
+  expect(player.props('url')).toBe('/robot-flight.webm')
   expect(wrapper.getComponent(PlayerProbe).vm.$.uid).toBe(identity)
 })
 

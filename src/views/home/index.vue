@@ -19,7 +19,7 @@
               alt=""
               width="64"
               height="64"
-              @error="brandImage = '/menu-logo-poster.png'"
+              @error="brandImage = menuPoster"
             />
             <div
               ><p class="home-eyebrow">BUILD WITH ROBOT ADMIN</p
@@ -391,6 +391,7 @@
     GuideExpose,
     GuideStep,
   } from '@robot-admin/naive-ui-components/C_Guide'
+  import { menuPoster } from '@/robot-brand'
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { prefetchRoute } from '@/router/routePrefetch'
   import { s_userStore } from '@/stores/user'

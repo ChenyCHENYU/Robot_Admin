@@ -10,13 +10,14 @@
     class="menu-top"
     :class="{
       'menu-top--collapsed': collapsed,
+      'menu-top--robot': !robotBrand.logo,
       'menu-top--standard': !isSignature,
     }"
   >
     <img
       v-if="robotBrand.logo || reduceMotion || videoFailed"
       class="menu-top__logo"
-      :src="robotBrand.logo || (reduceMotion ? '/robot-admin.svg' : logoPoster)"
+      :src="robotBrand.logo || menuPoster"
       width="36"
       height="36"
       alt=""
@@ -24,8 +25,8 @@
     <video
       v-else
       class="menu-top__logo"
-      :poster="logoPoster"
-      src="/menu-logo.webm"
+      :poster="menuPoster"
+      :src="menuVideo"
       width="36"
       height="36"
       autoplay
@@ -53,7 +54,7 @@
 </template>
 
 <script setup lang="ts">
-  import { robotBrand } from '@/robot-brand'
+  import { menuPoster, menuVideo, robotBrand } from '@/robot-brand'
   import { useMediaQuery } from '@vueuse/core'
   import { s_themeStore } from '@/stores/theme'
 
@@ -62,7 +63,6 @@
 
   const themeStore = s_themeStore()
   const isSignature = computed(() => themeStore.menuTheme === 'signature')
-  const logoPoster = '/menu-logo-poster.png'
   const reduceMotion = useMediaQuery('(prefers-reduced-motion: reduce)')
   const videoFailed = ref(false)
 </script>
