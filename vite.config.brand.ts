@@ -48,7 +48,6 @@ export function robotBrandPlugin(): Plugin {
           throw new Error(
             '请检查 src/brand.config.json 的四个文字字段，title 不能为空。'
           )
-        const title = escapeText(settings.title)
         if (settings.logo) {
           const file = settings.logo
           if (
@@ -63,21 +62,22 @@ export function robotBrandPlugin(): Plugin {
               '请在 public 中放入 Logo，配置相对文件名，例如 brand/logo.svg。'
             )
           const url = escapeText(base + file)
-          // 保留原来的动画轨道，替换中央图案。
+          // 自定义品牌沿用光环和脉冲，移除默认机甲及其首帧。
           const mascot =
-            /(<g\s+class=["']?app-loading__mascot["']?[^>]*>)[\s\S]*?(<\/g>\s*<\/svg>)/
+            /<video\s+class=["']?app-loading__mascot["']?[^>]*><\/video>/
           if (!mascot.test(html)) throw new Error('加载页缺少品牌图案入口')
           html = html.replace(
             mascot,
-            (_, open, close) =>
-              open +
-              '<image href="' +
-              url +
-              '" x="55" y="55" width="110" height="110"/>' +
-              close
+            () => `<img class="app-loading__mascot" src="${url}" alt="">`
           )
         }
-        return html.replace(/__ROBOT_BRAND_TITLE__/g, () => title)
+        return html.replace(/__ROBOT_BRAND_(TITLE|SUBTITLE)__/g, (_, key) =>
+          escapeText(
+            key === 'TITLE'
+              ? settings.title
+              : settings.subtitle || '机器人管理系统'
+          )
+        )
       },
     },
   }

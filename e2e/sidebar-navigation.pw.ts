@@ -113,20 +113,31 @@ test('减少动效时只取静态品牌，头像不可用时仍可从键盘打�
   await page.route('**/robot-avatar.png', route => route.abort())
   const videoRequests: string[] = []
   page.on('request', request => {
-    if (request.url().endsWith('/menu-logo.webm'))
+    if (request.url().includes('menu-robot') && request.url().endsWith('.webm'))
       videoRequests.push(request.url())
   })
   await page.goto('/#/home')
+  const poster = /menu-robot[^/]*\.webp$/
   const logo = page.locator('img.menu-top__logo')
   await expect(logo).toBeVisible()
-  await expect(logo).toHaveAttribute('src', '/robot-admin.svg')
+  await expect(logo).toHaveAttribute('src', poster)
   await expect
     .poll(() => logo.evaluate(img => (img as HTMLImageElement).naturalWidth))
     .toBeGreaterThan(0)
   expect(videoRequests).toEqual([])
+  await page.emulateMedia({ reducedMotion: 'no-preference' })
+  const video = page.locator('video.menu-top__logo')
+  await expect(video).toHaveAttribute('src', /menu-robot[^/]*\.webm$/)
+  await expect(video).toHaveAttribute('poster', poster)
+  await expect
+    .poll(() => video.evaluate(el => (el as HTMLVideoElement).currentTime))
+    .toBeGreaterThan(0)
+  await page.emulateMedia({ reducedMotion: 'reduce' })
+  await expect(logo).toHaveAttribute('src', poster)
+  await expect(video).toHaveCount(0)
   await expect(page.locator('.home-intro__heading img')).toHaveAttribute(
     'src',
-    '/menu-logo-poster.png'
+    poster
   )
   const account = page.getByRole('button', { name: /CHENY.*账户菜单/ })
   await expect(account.locator('.user-avatar')).toHaveText('C')
@@ -213,6 +224,10 @@ for (const variant of [
     })
     expect(sidebar.sharedSurface).toBe(true)
     expect(sidebar.logoBackground).toBe('rgba(0, 0, 0, 0)')
+    await expect(page.locator('.menu-top__logo')).toHaveCSS(
+      'background-color',
+      'rgba(0, 0, 0, 0)'
+    )
     expect(sidebar.menuBackground).toBe('rgba(0, 0, 0, 0)')
     expect(sidebar.logoImage).toBe('none')
     expect(sidebar.menuImage).toBe('none')
