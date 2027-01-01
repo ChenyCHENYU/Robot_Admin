@@ -21,6 +21,14 @@ export const HEAVY_PAGES = [
     priority: 1,
   },
   {
+    routePath: '/plugins/file-preview',
+    viewPath: '/demo/32-file-preview',
+    firstRender:
+      /\/(?:mammoth\/lib\/index|naive-ui-components\/dist\/html2?)\.js$/,
+    reason: '默认 Word 文档',
+    priority: 2,
+  },
+  {
     routePath: '/plugins/calendar',
     viewPath: '/demo/13-calendar',
     reason: 'FullCalendar',

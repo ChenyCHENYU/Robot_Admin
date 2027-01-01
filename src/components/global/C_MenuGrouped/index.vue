@@ -238,7 +238,7 @@
     GROUP_COLORS,
     type MenuGroupConfig,
   } from './data'
-  import { prefetchRoute } from '@/router/routePrefetch'
+  import { prefetchRoute, prioritizeMenu } from '@/router/routePrefetch'
 
   defineOptions({ name: 'C_MenuGrouped' })
 
@@ -395,6 +395,7 @@
 
   const openPanel = (menu: MenuOptions) => {
     expandedKey.value = fullPath(menu)
+    prioritizeMenu(expandedKey.value)
     expandedMenu.value = menu
     nextTick(() => {
       panelPos.value = getPanelStyle()

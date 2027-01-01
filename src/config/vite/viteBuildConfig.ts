@@ -190,7 +190,7 @@ const buildConfig: BuildOptions = {
           },
           {
             name: 'naive-ui-shell',
-            test: /[\\/]naive-ui[\\/]es[\\/](?:layout|menu|dropdown|avatar|color-picker|radio|slider|tabs|switch|drawer|spin|tag|divider|tooltip|icon)[\\/]src[\\/]/,
+            test: /[\\/]naive-ui[\\/]es[\\/](?:layout|menu|dropdown|avatar|color-picker|radio|slider|tabs|switch|drawer|spin|empty|tag|divider|tooltip|icon)[\\/]src[\\/]/,
             includeDependenciesRecursively: true,
           },
           // Vue 核心生态
@@ -214,6 +214,17 @@ const buildConfig: BuildOptions = {
             name: 'form-controls',
             test: /[\\/]naive-ui[\\/]es[\\/](?:checkbox|form)[\\/]src[\\/]/,
             includeDependenciesRecursively: true,
+          },
+          // 列表与预览共用选择、分页控件，按使用阶段合并，登录不加载。
+          {
+            name: 'data-controls',
+            test: /[\\/]naive-ui[\\/]es[\\/](?:select|pagination|ellipsis|input-number|button-group)[\\/]src[\\/]/,
+            includeDependenciesRecursively: true,
+          },
+          {
+            name: 'file-helpers',
+            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:constants|fileUrl|useLocalFileUrl|previewLimits)\.js$/,
+            includeDependenciesRecursively: false,
           },
           {
             name: 'component-helpers',
@@ -251,6 +262,13 @@ const buildConfig: BuildOptions = {
           {
             name: 'visactor-table',
             test: /[\\/]node_modules[\\/]@visactor[\\/]vtable[\\/]/,
+            includeDependenciesRecursively: false,
+          },
+          // 只收拢剩余的首屏同步模块，懒加载页面及其专属依赖保持独立。
+          {
+            name: 'initial-vendor',
+            tags: ['$initial'],
+            test: /[\\/]node_modules[\\/].*\.[cm]?js$/,
             includeDependenciesRecursively: false,
           },
         ],

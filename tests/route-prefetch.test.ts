@@ -14,6 +14,7 @@ import { routeAssetsPlugin } from '../src/config/vite/viteBuildConfig'
 test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文件及嵌套懒加载', () => {
   const view = '/src/views/home/index.vue'
   const layout = '/src/components/global/C_Layout/index.vue'
+  const preview = '/src/views/demo/32-file-preview/index.vue'
   const graph = '/src/views/demo/29-antv-x6-editor/index.vue'
   const chunk = (
     fileName: string,
@@ -52,6 +53,10 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     chunk('graph.js', [], [], graph),
     chunk('diagram.js', ['canvas.js'], [], '/naive-ui-components/dist/BPMN.js'),
     chunk('canvas.js', [], ['canvas.css']),
+    chunk('preview.js', [], [], preview),
+    chunk('word.js', ['zip.js'], [], '/node_modules/mammoth/lib/index.js'),
+    chunk('zip.js', [], []),
+    chunk('excel.js', [], [], '/node_modules/exceljs/index.js'),
     chunk('other.js', [], [], '/naive-ui-components/dist/ER.js'),
   ]
   const page = {
@@ -86,6 +91,8 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     'canvas.js',
     'canvas.css',
   ])
+  expect(resolve(preview)).toEqual(['preview.js', 'word.js', 'zip.js'])
+  expect(files).not.toContain('excel.js')
   expect(files).not.toContain('other.js')
   expect(files).not.toContain('editor.js')
 })

@@ -61,6 +61,7 @@
                   :theme-overrides="sidebarMenuTheme"
                   :label-formatter="translateRouteTitle"
                   @intent="prefetchRoute"
+                  @update:expanded-keys="keys => prioritizeMenu(keys.at(-1))"
                   @select="navigateTo"
                 />
               </div>
@@ -156,7 +157,7 @@
   import { getCurrentTablePreferenceScope } from '@/composables/useScopedMachTableConfig'
   import { s_settingsStore } from '@/stores/settings'
   import { translateRouteTitle } from '@/utils/plugins/i18n-route'
-  import { prefetchRoute } from '@/router/routePrefetch'
+  import { prefetchRoute, prioritizeMenu } from '@/router/routePrefetch'
   import { pageLoading } from '@/router/pageLoading'
   import { createSidebarMenuTheme } from '@/config/theme/sidebar-menu'
   import { buildGroupedMenuData, getMenuGroupColor } from './data'
