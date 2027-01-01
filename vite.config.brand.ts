@@ -62,9 +62,9 @@ export function robotBrandPlugin(): Plugin {
               '请在 public 中放入 Logo，配置相对文件名，例如 brand/logo.svg。'
             )
           const url = escapeText(base + file)
-          // 自定义品牌沿用光环和脉冲，移除默认机甲及其首帧。
+          // 自定义品牌沿用光环和脉冲，移除默认机甲和视频。
           const mascot =
-            /<video\s+class=["']?app-loading__mascot["']?[^>]*><\/video>/
+            /<div\s+class=["']?app-loading__mascot["']?[^>]*>[\s\S]*?<\/div>/
           if (!mascot.test(html)) throw new Error('加载页缺少品牌图案入口')
           html = html.replace(
             mascot,

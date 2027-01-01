@@ -87,7 +87,40 @@
     })
   }
 
-  /** 首帧和脉冲随 HTML 显示。快开页面不下载视频，慢启动也不等待视频。 */
+  /** 仅在完整一轮可播放时，按首屏关节动画的进度接入 3D。 */
+  function playPatrol() {
+    const mascot = document.querySelector(
+      '#app-loading:not([data-leaving]) .app-loading__mascot'
+    )
+    const video = mascot?.querySelector('video')
+    if (!video) return
+    const start = async () => {
+      if (
+        !Number.isFinite(video.duration) ||
+        !video.buffered.length ||
+        video.buffered.start(0) > 0.05 ||
+        video.buffered.end(0) < video.duration - 0.05
+      )
+        return
+      video.onprogress = video.oncanplaythrough = null
+      if (!video.isConnected) return
+      const patrol = mascot
+        .querySelector('.app-loading__patrol')
+        .getAnimations()[0]
+      if (!patrol) return
+      try {
+        video.currentTime = (patrol.currentTime / 1000) % video.duration
+        await video.play()
+        mascot.dataset.playing = ''
+      } catch {
+        // 浏览器阻止自动播放时，保留完整的关节动画。
+      }
+    }
+    video.onprogress = video.oncanplaythrough = start
+    video.preload = 'auto'
+  }
+
+  /** 首屏直接巡视，快开页面和省流量模式不下载增强视频。 */
   function prepareMascot() {
     if (
       root.dataset.loginIntro ||
@@ -95,14 +128,7 @@
       window.navigator.connection?.saveData
     )
       return
-    window.setTimeout(() => {
-      const robot = document.querySelector(
-        '#app-loading:not([data-leaving]) video'
-      )
-      robot?.play().catch(() => {
-        // 禁止自动播放或无法解码时继续显示首帧。
-      })
-    }, 160)
+    window.setTimeout(playPatrol, 160)
   }
   if (!window.location) return
   prepareLogin(document.currentScript?.dataset.login)
