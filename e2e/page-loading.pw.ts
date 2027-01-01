@@ -56,15 +56,46 @@ async function expectBrandMark(splash: Locator, mark: Locator) {
     brandConfig.logo ? 1 : 0
   )
   if (brandConfig.logo) {
-    await expect(mark.locator('video')).toHaveCount(0)
+    await expect(mark.locator('video, .app-loading__patrol')).toHaveCount(0)
     const src = await mark.locator('img').getAttribute('src')
     expect(src?.endsWith('/' + brandConfig.logo)).toBe(true)
   } else {
-    await expect(mark.locator('video')).toHaveAttribute(
-      'poster',
-      /^data:image\/webp;base64,/
+    await expect(mark.locator('.visor')).toHaveCSS(
+      'background-image',
+      /data:image\/webp;base64,/
     )
   }
+}
+
+/** 视频到达前检查独立的转头、转身和展臂，整体浮动不能算巡视。 */
+async function expectPatrol(mark: Locator) {
+  const patrol = mark.locator('.app-loading__patrol')
+  const visor = patrol.locator('.visor')
+  await expect(patrol).toBeVisible()
+  const initial = await visor.evaluate(el => getComputedStyle(el).transform)
+  await expect(visor).not.toHaveCSS('transform', initial)
+  const [right, left, spread] = await patrol.evaluate(el => {
+    const animations = el.getAnimations({ subtree: true })
+    const matrix = (selector: string) =>
+      new DOMMatrixReadOnly(
+        getComputedStyle(el.querySelector(selector)!).transform
+      )
+    return [750, 3250, 2500].map(time => {
+      for (const animation of animations) animation.currentTime = time
+      return {
+        face: matrix('.visor').m41,
+        chest: matrix('.chest').m41,
+        arm: matrix('.arm').b,
+        opposite: matrix('.arm.right').b,
+      }
+    })
+  })
+  expect(right.face).toBeGreaterThan(5)
+  expect(left.face).toBeLessThan(-5)
+  expect(right.chest).toBeGreaterThan(5)
+  expect(left.chest).toBeLessThan(-5)
+  expect(spread.arm).toBeGreaterThan(0.5)
+  expect(spread.opposite).toBeLessThan(-0.5)
 }
 
 for (const mode of ['light', 'dark']) {
@@ -104,14 +135,22 @@ for (const mode of ['light', 'dark']) {
       if (!brandConfig.logo) {
         const video = mark.locator('video')
         await expect(video).toHaveJSProperty('readyState', 0)
-        const initial = await video.evaluate(
-          el => getComputedStyle(el).transform
-        )
-        await expect(video).not.toHaveCSS('transform', initial)
+        await expectPatrol(mark)
         releaseVideo()
-        await expect
-          .poll(() => video.evaluate((el: HTMLVideoElement) => el.currentTime))
-          .toBeGreaterThan(0)
+        await expect(video).toHaveJSProperty('paused', false)
+        await expect(video).toHaveCSS('opacity', '1')
+        await expect(mark.locator('.app-loading__patrol')).toBeHidden()
+        // 刚才停在展臂阶段，视频必须从同一进度接续。
+        const offset = await mark.evaluate(el => {
+          const video = el.querySelector('video')!
+          const [motion] = el
+            .querySelector('.app-loading__patrol')!
+            .getAnimations()
+          const phase = (Number(motion.currentTime) / 1000) % video.duration
+          const delta = Math.abs(phase - video.currentTime)
+          return Math.min(delta, video.duration - delta)
+        })
+        expect(offset).toBeLessThan(0.4)
       }
     } finally {
       releaseVideo()
