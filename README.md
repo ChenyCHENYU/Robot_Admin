@@ -220,7 +220,7 @@ flowchart TB
 
 | 包                                                                                                   | 接入版本  | 核心能力                                                   | 在项目中的职责                         |
 | ---------------------------------------------------------------------------------------------------- | --------- | ---------------------------------------------------------- | -------------------------------------- |
-| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.10` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
+| [`@robot-admin/naive-ui-components`](https://www.npmjs.com/package/@robot-admin/naive-ui-components) | `0.43.12` | 78 个业务组件、子路径加载、自动导入 Resolver、独立样式入口 | 表单、表格、菜单、编辑器和全局反馈     |
 | [`@agile-team/mach-table-vue`](https://www.npmjs.com/package/@agile-team/mach-table-vue)             | `0.42.19` | 虚拟滚动、编辑、树形数据与批量校验                         | 订单台账与高密度数据录入               |
 | [`@agile-team/mach-report`](https://www.npmjs.com/package/@agile-team/mach-report)                   | `2.30.4`  | 模板排版、分页预览与导出                                   | 通过 `/vue` 入口渲染报表               |
 | [`@robot-admin/dictionary`](https://www.npmjs.com/package/@robot-admin/dictionary)                   | `0.6.1`   | 静态枚举、远程字典、隔离缓存及详情字段绑定                 | 表单、搜索、详情与两种表格共享翻译     |

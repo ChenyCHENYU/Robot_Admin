@@ -34,6 +34,7 @@ import { setupLayoutSystem } from '@/plugins/layout'
 import { setupThemeSystem } from '@/plugins/theme'
 import { removeLoading, showStartupError } from '@/plugins/loading'
 import { claimChunkRecovery, isChunkLoadError } from '@/router/chunkRecovery'
+import { isDynamicRouterReady } from '@/router/dynamicRouter'
 import { setupRoutePrefetch } from '@/router/routePrefetch'
 import { setupHighlight } from '@/plugins/highlight'
 // ✅ 移除 app.use(NaiveUIComponents)，由 RobotNaiveUiResolver 按需解析
@@ -85,7 +86,7 @@ async function bootstrap() {
   // 第四阶段：挂载应用
   app.mount('#app')
   performance.mark('robot:mounted')
-  removeLoading()
+  removeLoading(isDynamicRouterReady())
 
   // 登录后利用浏览器空闲时间渐进预热大页面，不占用登录页和首屏关键链路
   setupRoutePrefetch(router)
