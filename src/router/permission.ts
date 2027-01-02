@@ -30,15 +30,15 @@ import { preloadAuthenticatedLayout } from './routePrefetch'
 import { message } from '@/plugins/discrete'
 import { markErrorHandled } from '@/utils/errorHandler'
 import { isChunkLoadError } from './chunkRecovery'
-import { installPageLoading } from './pageLoading'
+import { finishPageLoading, startPageLoading } from './pageLoading'
 import { isPreviewPath } from './previewRouter'
-import type {
-  NavigationGuardReturn,
-  RouteLocationNormalized,
-  RouteMeta,
+import {
+  isNavigationFailure,
+  NavigationFailureType,
+  type NavigationGuardReturn,
+  type RouteLocationNormalized,
+  type RouteMeta,
 } from 'vue-router'
-const disposePageLoading = installPageLoading(router)
-if (import.meta.hot) import.meta.hot.dispose(disposePageLoading)
 const LOGIN_PATH = '/login'
 const PUBLIC_ERROR_PATHS = new Set(['/401', '/404'])
 const DEFAULT_TITLE = robotBrand.title
@@ -174,66 +174,68 @@ const handleAuthorizedRoute = (
   if (hasRouteMatchChanged(to, router.resolve(to.fullPath))) {
     return { path: to.path, query: to.query, hash: to.hash, replace: true }
   }
-  setPageTitle(to.meta)
   return true
 }
 
 // 核心路由守卫
-router.beforeEach(
-  async (to: RouteLocationNormalized): Promise<NavigationGuardReturn> => {
-    try {
-      const userStore = s_userStore()
-      const { token } = userStore
-      if (isPreviewPath(to.path)) {
-        setPageTitle(to.meta)
-        return true
-      }
+router.beforeEach(async (to, from): Promise<NavigationGuardReturn> => {
+  startPageLoading(to, from)
+  try {
+    const userStore = s_userStore()
+    const { token } = userStore
+    if (isPreviewPath(to.path)) return true
 
-      if (!token) {
-        if (to.path !== LOGIN_PATH && !PUBLIC_ERROR_PATHS.has(to.path))
-          return LOGIN_PATH
-        setPageTitle(to.meta)
-        return true
-      }
-
-      // 演示多租户必须先激活公司；历史无上下文会话不可继承管理员菜单。
-      const missingMockContext = handleMissingMockContext(to)
-      if (missingMockContext !== undefined) return missingMockContext
-
-      if (to.path === LOGIN_PATH) {
-        return handleLoginPageRedirect()
-      }
-
-      if (!isDynamicRouterReady()) {
-        return handleDynamicRouterInit(to.fullPath)
-      }
-
-      return handleAuthorizedRoute(to)
-    } catch (error) {
-      if (isChunkLoadError(error)) throw error
-      return handleRouteError(error)
+    if (!token) {
+      if (to.path !== LOGIN_PATH && !PUBLIC_ERROR_PATHS.has(to.path))
+        return LOGIN_PATH
+      return true
     }
+
+    // 演示多租户必须先激活公司；历史无上下文会话不可继承管理员菜单。
+    const missingMockContext = handleMissingMockContext(to)
+    if (missingMockContext !== undefined) return missingMockContext
+
+    if (to.path === LOGIN_PATH) {
+      return handleLoginPageRedirect()
+    }
+
+    if (!isDynamicRouterReady()) {
+      return handleDynamicRouterInit(to.fullPath)
+    }
+
+    return handleAuthorizedRoute(to)
+  } catch (error) {
+    if (isChunkLoadError(error)) throw error
+    return handleRouteError(error)
   }
-)
+})
 
 // 首次导航失败由启动页处理。页面已经挂载时保留当前输入，后台预取失败由预取方处理。
-router.onError((error, _to, from) => {
-  if (error instanceof Error && isChunkLoadError(error)) markErrorHandled(error)
+router.onError((error, to, from) => {
+  const chunkFailed = isChunkLoadError(error)
+  if (chunkFailed && error instanceof Error) markErrorHandled(error)
   if (!from.matched.length) return
+  if (!finishPageLoading(to) && chunkFailed) return
   if (import.meta.env.DEV) console.error('路由加载失败', error)
   message.error(
-    isChunkLoadError(error)
+    chunkFailed
       ? '页面资源加载失败，请保存当前内容后刷新重试'
       : '页面加载失败，请重试'
   )
 })
 
-router.afterEach((_to, _from, failure) => {
-  const expectedNavigationInterruption =
-    failure &&
-    /Avoided redundant navigation|Navigation cancelled/i.test(failure.message)
-
-  if (import.meta.env.DEV && failure && !expectedNavigationInterruption) {
+router.afterEach((to, _from, failure) => {
+  // 重复点击当前页会跳过 beforeEach，但同样取消在途导航。
+  const duplicate = isNavigationFailure(
+    failure,
+    NavigationFailureType.duplicated
+  )
+  finishPageLoading(duplicate ? undefined : to)
+  if (!failure) return setPageTitle(to.meta)
+  if (
+    import.meta.env.DEV &&
+    isNavigationFailure(failure, NavigationFailureType.aborted)
+  ) {
     console.error('❌ 路由跳转失败:', failure.message)
   }
 })

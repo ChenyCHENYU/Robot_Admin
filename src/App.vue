@@ -25,7 +25,10 @@
         <NNotificationProvider>
           <NMessageProvider>
             <RouterView />
-            <C_PageLoading :show="pageLoadingVisible" />
+            <C_PageLoading
+              :show="pageLoadingVisible"
+              :description="loadingTitle"
+            />
             <!-- 全局重新登录弹框 -->
             <C_ReLoginDialog
               v-model="reLoginStore.visible"
@@ -46,7 +49,7 @@
   import { s_themeStore } from '@/stores/theme'
   import { s_languageStore } from '@/stores/language'
   import { s_reLoginStore } from '@/stores/reLogin'
-  import { pageLoading } from '@/router/pageLoading'
+  import { loadingTitle, pageLoading } from '@/router/pageLoading'
   import '@/utils/d_version'
 
   // 与 C_Code 共享应用实例，无需向 window 暴露语言注册表。

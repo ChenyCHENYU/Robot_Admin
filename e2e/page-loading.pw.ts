@@ -461,6 +461,10 @@ for (const dark of [false, true]) {
     const overlay = page.locator('.c-page-loading')
     try {
       await expect(overlay.getByRole('status')).toBeVisible()
+      const workspace = page.locator(
+        '.n-layout-content:is(.app-content, .main-content)'
+      )
+      expect(await overlay.boundingBox()).toEqual(await workspace.boundingBox())
       await expect(page.locator('#nprogress')).toHaveCount(0)
       await expect(overlay.locator('svg')).toHaveAttribute(
         'aria-hidden',
@@ -625,6 +629,74 @@ test('大动画淡出时连续换页，目标页立即打开且不补播心跳',
   await expect(page.locator('.route-wave')).toHaveCount(0)
 })
 
+test('直达子页优先预取同目录，卡住的预测请求不会占住后续队列', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '4g' },
+    })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+  })
+  const release = await holdModule(page, /\/js\/0[79]-form[^/]+\.js$/)
+  const entries: string[] = []
+  page.on('request', request => {
+    if (request.resourceType() !== 'fetch') return
+    const match = request
+      .url()
+      .match(/\/js\/(07-form|09-form-search|analysis)-/)
+    if (match) entries.push(match[1])
+  })
+  try {
+    await page.goto('/#/demo/form-manage/form-modal')
+    await expect(page.locator('.form-modal-demo')).toBeVisible()
+    await expect.poll(() => entries, { timeout: 12_000 }).toHaveLength(2)
+    expect(entries.sort()).toEqual(['07-form', '09-form-search'])
+    await expect(page.locator('.c-page-loading')).toHaveCount(0)
+  } finally {
+    release()
+  }
+})
+
+test('搜索表单慢加载可从多模态表单取消，资源迟到不跳页，再点菜单可进入', async ({
+  page,
+}) => {
+  await installMockAdminSession(page)
+  const search = /\/js\/09-form-search-[^/]+\.js$/
+  const release = await holdModule(page, search)
+  const item = page
+    .locator('#guide-menu')
+    .getByText('搜索表单', { exact: true })
+  const overlay = page.locator('.c-page-loading')
+  const cancel = page.getByRole('button', { name: '取消跳转' })
+  const loaded = page.waitForResponse(
+    response =>
+      search.test(response.url()) &&
+      response.request().resourceType() === 'script'
+  )
+  try {
+    await page.goto('/#/demo/form-manage/form-modal')
+    await expect(page.locator('.form-modal-demo .demo-card')).toHaveCount(5)
+    await expect(page.locator('#app-loading')).toHaveCount(0)
+    await item.click()
+    await expect(overlay).toContainText('搜索表单')
+    await expect(page).toHaveTitle(/多模态表单/)
+    await expect(cancel).toBeVisible({ timeout: 12_000 })
+    await expect(overlay).toHaveCount(0)
+    await cancel.click()
+    await expect(cancel).toHaveCount(0)
+  } finally {
+    release()
+  }
+  await (await loaded).finished()
+  await expect(page).toHaveURL(/#\/demo\/form-manage\/form-modal$/)
+  await expect(page.locator('.form-modal-demo')).toBeVisible()
+  await item.click()
+  await expect(page.locator('.form-search-demo')).toBeVisible()
+  await expect(page).toHaveTitle(/搜索表单/)
+})
+
 test('慢导航途中换页，旧模块迟到不会恢复遮罩或覆盖目标页', async ({ page }) => {
   await openWorkspace(page)
   const release = await holdModule(page, stepsModule)
@@ -720,9 +792,16 @@ test('图编辑器预取失败保留当前新增计划草稿和滚轮取消行�
   const failed = page.waitForEvent('requestfailed', request =>
     editor.test(request.url())
   )
+  const started = page.waitForRequest(editor)
   await page.goto('/#/production-sales/production-plan', {
     waitUntil: 'domcontentloaded',
   })
+  const menu = page.locator('#guide-menu')
+  const canvas = menu.getByText('图编辑引擎', { exact: true })
+  if (!(await canvas.isVisible()))
+    await menu.getByText('编辑器组件', { exact: true }).click()
+  await canvas.hover()
+  await started
   await page.getByRole('button', { name: '新增计划', exact: true }).click()
   const customer = page
     .locator('.c-form-modal .n-form-item')
@@ -730,10 +809,8 @@ test('图编辑器预取失败保留当前新增计划草稿和滚轮取消行�
     .locator('input')
     .first()
   await customer.fill('华东新材')
-  const nextPrefetch = page.waitForRequest(/\/js\/13-calendar-[^/]+\.js$/)
   release()
   await failed
-  await nextPrefetch
   await expect(customer).toHaveValue('华东新材')
   await expect(customer).toBeFocused()
   expect(

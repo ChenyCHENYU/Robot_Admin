@@ -10,7 +10,7 @@
 
 import { resolve } from 'node:path'
 import type { ServerOptions } from 'vite'
-import { DEV_WARMUP_FILES } from '../heavyPages.ts'
+import { DEV_WARMUP_FILES } from '../prefetch.ts'
 import { getLocalPackageInfo } from './localPackagesAlias.ts'
 import { naiveUiComponentsRoot } from './localPackageRoots.ts'
 
