@@ -7,28 +7,20 @@
  */
 
 import type { Router } from 'vue-router'
-import {
-  HEAVY_PAGES,
-  shouldPrefetchHeavyRoutes,
-  browserNavigator,
-} from '@/config/heavyPages'
+import { browserNavigator, shouldPrefetchRoutes } from '@/config/prefetch'
 import { s_permissionStore } from '@/stores/permission'
+import type { MenuOptions } from '@/types/modules/menu'
 import { getWorkspacePages } from '@/utils/d_route'
 import { getRegisteredView, isDynamicRouterReady } from './dynamicRouter'
 import { isPreviewPath } from './previewRouter'
 import { normalizeAbsoluteRoutePath } from './d_routeRecords'
 
-// 两个仪表盘页面共用图表和表格依赖，首次空闲合并下载，不提前挂载。
-const dashboardPaths = ['/dashboard/analysis', '/dashboard/statistics']
 const PREFETCH_GAP = 100
 const LIGHT_PAGE_BYTES = 64 * 1024
+const BATCH_SIZE = 3
 
-const priorityPaths = [...HEAVY_PAGES]
-  .sort((left, right) => left.priority - right.priority)
-  .map(page => page.routePath)
-
-const canPrefetchHeavyRoutes = () =>
-  shouldPrefetchHeavyRoutes(
+const canPrefetch = () =>
+  shouldPrefetchRoutes(
     browserNavigator?.connection,
     browserNavigator?.deviceMemory
   )
@@ -37,12 +29,21 @@ interface RouteAssets {
   files: string[]
   sizes: number[]
   views: Record<string, number[]>
+  intent?: Record<string, number[]>
 }
 
-type PrefetchMode = 'idle' | 'full' | 'intent'
+interface PendingPage {
+  path: string
+  view: string
+  bytes: number
+}
 
 // 预算按文档累计。切回标签页或切换公司不会重复获得配额，主动访问不受限制。
-const idleBudget = { bytes: 2 * 1024 * 1024, files: 96 }
+const idleBudget = {
+  bytes: 2 * 1024 * 1024,
+  // 开发时没有产物体积，最多预热一批入口，避免 Vite 批量编译整个菜单。
+  files: import.meta.env.DEV ? BATCH_SIZE : 80,
+}
 
 /** 预热清单缺失或损坏时直接跳过，导航本身不依赖清单。 */
 const readAssets = (): RouteAssets => {
@@ -65,9 +66,11 @@ const manifest = () => (assets ??= readAssets())
 const downloads = new Map<string, Promise<void>>()
 const loaded = Promise.resolve()
 
-// 已经由浏览器加载的布局、当前页面和共享依赖无需重复请求或占用空闲预算。
+// 导航只标记变化，等下次预取时再核对浏览器已经加载的脚本和样式。
+let resourcesChanged = true
 function rememberLoadedFiles() {
-  if (import.meta.env.DEV) return
+  if (import.meta.env.DEV || !resourcesChanged) return
+  resourcesChanged = false
   const base = new URL(import.meta.env.BASE_URL, location.href).href
   const resources = performance.getEntriesByType(
     'resource'
@@ -89,7 +92,11 @@ const download = (file: string) => {
   if (!file) return
   const cached = downloads.get(file)
   if (cached) return cached
-  const pending = fetch(import.meta.env.BASE_URL + file, { priority: 'low' })
+  // 预测请求不能长期占据空闲批次。正式导航由浏览器独立加载，不受此超时限制。
+  const pending = fetch(import.meta.env.BASE_URL + file, {
+    priority: 'low',
+    signal: AbortSignal.timeout?.(8000),
+  })
     .then(async response => {
       if (!response.ok) throw new Error(`预取失败 ${response.status}`)
       await response.blob()
@@ -128,23 +135,14 @@ function remainingFiles(view: string) {
   return indexes.filter(i => files[i] && !downloads.has(files[i]))
 }
 
-/** 小页面一次取齐，大页面只取入口和自身样式，停留或聚焦再补齐依赖。 */
-function viewFiles(view: string, mode: PrefetchMode) {
-  if (import.meta.env.DEV) return [view.slice(1)]
-  const { files, views } = manifest()
-  let targets = remainingFiles(view)
-  if (mode === 'idle' && bytesOf(targets) > LIGHT_PAGE_BYTES) {
-    const entry = views[view][0]
-    const style = views[view].find(i => files[i]?.endsWith('.css'))
-    targets = targets.filter(i => i === entry || i === style)
-  }
-  if (mode !== 'intent' && !reserveIdleBudget(targets)) return []
-  return targets.map(index => files[index])
-}
-
+/** 主动停留才补齐首屏异步模块，空闲队列只读静态依赖。 */
 function prefetchView(view: string) {
-  if (document.hidden || !canPrefetchHeavyRoutes()) return
-  return Promise.all(viewFiles(view, 'intent').map(download))
+  if (document.hidden || !canPrefetch()) return
+  if (import.meta.env.DEV) return download(view.slice(1))
+  rememberLoadedFiles()
+  const { files, intent } = manifest()
+  const targets = [...remainingFiles(view), ...(intent?.[view] ?? [])]
+  return Promise.all(targets.map(i => download(files[i])))
 }
 
 /** 远端会话恢复时，实际访问的页面尚未确定，只预热通用布局。 */
@@ -176,47 +174,58 @@ const scheduleIdleTask = (callback: () => void): (() => void) => {
   return () => window.clearTimeout(handle)
 }
 
-// 展开目录只改变当前队列的顺序，不启动第二条下载队列。
-let pending: string[] = []
+// 展开目录或进入子页只记录意图，排序留到下一次空闲，避免抢占菜单交互。
+let preferredPrefix = ''
 export function prioritizeMenu(key: unknown) {
-  if (typeof key !== 'string' || !key) return
-  const prefix = key + '/'
-  pending.sort(
-    (a, b) => Number(b.startsWith(prefix)) - Number(a.startsWith(prefix))
-  )
+  preferredPrefix = typeof key === 'string' && key ? key + '/' : ''
 }
 
-/** 重点入口之后，优先用剩余额度准备能完整加载的小页面。 */
-function orderPages(visible: Set<string>) {
-  const priority = [...dashboardPaths, ...priorityPaths].filter(path =>
-    visible.delete(path)
-  )
-  if (import.meta.env.DEV) return priority
-  const rest = [...visible].map(path => {
-    const view = getRegisteredView(path)
-    const bytes = view ? bytesOf(remainingFiles(view)) : 0
-    return { path, bytes }
-  })
-  return priority.concat(
-    rest
-      .filter(item => item.bytes > 0)
-      .sort((a, b) => a.bytes - b.bytes)
-      .map(item => item.path)
-  )
-}
-
-// 一次只准备一页。跳过已就绪或预算不足的页面，不产生空闲定时器。
-function nextPage(current: string) {
-  while (pending.length) {
-    const path = pending.shift()!
-    if (path === current) continue
+/** 保留菜单最前面的两个可用入口，其余按实际剩余体积从小到大排队。 */
+function orderPages(menus: MenuOptions[], current: string) {
+  const pages: PendingPage[] = []
+  for (const { path } of getWorkspacePages(menus)) {
+    if (!path || path === current) continue
     const view = getRegisteredView(path)
     if (!view) continue
-    const files = viewFiles(
-      view,
-      dashboardPaths.includes(path) ? 'full' : 'idle'
+    const bytes = import.meta.env.DEV ? 0 : bytesOf(remainingFiles(view))
+    if (import.meta.env.DEV || bytes) pages.push({ path, view, bytes })
+  }
+  if (import.meta.env.DEV) return pages
+  const front = pages.splice(0, 2)
+  return front.concat(pages.sort((a, b) => a.bytes - b.bytes))
+}
+
+/** 大页面只取入口和样式；相邻菜单共用的资源在半数剩余额度内一起准备。 */
+function idleFiles(view: string, next?: string) {
+  const { files, views } = manifest()
+  const targets = remainingFiles(view)
+  if (bytesOf(targets) <= LIGHT_PAGE_BYTES) return targets
+  const [entry] = views[view]
+  const style = views[view].find(i => files[i].endsWith('.css'))
+  const shared = new Set(next ? views[next] : [])
+  if (bytesOf(targets.filter(i => shared.has(i))) > idleBudget.bytes / 2)
+    shared.clear()
+  return targets.filter(i => i === entry || i === style || shared.has(i))
+}
+
+function nextPage(queue: PendingPage[], current: string) {
+  if (preferredPrefix) {
+    queue.sort(
+      (a, b) =>
+        Number(b.path.startsWith(preferredPrefix)) -
+        Number(a.path.startsWith(preferredPrefix))
     )
-    if (files.length) return files
+    preferredPrefix = ''
+  }
+  while (queue.length && idleBudget.files && idleBudget.bytes) {
+    const { path, view } = queue.shift()!
+    if (path === current) continue
+    if (import.meta.env.DEV) {
+      idleBudget.files--
+      return [view.slice(1)]
+    }
+    const targets = idleFiles(view, queue[0]?.view)
+    if (reserveIdleBudget(targets)) return targets.map(i => manifest().files[i])
   }
   return []
 }
@@ -233,6 +242,7 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
 
   const permission = s_permissionStore()
   let generation: number | undefined
+  let pending: PendingPage[] | undefined
   let files: string[] = []
   let cancelTask: (() => void) | undefined
   let busy = false
@@ -243,20 +253,27 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
     !navigating &&
     !document.hidden &&
     generation === permission.requestGeneration &&
-    canPrefetchHeavyRoutes()
+    canPrefetch()
 
   const schedule = () => {
     if (busy || cancelTask || !canRun()) return
-    if (files.length || pending.length) cancelTask = scheduleIdleTask(runBatch)
+    if (
+      files.length ||
+      (idleBudget.files && idleBudget.bytes && pending?.length !== 0)
+    )
+      cancelTask = scheduleIdleTask(runBatch)
   }
 
   async function runBatch() {
     cancelTask = undefined
     if (!canRun()) return
-    if (!files.length) files = nextPage(router.currentRoute.value.path)
+    rememberLoadedFiles()
+    const { path } = router.currentRoute.value
+    pending ??= orderPages(permission.showMenuListGet, path)
+    if (!files.length) files = nextPage(pending, path)
     if (!files.length) return
     busy = true
-    await Promise.all(files.splice(0, 3).map(download))
+    await Promise.all(files.splice(0, BATCH_SIZE).map(download))
     busy = false
     if (stopped) return
     const timer = window.setTimeout(
@@ -271,6 +288,7 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
 
   const resume = () => {
     navigating = false
+    resourcesChanged = true
     const { path } = router.currentRoute.value
     if (path === '/login' || isPreviewPath(path) || !isDynamicRouterReady()) {
       generation = undefined
@@ -278,15 +296,12 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
       pending = []
       return
     }
-    rememberLoadedFiles()
     if (generation !== permission.requestGeneration) {
       generation = permission.requestGeneration
       files = []
-      const visible = getWorkspacePages(permission.showMenuListGet)
-        .map(menu => menu.path)
-        .filter((item): item is string => !!item && item !== path)
-      pending = orderPages(new Set(visible))
+      pending = undefined
     }
+    prioritizeMenu(path.slice(0, path.lastIndexOf('/')))
     schedule()
   }
   const removeAfterEach = router.afterEach(resume)
@@ -301,7 +316,7 @@ export const setupRoutePrefetch = (router: Router): (() => void) => {
     removeBeforeEach()
     removeAfterEach()
     removeError()
-    pending = []
+    preferredPrefix = ''
     document.removeEventListener('visibilitychange', schedule)
   }
 }

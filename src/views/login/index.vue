@@ -214,7 +214,7 @@
   import { s_permissionStore } from '@/stores/permission'
   import { recordTelemetry } from '@/utils/d_telemetry'
   import { initDynamicRouter } from '@/router/dynamicRouter'
-  import { browserNavigator } from '@/config/heavyPages'
+  import { browserNavigator } from '@/config/prefetch'
   import { preloadAuthenticatedShell } from '@/router/routePrefetch'
   import { s_userStore } from '@/stores/user/index'
   import {

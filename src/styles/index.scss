@@ -2,3 +2,15 @@
 @use './custom.scss';
 @use './naive-ui-override.scss';
 @use './glass-morphism-app.scss';
+
+// 路由等待层由组件传送到 body，和快切波形共用正文锚点，始终看得清菜单和页签。
+#app:has(.layout-container) ~ .c-page-loading {
+  background: transparent;
+  backdrop-filter: none;
+
+  @supports (position-anchor: --workspace-content) {
+    position-anchor: --workspace-content;
+    inset: anchor(top) anchor(right) anchor(bottom) anchor(left);
+    background: color-mix(in srgb, var(--app-bg-content) 45%, transparent);
+  }
+}

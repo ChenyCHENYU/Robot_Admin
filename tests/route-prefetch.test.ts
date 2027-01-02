@@ -8,26 +8,27 @@
 
 import { describe, expect, test } from 'bun:test'
 import type { Rolldown } from 'vite'
-import { shouldPrefetchHeavyRoutes } from '../src/config/heavyPages'
+import { shouldPrefetchRoutes } from '../src/config/prefetch'
 import { routeAssetsPlugin } from '../src/config/vite/viteBuildConfig'
 
 test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文件及嵌套懒加载', () => {
   const view = '/src/views/home/index.vue'
   const layout = '/src/components/global/C_Layout/index.vue'
-  const preview = '/src/views/demo/32-file-preview/index.vue'
-  const graph = '/src/views/demo/29-antv-x6-editor/index.vue'
+  const preview = '/src/views/inventory/attachments/index.vue'
+  const graph = '/src/views/design/canvas/index.vue'
   const chunk = (
     fileName: string,
     imports: string[],
     css: string[],
-    facadeModuleId?: string
+    facadeModuleId?: string,
+    dynamicImports: string[] = []
   ) =>
     ({
       type: 'chunk',
       fileName,
       code: '测试',
       imports,
-      dynamicImports: ['editor.js'],
+      dynamicImports,
       isDynamicEntry: Boolean(facadeModuleId),
       facadeModuleId,
       viteMetadata: { importedCss: new Set(css) },
@@ -38,7 +39,8 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
   entry.facadeModuleId = '/project/index.html'
   const chunks = [
     entry,
-    chunk('base.js', [], ['base.css']),
+    // 全站入口依赖不应把自己的异步模块传播到每个菜单。
+    chunk('base.js', [], ['base.css'], undefined, ['diagram.js']),
     chunk(
       'home.js',
       ['widget.js', 'base.js', 'external.js'],
@@ -50,10 +52,11 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     chunk('widget.js', ['shared.js'], ['widget.css']),
     chunk('shared.js', ['widget.js'], ['shared.css', 'widget.css']),
     chunk('editor.js', [], ['editor.css']),
-    chunk('graph.js', [], [], graph),
+    chunk('graph.js', [], [], graph, ['diagram.js', 'other.js']),
     chunk('diagram.js', ['canvas.js'], [], '/naive-ui-components/dist/BPMN.js'),
     chunk('canvas.js', [], ['canvas.css']),
-    chunk('preview.js', [], [], preview),
+    chunk('preview.js', ['viewer.js'], [], preview, ['editor.js']),
+    chunk('viewer.js', [], [], undefined, ['word.js', 'excel.js']),
     chunk('word.js', ['zip.js'], [], '/node_modules/mammoth/lib/index.js'),
     chunk('zip.js', [], []),
     chunk('excel.js', [], [], '/node_modules/exceljs/index.js'),
@@ -73,7 +76,7 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
   )
   const html = String(page.source)
   expect(html).toContain('data-login="/admin/login.js /admin/login.css"')
-  const { files, sizes, views } = JSON.parse(
+  const { files, sizes, views, intent } = JSON.parse(
     html.match(/id="route-assets">(.+?)<\/script>/)?.[1] ?? ''
   )
   expect(sizes).toHaveLength(files.length)
@@ -85,13 +88,18 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
     ['home.js', 'home.css', ...shared].sort()
   )
   expect(resolve(layout).sort()).toEqual(['layout.js', ...shared].sort())
-  expect(resolve(graph)).toEqual([
-    'graph.js',
+  expect(resolve(graph)).toEqual(['graph.js'])
+  expect(resolve(preview)).toEqual(['preview.js', 'viewer.js'])
+  expect(Object.keys(intent).sort()).toEqual([graph, preview])
+  expect(intent[graph].map((i: number) => files[i])).toEqual([
     'diagram.js',
     'canvas.js',
     'canvas.css',
   ])
-  expect(resolve(preview)).toEqual(['preview.js', 'word.js', 'zip.js'])
+  expect(intent[preview].map((i: number) => files[i])).toEqual([
+    'word.js',
+    'zip.js',
+  ])
   expect(files).not.toContain('excel.js')
   expect(files).not.toContain('other.js')
   expect(files).not.toContain('editor.js')
@@ -99,17 +107,17 @@ test('路由预热覆盖完整静态脚本和样式，排除首屏、外部文�
 
 describe('route prefetch network policy', () => {
   test('allows fast and unknown network conditions', () => {
-    expect(shouldPrefetchHeavyRoutes()).toBe(true)
-    expect(shouldPrefetchHeavyRoutes({ effectiveType: '4g' })).toBe(true)
+    expect(shouldPrefetchRoutes()).toBe(true)
+    expect(shouldPrefetchRoutes({ effectiveType: '4g' })).toBe(true)
   })
 
   test('respects data saver, constrained devices and slow networks', () => {
-    expect(
-      shouldPrefetchHeavyRoutes({ saveData: true, effectiveType: '4g' })
-    ).toBe(false)
-    expect(shouldPrefetchHeavyRoutes({ effectiveType: '2g' })).toBe(false)
-    expect(shouldPrefetchHeavyRoutes({ effectiveType: 'slow-2g' })).toBe(false)
-    expect(shouldPrefetchHeavyRoutes({ effectiveType: '3g' })).toBe(false)
-    expect(shouldPrefetchHeavyRoutes(undefined, 2)).toBe(false)
+    expect(shouldPrefetchRoutes({ saveData: true, effectiveType: '4g' })).toBe(
+      false
+    )
+    expect(shouldPrefetchRoutes({ effectiveType: '2g' })).toBe(false)
+    expect(shouldPrefetchRoutes({ effectiveType: 'slow-2g' })).toBe(false)
+    expect(shouldPrefetchRoutes({ effectiveType: '3g' })).toBe(false)
+    expect(shouldPrefetchRoutes(undefined, 2)).toBe(false)
   })
 })

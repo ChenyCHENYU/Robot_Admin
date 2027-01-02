@@ -7,7 +7,6 @@
  */
 import { readFileSync } from 'node:fs'
 import type { BuildOptions, Plugin, Rolldown } from 'vite'
-import { HEAVY_PAGES } from '../heavyPages.ts'
 
 /** 只遍历入口的静态依赖。Set 在遍历中接收新依赖并去重，兼容循环引用。 */
 function staticAssets(bundle: Rolldown.OutputBundle, ...entries: string[]) {
@@ -23,15 +22,29 @@ function staticAssets(bundle: Rolldown.OutputBundle, ...entries: string[]) {
   return files
 }
 
-/** 少数页面在挂载时才加载默认编辑器或画布。只补首屏模块，保留后续交互的懒加载。 */
-function firstRenderEntries(path: string, entries: Rolldown.OutputChunk[]) {
-  const page = HEAVY_PAGES.find(
-    item => path === `/src/views${item.viewPath}/index.vue`
-  )
-  if (!page || !('firstRender' in page)) return []
-  return entries
-    .filter(chunk => page.firstRender.test(chunk.facadeModuleId ?? ''))
-    .map(chunk => chunk.fileName)
+// 仅允许组件首屏使用的异步模块。导出工具、弹窗、其他画布等继续按需加载。
+const firstRenderModules = [
+  /\/naive-ui-components\/dist\/(?:BPMN|html2?)\.js$/,
+  /\/mammoth\/lib\/index\.js$/,
+  /\/@wangeditor-next\/(?:editor|editor-for-vue)\//,
+  /\/@visactor\/vtable(?:-editors|-gantt)?\//,
+]
+
+/** 沿当前视图的静态依赖找直接动态导入，菜单路径和视图目录不参与匹配。 */
+function intentAssets(
+  bundle: Rolldown.OutputBundle,
+  assets: Set<string>,
+  allowed: Set<string>
+) {
+  const entries = new Set<string>()
+  for (const file of assets) {
+    const chunk = bundle[file]
+    if (chunk?.type !== 'chunk') continue
+    for (const target of chunk.dynamicImports) {
+      if (allowed.has(target)) entries.add(target)
+    }
+  }
+  return staticAssets(bundle, ...entries)
 }
 
 /** 同步恢复主题，文件名放在属性中，脚本内容与 CSP 哈希不随构建产物变化。 */
@@ -49,24 +62,21 @@ function inlineStartup(html: string, login: string[]) {
   )
 }
 
-/** 在 Vite 写入动态导入依赖后统计最终字节数，避免空闲预取超出预算。 */
-function injectRouteAssets(
-  this: void,
-  _options: Rolldown.NormalizedOutputOptions,
-  bundle: Rolldown.OutputBundle
-) {
-  const page = bundle['index.html']
-  if (page?.type !== 'asset' || typeof page.source !== 'string') return
+/** 区分页面静态资源与意图预取资源，首屏依赖不计入页面预算。 */
+function collectRouteAssets(bundle: Rolldown.OutputBundle) {
   const entry = Object.values(bundle).find(
     file =>
       file.type === 'chunk' &&
       file.isEntry &&
       file.facadeModuleId?.endsWith('/index.html')
   )
-  const initial = entry && staticAssets(bundle, entry.fileName)
+  const initial = entry
+    ? staticAssets(bundle, entry.fileName)
+    : new Set<string>()
   // 共享资源名只写一次。每个视图第一项是入口，其余为静态依赖。
   const files = new Map<string, number>()
   const views: Record<string, number[]> = {}
+  const intent: Record<string, number[]> = {}
   const fileIndex = (file: string) => {
     const index = files.get(file) ?? files.size
     files.set(file, index)
@@ -76,17 +86,29 @@ function injectRouteAssets(
     (file): file is Rolldown.OutputChunk =>
       file.type === 'chunk' && file.isDynamicEntry
   )
+  const allowed = new Set(
+    entries
+      .filter(chunk =>
+        firstRenderModules.some(pattern =>
+          pattern.test(chunk.facadeModuleId ?? '')
+        )
+      )
+      .map(chunk => chunk.fileName)
+  )
   for (const chunk of entries) {
     const path = chunk.facadeModuleId?.match(
       /\/src\/(?:views\/.+|components\/global\/C_Layout\/index)\.vue$/
     )?.[0]
     if (!path) continue
-    const assets = staticAssets(
-      bundle,
-      chunk.fileName,
-      ...firstRenderEntries(path, entries)
-    )
-    views[path] = [...assets].filter(file => !initial?.has(file)).map(fileIndex)
+    const assets = staticAssets(bundle, chunk.fileName)
+    for (const file of assets) {
+      if (initial.has(file)) assets.delete(file)
+    }
+    views[path] = [...assets].map(fileIndex)
+    const extra = [...intentAssets(bundle, assets, allowed)]
+      .filter(file => !assets.has(file) && !initial.has(file))
+      .map(fileIndex)
+    if (extra.length) intent[path] = extra
   }
   const names = [...files.keys()]
   const sizes = names.map(name => {
@@ -96,7 +118,19 @@ function injectRouteAssets(
       ? Buffer.byteLength(source)
       : (source?.byteLength ?? 0)
   })
-  const login = views['/src/views/login/index.vue'] ?? []
+  return { files: names, sizes, views, intent }
+}
+
+/** 在 Vite 写入动态导入依赖后统计最终字节数，避免空闲预取超出预算。 */
+function injectRouteAssets(
+  this: void,
+  _options: Rolldown.NormalizedOutputOptions,
+  bundle: Rolldown.OutputBundle
+) {
+  const page = bundle['index.html']
+  if (page?.type !== 'asset' || typeof page.source !== 'string') return
+  const assets = collectRouteAssets(bundle)
+  const login = assets.views['/src/views/login/index.vue'] ?? []
   // 登录专属资源不加入工作台预热清单。实际是否预加载 3D 依赖由首屏脚本决定。
   const loginAssets = Object.keys(bundle).filter(
     file =>
@@ -104,17 +138,14 @@ function injectRouteAssets(
         file
       ) || /^js\/spline\/[^/]+\/(runtime|process)\.js$/.test(file)
   )
-  const manifest = JSON.stringify({ files: names, sizes, views }).replaceAll(
-    '<',
-    '\\u003c'
-  )
+  const manifest = JSON.stringify(assets).replaceAll('<', '\\u003c')
   // 样式仍在应用容器之前加载，慢网时已解析的欢迎层可以先绘制。
   const html = page.source.replace(
     /((?:<link rel="stylesheet"[^>]*>\s*)+)(<\/head>[\s\S]*?)(<div id="app">)/,
     '$2$1$3'
   )
   page.source = inlineStartup(html, [
-    ...login.map(index => names[index]),
+    ...login.map(index => assets.files[index]),
     ...loginAssets,
   ]).replace(
     '</body>',
@@ -201,7 +232,7 @@ const buildConfig: BuildOptions = {
           // 只合并入口本就依赖的小模块，保留路由、语言和主题的初始化顺序。
           {
             name: 'app-basics',
-            test: /[\\/]src[\\/](?:constant[\\/]index|config[\\/](?:dataMode|enums|heavyPages|observability)|api[\\/](?:auth\.contract|management-revision)|utils[\\/]abort)\.ts$/,
+            test: /[\\/]src[\\/](?:constant[\\/]index|config[\\/](?:dataMode|enums|prefetch|observability)|api[\\/](?:auth\.contract|management-revision)|utils[\\/](?:abort|d_telemetry(?:Store)?))\.ts$/,
             includeDependenciesRecursively: false,
           },
           {
@@ -228,7 +259,7 @@ const buildConfig: BuildOptions = {
           },
           {
             name: 'component-helpers',
-            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:useComponentTheme|useScopedComponentLocale|messageFeedback|feedback|storage|rolldown-runtime|actionIcon|html2|useActionTask)\.js$/,
+            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?:useComponentTheme|useScopedComponentLocale|messageFeedback|feedback|storage|rolldown-runtime|actionIcon|html2|useActionTask|density|useComponentDensity)\.js$/,
             includeDependenciesRecursively: false,
           },
           // 编辑器由各自的动态路由独立拆分，避免 Markdown 与富文本编辑器互相捆绑加载。
@@ -269,6 +300,14 @@ const buildConfig: BuildOptions = {
             name: 'initial-vendor',
             tags: ['$initial'],
             test: /[\\/]node_modules[\\/].*\.[cm]?js$/,
+            includeDependenciesRecursively: false,
+          },
+          // 首屏分配后，按入口复用次数收拢小工具。组件和会带入整套校验库的适配器保持按需加载。
+          {
+            name: 'component-common',
+            test: /[\\/]@robot-admin[\\/]naive-ui-components[\\/]dist[\\/](?!C_|formValidation)[^\\/]+\.js$/,
+            minShareCount: 16,
+            maxModuleSize: 4 * 1024,
             includeDependenciesRecursively: false,
           },
         ],
