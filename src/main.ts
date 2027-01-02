@@ -88,7 +88,7 @@ async function bootstrap() {
   performance.mark('robot:mounted')
   removeLoading(isDynamicRouterReady())
 
-  // 登录后利用浏览器空闲时间渐进预热大页面，不占用登录页和首屏关键链路
+  // 登录后按授权菜单空闲预热，导航优先。
   setupRoutePrefetch(router)
 }
 

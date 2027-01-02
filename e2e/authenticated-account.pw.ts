@@ -81,7 +81,7 @@ test('有效会话没有业务菜单仍能访问三个本人页面，业务页�
         : path === '/api/account/security-settings'
           ? [
               {
-                key: 'mfa',
+                key: 'twoFactor',
                 label: '双因素认证',
                 description: '尚未启用',
                 enabled: false,
@@ -142,19 +142,47 @@ test('服务器尝试用其他组件覆盖账户静态路径时登录状态失�
   ).toBe(false)
 })
 
-test('空闲预取跳过无权访问的重量级页面，并继续加载已授权页面', async ({
+test('按授权菜单自动预热，单页失败不阻塞后续新增和改名的页面', async ({
   page,
 }) => {
   await installSelfSession(page)
+  await page.addInitScript(() => {
+    Object.defineProperty(navigator, 'connection', {
+      value: { effectiveType: '4g' },
+    })
+    Object.defineProperty(navigator, 'deviceMemory', { value: 8 })
+  })
   await page.route('**/api/**', route => {
     const path = new URL(route.request().url()).pathname
     const data =
       path === '/api/auth/menu-list'
         ? [
             {
-              path: '/plugins/calendar',
+              path: '/dispatch/disabled',
+              name: 'disabled',
+              disabled: true,
+              component: '/demo/16-text-editor/index',
+            },
+            {
+              path: '/dispatch/hidden',
+              name: 'hidden',
+              meta: { hidden: true },
+              component: '/demo/33-v-table-gantt/index',
+            },
+            {
+              path: '/dispatch/new-schedule',
               name: 'authorized-calendar',
               component: '/demo/13-calendar/index',
+            },
+            {
+              path: '/dispatch/new-files',
+              name: 'authorized-files',
+              component: '/demo/32-file-preview/index',
+            },
+            {
+              path: '/dispatch/checklist',
+              name: 'new-checklist',
+              component: '/demo/31-steps/index',
             },
           ]
         : path === '/api/auth/button-list'
@@ -164,16 +192,29 @@ test('空闲预取跳过无权访问的重量级页面，并继续加载已授�
   })
 
   const requested: string[] = []
+  const calendar = /\/js\/13-calendar-[^/]+\.js$/
+  await page.route(calendar, route => route.abort('failed'))
+  const failed = page.waitForEvent('requestfailed', request =>
+    calendar.test(request.url())
+  )
   page.on('request', request => requested.push(new URL(request.url()).pathname))
   await page.goto('/#/account/activity-log')
   await expect(page.locator('.activity-log-page')).toBeVisible()
+  await failed
   await expect
-    .poll(() => requested.some(path => /\/13-calendar-.*\.js$/.test(path)), {
-      timeout: 12_000,
-    })
-    .toBe(true)
-  expect(requested.some(path => /\/29-antv-x6-editor-.*\.js$/.test(path))).toBe(
-    false
-  )
+    .poll(() => requested, { timeout: 12_000 })
+    .toEqual(
+      expect.arrayContaining([
+        expect.stringMatching(/\/32-file-preview-.*\.js$/),
+        expect.stringMatching(/\/31-steps-.*\.js$/),
+      ])
+    )
+  expect(
+    requested.filter(path =>
+      /\/(?:29-antv-x6-editor|16-text-editor|33-v-table-gantt|lib)-.*\.js$/.test(
+        path
+      )
+    )
+  ).toEqual([])
   await expect(page).toHaveURL(/#\/account\/activity-log$/)
 })
